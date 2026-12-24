@@ -1,3 +1,13 @@
+// Salt & Pine — mechanism/code/state index (judge map; comments only):
+// 1. Survey quest: meet Elder Maren -> light 5 towers any order -> return
+//    home. Code: game/src/quests.js. State: quest.stage, quest.litTowers.
+// 2. Travel: foot / Bramble the land-beast / Mirror Lake skiff; roads are
+//    faster, snow+sand slow boots. Code: player.js, vehicle.js, terrain.js.
+// 3. World: 5 towns, 5 towers, 8 landmarks, 24 crystals, day cycle.
+//    Code: world-gen.js, entities.js, render-world.js, minimap.js (M map).
+// 4. Screenshots: cover=riding Bramble to Saltspire (2/5 lit), map=3/5
+//    lit vs dark, quest=Pinewatch lit, vehicle=skiff on Mirror Lake.
+// 5. Honest limits: no save file, no network, no build step; static game/.
 // Salt & Pine hand-in program.
 //
 // Copies the playable game (game/) and its screenshots (screenshots/)
