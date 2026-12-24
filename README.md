@@ -9,7 +9,7 @@ The five survey towers have gone dark, and the continent has slipped off its
 own map. You are the surveyor sent to light them again — on foot, on
 Bramble the shaggy land-beast, or sailing the skiff from Mirror Lake dock.
 
-![Riding the coast road toward Saltspire](screenshots/1-cover.png)
+![Riding the coast road toward Saltspire](screenshots/1-cover.jpg)
 
 ## The world
 
@@ -21,7 +21,7 @@ genuinely faster than cutting across fields. Biomes run from salt coast and
 pine forest through meadow to dunes and snowfields; snow and sand slow your
 boots, so choosing a route — road, shore, river, open water — is the game.
 
-![The parchment map](screenshots/2-map.png)
+![The parchment map](screenshots/2-map.jpg)
 
 ## How to play
 
@@ -37,8 +37,8 @@ boots, so choosing a route — road, shore, river, open water — is the game.
 - A full day cycle, biome weather (petals, snow, sand, motes), wandering
   townsfolk and animals, and synthesized WebAudio wind and chimes.
 
-![Lighting Pinewatch](screenshots/3-quest.png)
-![Sailing Mirror Lake](screenshots/4-vehicle.png)
+![Lighting Pinewatch](screenshots/3-quest.jpg)
+![Sailing Mirror Lake](screenshots/4-vehicle.jpg)
 
 ## Run it
 

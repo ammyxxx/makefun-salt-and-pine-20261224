@@ -1,7 +1,7 @@
 // Terrain painting: biome tiles with seeded texture, animated water,
 // dirt roads with wheel ruts, the river, plank bridges and town plazas.
 import { TILE } from './config.js';
-import { ROADS, RIVER, TOWNS, biomeAt, coastX, lakeFactor, riverDistance } from './world-gen.js';
+import { ROADS, RIVER, TOWNS, LAKE, biomeAt, coastX, lakeFactor, riverDistance } from './world-gen.js';
 import { hash2, clamp } from './random.js';
 
 const BIOME_COLORS = {
@@ -73,7 +73,53 @@ export function drawTerrain(ctx, view, time) {
       drawTileTexture(ctx, biome, x, y, tx, ty, time);
     }
   }
+  drawWaterBodies(ctx, view, time);
   drawShorelineFoam(ctx, view, time);
+}
+
+// Smooth water shapes over the tile grid: the ocean follows the curved
+// coastline and Mirror Lake is a true ellipse, so shores never stair-step.
+export function drawWaterBodies(ctx, view, time) {
+  if (view.x0 < 560) {
+    ctx.fillStyle = '#2e7fa8';
+    ctx.beginPath();
+    ctx.moveTo(view.x0 - 60, view.y0 - 60);
+    for (let y = view.y0 - 60; y <= view.y1 + 60; y += 30) ctx.lineTo(coastX(y), y);
+    ctx.lineTo(view.x0 - 60, view.y1 + 60);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+    ctx.lineWidth = 3;
+    for (let i = 0; i < 7; i++) {
+      const wy = view.y0 + ((i * 173 + 60) % Math.max(200, view.y1 - view.y0));
+      const wx = coastX(wy) - 60 - (i % 3) * 55;
+      const wave = Math.sin(time * 1.7 + i * 2.2) * 6;
+      ctx.beginPath();
+      ctx.arc(wx + wave, wy, 22, Math.PI * 1.08, Math.PI * 1.92);
+      ctx.stroke();
+    }
+  }
+  if (view.x1 > LAKE.x - LAKE.rx - 80 && view.x0 < LAKE.x + LAKE.rx + 80 &&
+      view.y1 > LAKE.y - LAKE.ry - 80 && view.y0 < LAKE.y + LAKE.ry + 80) {
+    ctx.fillStyle = '#e3d29b';
+    ctx.beginPath(); ctx.ellipse(LAKE.x, LAKE.y, LAKE.rx + 26, LAKE.ry + 20, 0, 0, 6.29); ctx.fill();
+    const grad = ctx.createRadialGradient(LAKE.x - 60, LAKE.y - 40, 40, LAKE.x, LAKE.y, LAKE.rx);
+    grad.addColorStop(0, '#4db2c9');
+    grad.addColorStop(1, '#2f8cab');
+    ctx.fillStyle = grad;
+    ctx.beginPath(); ctx.ellipse(LAKE.x, LAKE.y, LAKE.rx, LAKE.ry, 0, 0, 6.29); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+    ctx.lineWidth = 3;
+    for (let i = 0; i < 6; i++) {
+      const a = i * 1.13 + 0.4;
+      const wx = LAKE.x + Math.cos(a) * LAKE.rx * 0.55;
+      const wy = LAKE.y + Math.sin(a) * LAKE.ry * 0.55;
+      const wave = Math.sin(time * 1.9 + i * 1.8) * 7;
+      ctx.beginPath();
+      ctx.arc(wx + wave, wy, 26, Math.PI * 1.1, Math.PI * 1.9);
+      ctx.stroke();
+    }
+  }
 }
 
 function drawShorelineFoam(ctx, view, time) {

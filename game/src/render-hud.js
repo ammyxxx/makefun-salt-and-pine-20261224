@@ -31,15 +31,17 @@ function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
 export function drawQuestCard(ctx, state) {
   const q = state.quest;
   const obj = currentObjective(state);
-  const meters = Math.round(dist(state.player.x, state.player.y, obj.x, obj.y) / 8);
+  const meters = Math.round(dist(state.player.x, state.player.y, obj.x, obj.y) / 5);
   panel(ctx, 18, 16, 392, 118);
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = PALETTE.amber;
   ctx.font = `bold 25px ${FONT_TITLE}`;
   ctx.fillText('SALT & PINE', 36, 48);
   ctx.fillStyle = PALETTE.muted;
-  ctx.font = `bold 13px ${FONT_BODY}`;
-  ctx.fillText('LIGHT THE FIVE SURVEY TOWERS', 198, 47);
+  ctx.font = `bold 12px ${FONT_BODY}`;
+  ctx.textAlign = 'right';
+  ctx.fillText('OPEN-WORLD SURVEY', 392, 47);
+  ctx.textAlign = 'left';
   ctx.fillStyle = PALETTE.cream;
   ctx.font = `bold 17px ${FONT_BODY}`;
   wrapText(ctx, `◆ ${obj.label}`, 36, 78, 356, 21);
@@ -106,22 +108,25 @@ export function drawStatusBar(ctx, state, viewH) {
   ctx.font = `bold 11px ${FONT_BODY}`;
   ctx.fillText('STAMINA', 210, viewH - 86 + 2);
   if (p.onRoad && p.moving) {
-    ctx.fillStyle = PALETTE.amber;
     ctx.font = `bold 13px ${FONT_BODY}`;
-    ctx.fillText('ROAD BONUS — faster travel', 36, viewH - 104);
+    const label = 'ROAD BONUS — faster travel';
+    panel(ctx, 18, viewH - 132, ctx.measureText(label).width + 32, 28, 9);
+    ctx.fillStyle = PALETTE.amber;
+    ctx.fillText(label, 34, viewH - 113);
   }
 }
 
 export function drawControlsHint(ctx, viewW, viewH) {
-  panel(ctx, viewW - 332, viewH - 62, 314, 44, 12);
+  panel(ctx, viewW - 368, viewH - 62, 350, 44, 12);
   ctx.fillStyle = PALETTE.cream;
   ctx.font = `bold 14px ${FONT_BODY}`;
   ctx.textAlign = 'center';
-  ctx.fillText('WASD move · Shift sprint · E interact · M map', viewW - 175, viewH - 34);
+  ctx.fillText('WASD · Shift sprint · E interact · M map', viewW - 193, viewH - 34);
 }
 
 export function drawInteractPrompt(ctx, state, viewW, viewH) {
   if (state.quest.dialogue) return;
+  if (state.player.mode !== 'foot' && state.player.speedNow > 130) return;
   const action = findInteraction(state);
   if (!action) return;
   ctx.font = `bold 18px ${FONT_BODY}`;
@@ -256,6 +261,10 @@ export function drawEndingScreen(ctx, state, viewW, viewH) {
 }
 
 export function drawHud(ctx, state, viewW, viewH) {
+  if (state.mapOpen && state.screen === 'play') {
+    drawBigMap(ctx, state, viewW, viewH);
+    return;
+  }
   if (state.screen === 'title') {
     drawTitleScreen(ctx, state, viewW, viewH);
     return;
@@ -268,6 +277,5 @@ export function drawHud(ctx, state, viewW, viewH) {
   drawBanner(ctx, state, viewW);
   drawInteractPrompt(ctx, state, viewW, viewH);
   drawDialogue(ctx, state, viewW, viewH);
-  if (state.mapOpen) drawBigMap(ctx, state, viewW, viewH);
   if (state.screen === 'ending') drawEndingScreen(ctx, state, viewW, viewH);
 }

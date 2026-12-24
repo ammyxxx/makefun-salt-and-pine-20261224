@@ -27,7 +27,7 @@ export const LANDMARKS = [
   { id: 'windmill', name: 'Old Windmill', x: 1040, y: 790, kind: 'windmill' },
   { id: 'whalebone', name: 'Whalebone Arch', x: 580, y: 1450, kind: 'whalebone' },
   { id: 'mirrorlake', name: 'Mirror Lake', x: 1960, y: 1040, kind: 'lake' },
-  { id: 'crystalcave', name: 'Crystal Cave', x: 1760, y: 720, kind: 'cave' },
+  { id: 'crystalcave', name: 'Crystal Cave', x: 1795, y: 765, kind: 'cave' },
   { id: 'oasis', name: 'Oasis of Reeds', x: 2400, y: 1230, kind: 'oasis' },
   { id: 'crownpeak', name: 'Crown Peak', x: 2450, y: 170, kind: 'peak' },
 ];
@@ -221,16 +221,16 @@ export function buildWorld(seed = 20261224) {
   }
 
   // Trees follow the biomes: pines north, round trees mid, palms on sand.
-  for (let i = 0; i < 2600 && world.trees.length < 520; i++) {
+  for (let i = 0; i < 2600 && world.trees.length < 470; i++) {
     const x = 60 + rng() * (WORLD.w - 120);
     const y = 60 + rng() * (WORLD.h - 120);
     const biome = biomeAt(x, y);
-    if (WATER_BIOMES.has(biome) || !clearOfRoad(x, y, 46) || !clearOfPlaces(x, y, 120)) continue;
-    const density = { forest: 0.92, grass: 0.34, meadow: 0.22, snow: 0.4, beach: 0.3, shore: 0.3, desert: 0.07 }[biome] ?? 0.2;
+    if (WATER_BIOMES.has(biome) || !clearOfRoad(x, y, 58) || !clearOfPlaces(x, y, 175)) continue;
+    const density = { forest: 0.85, grass: 0.2, meadow: 0.15, snow: 0.32, beach: 0.2, shore: 0.24, desert: 0.05 }[biome] ?? 0.16;
     if (rng() > density) continue;
     const kind = biome === 'forest' || biome === 'snow' ? 'pine'
       : biome === 'beach' || biome === 'desert' ? 'palm' : 'round';
-    const tree = { x, y, kind, s: 0.8 + rng() * 0.55, seed: rng(), snow: biome === 'snow' };
+    const tree = { x, y, kind, s: 0.6 + rng() * 0.42, seed: rng(), snow: biome === 'snow' };
     world.trees.push(tree);
     world.blockers.push({ x, y: y + 4, r: 11 });
   }
@@ -285,7 +285,7 @@ export function buildWorld(seed = 20261224) {
     { x: 560, y: 1120, text: 'Coast road north to Pine Hollow, east to Saltmere.' },
     { x: 1545, y: 845, text: 'River bridge. Frostcamp and Frostwatch beyond.' },
     { x: 1565, y: 1095, text: 'Mirror Lake dock south-east. The skiff is free to surveyors.' },
-    { x: 830, y: 440, text: 'Pinewatch Tower. Mind the roots.' },
+    { x: 848, y: 492, text: 'Pinewatch Tower. Mind the roots.' },
   ];
 
   for (const tower of TOWERS) world.blockers.push({ x: tower.x, y: tower.y + 8, r: 36 });

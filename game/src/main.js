@@ -41,8 +41,7 @@ attachInput(canvas, state, input, {
   onEscape: () => { state.mapOpen = false; },
   onRestart: () => {
     if (state.screen === 'ending' || state.screen === 'play') {
-      const fresh = resetGame(state);
-      state = fresh;
+      Object.assign(state, resetGame(state));
       window.__saltAndPine = state;
     }
   },

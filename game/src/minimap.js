@@ -84,17 +84,22 @@ export function drawMinimap(ctx, state, x, y, w, h) {
   }
   playerArrow(ctx, x + state.player.x * sx, y + state.player.y * sy, state.player.facing, 9);
   ctx.restore();
-  ctx.fillStyle = PALETTE.cream;
   ctx.font = `bold 14px ${FONT_BODY}`;
+  const surveyed = `SURVEYED ${surveyPercent(state)}%`;
+  ctx.fillStyle = PALETTE.panel;
+  ctx.strokeStyle = PALETTE.panelEdge; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(x - 6, y + h + 12, ctx.measureText(surveyed).width + 24, 26, 8);
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle = PALETTE.cream;
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-  ctx.fillText(`SURVEYED ${surveyPercent(state)}%`, x, y + h + 26);
+  ctx.fillText(surveyed, x + 6, y + h + 30);
 }
 
 export function drawBigMap(ctx, state, viewW, viewH) {
   ctx.fillStyle = 'rgba(10,26,32,0.72)';
   ctx.fillRect(0, 0, viewW, viewH);
-  const mw = 880, mh = 575;
-  const x = (viewW - mw) / 2 - 70, y = (viewH - mh) / 2 + 26;
+  const mw = 856, mh = 560;
+  const x = (viewW - mw) / 2 - 78, y = 94;
   ctx.save();
   ctx.fillStyle = PALETTE.parchment;
   ctx.strokeStyle = '#8a6238'; ctx.lineWidth = 5;
@@ -121,7 +126,7 @@ export function drawBigMap(ctx, state, viewW, viewH) {
   ctx.font = `bold 16px ${FONT_BODY}`;
   ctx.textAlign = 'center';
   for (const town of TOWNS) {
-    const cx = x + town.x * sx, cy = y + town.y * sy;
+    const cx = x + town.x * sx + (town.id === 'dunecamp' ? -34 : 0), cy = y + town.y * sy;
     ctx.fillStyle = '#fff7e6'; ctx.strokeStyle = '#17323b'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(cx, cy, 6, 0, 6.29); ctx.fill(); ctx.stroke();
     ctx.fillStyle = 'rgba(246,234,210,0.92)';
@@ -131,7 +136,7 @@ export function drawBigMap(ctx, state, viewW, viewH) {
     ctx.fillText(town.name, cx, cy + 25);
   }
   for (const tower of TOWERS) {
-    const cx = x + tower.x * sx, cy = y + tower.y * sy;
+    const cx = x + tower.x * sx + (tower.id === 'dunewatch' ? 22 : 0), cy = y + tower.y * sy;
     towerMarker(ctx, cx, cy, state.quest.litTowers.has(tower.id), 10);
     ctx.fillStyle = 'rgba(23,50,59,0.88)';
     const labelW = ctx.measureText(tower.short).width + 12;

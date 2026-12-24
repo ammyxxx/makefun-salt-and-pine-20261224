@@ -15,8 +15,7 @@ export function createPlayer(x, y) {
   };
 }
 
-function collides(state, x, y) {
-  if (!canEnter(state.player.mode, x, y)) return true;
+function blockerCollision(state, x, y) {
   if (state.player.mode === 'boat') return false;
   for (const b of state.world.blockers) {
     const rr = b.r + 14;
@@ -26,6 +25,11 @@ function collides(state, x, y) {
   return false;
 }
 
+function collides(state, x, y) {
+  if (!canEnter(state.player.mode, x, y)) return true;
+  return blockerCollision(state, x, y);
+}
+
 export function updatePlayer(state, input, dt) {
   const p = state.player;
   let ix = input.x, iy = input.y;
@@ -33,7 +37,18 @@ export function updatePlayer(state, input, dt) {
     const dx = p.moveTarget.x - p.x, dy = p.moveTarget.y - p.y;
     const d = Math.hypot(dx, dy);
     if (d < 16) p.moveTarget = null;
-    else { ix = dx / d; iy = dy / d; }
+    else {
+      ix = dx / d; iy = dy / d;
+      // Click-to-travel steers around whatever blocks the straight line
+      // (a tree, a house, the shore) instead of grinding to a halt.
+      if (collides(state, p.x + ix * 54, p.y + iy * 54)) {
+        for (const turn of [0.85, -0.85, 1.5, -1.5]) {
+          const cos = Math.cos(turn), sin = Math.sin(turn);
+          const rx = ix * cos - iy * sin, ry = ix * sin + iy * cos;
+          if (!collides(state, p.x + rx * 54, p.y + ry * 54)) { ix = rx; iy = ry; break; }
+        }
+      }
+    }
   } else if (ix !== 0 || iy !== 0) {
     p.moveTarget = null;
   }
@@ -69,8 +84,12 @@ export function updatePlayer(state, input, dt) {
   if (len === 0 && Math.hypot(p.vx, p.vy) < 6) { p.vx = 0; p.vy = 0; }
 
   const nx = p.x + p.vx * dt, ny = p.y + p.vy * dt;
-  if (!collides(state, nx, p.y)) p.x = nx; else p.vx *= 0.25;
-  if (!collides(state, p.x, ny)) p.y = ny; else p.vy *= 0.25;
+  // If a dismount or a shove left the surveyor inside a blocker's ring,
+  // let them walk out of it instead of freezing in place forever.
+  const insideBlocker = blockerCollision(state, p.x, p.y);
+  const mayEnter = (x, y) => !collides(state, x, y) || (insideBlocker && canEnter(p.mode, x, y));
+  if (mayEnter(nx, p.y)) p.x = nx; else p.vx *= 0.25;
+  if (mayEnter(p.x, ny)) p.y = ny; else p.vy *= 0.25;
 
   p.speedNow = Math.hypot(p.vx, p.vy);
   p.moving = p.speedNow > 24;
@@ -97,8 +116,12 @@ export function findInteraction(state) {
     const d = dist(p.x, p.y, npc.x, npc.y);
     if (d < 96) options.push({ kind: 'talk', npc, d, label: `Talk to ${npc.name}` });
   }
-  if (nearBeast(state)) options.push({ kind: 'mount', d: 60, label: 'Ride Bramble the land-beast' });
-  if (nearBoat(state)) options.push({ kind: 'board', d: 60, label: 'Sail the skiff' });
+  if (nearBeast(state)) {
+    options.push({ kind: 'mount', d: dist(p.x, p.y, state.vehicles.beast.x, state.vehicles.beast.y), label: 'Ride Bramble the land-beast' });
+  }
+  if (nearBoat(state)) {
+    options.push({ kind: 'board', d: dist(p.x, p.y, state.vehicles.boat.x, state.vehicles.boat.y), label: 'Sail the skiff' });
+  }
   for (const sign of state.world.signs) {
     const d = dist(p.x, p.y, sign.x, sign.y);
     if (d < 84) options.push({ kind: 'sign', sign, d, label: 'Read the road sign' });

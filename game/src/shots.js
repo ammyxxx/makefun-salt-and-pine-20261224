@@ -19,6 +19,7 @@ function placePlayer(state, x, y, mode, facing, vx, vy) {
   const p = state.player;
   p.x = x; p.y = y; p.mode = mode; p.facing = facing;
   p.vx = vx; p.vy = vy; p.moving = Math.hypot(vx, vy) > 24;
+  p.speedNow = Math.hypot(vx, vy);
   p.phase = 2.4; p.stamina = 86; p.onRoad = mode !== 'boat';
   if (mode === 'beast') {
     state.vehicles.beast.x = x; state.vehicles.beast.y = y;
@@ -41,8 +42,8 @@ export function applyShotScenario(state, name) {
     // Galloping the coast road: ocean, lighthouse, two towns, forest,
     // windmill, Saltspire ahead and the river bridge beyond.
     setQuestProgress(state, ['brinewatch', 'pinewatch'], 7, ['lighthouse', 'windmill', 'giantpine']);
-    placePlayer(state, 1015, 992, 'beast', 1, 430, -60);
-    state.camera = { x: 985, y: 872, zoom: 0.8 };
+    placePlayer(state, 978, 1002, 'beast', 1, 430, -60);
+    state.camera = { x: 975, y: 818, zoom: 0.72 };
     state.dayT = 0.38;
     state.weather.kind = 'petals';
   } else if (name === 'map') {
@@ -55,8 +56,8 @@ export function applyShotScenario(state, name) {
   } else if (name === 'quest') {
     // The moment Pinewatch catches fire, deep in the pine forest.
     setQuestProgress(state, ['brinewatch', 'pinewatch'], 5, ['giantpine', 'lighthouse']);
-    placePlayer(state, 862, 438, 'foot', -1, 0, 0);
-    state.camera = { x: 815, y: 415, zoom: 0.92 };
+    placePlayer(state, 735, 430, 'foot', 1, 0, 0);
+    state.camera = { x: 800, y: 362, zoom: 0.85 };
     state.dayT = 0.33;
     state.weather.kind = 'petals';
     const tower = TOWERS.find((t) => t.id === 'pinewatch');
@@ -73,8 +74,8 @@ export function applyShotScenario(state, name) {
     setQuestProgress(state, ['pinewatch', 'saltspire', 'frostwatch'], 13,
       ['mirrorlake', 'crystalcave', 'crownpeak', 'windmill']);
     placePlayer(state, 1945, 1015, 'boat', 1, 330, 40);
-    state.camera = { x: 1895, y: 905, zoom: 0.9 };
-    state.dayT = 0.715;
+    state.camera = { x: 1935, y: 900, zoom: 0.88 };
+    state.dayT = 0.7;
     state.weather.kind = 'motes';
   } else if (name === 'title') {
     state.screen = 'title';

@@ -142,7 +142,7 @@ function drawLabels(ctx, state, view) {
     }
   }
   for (const npc of state.world.npcs) {
-    if (dist(state.player.x, state.player.y, npc.x, npc.y) < 330 && inView(view, npc.x, npc.y, 40)) {
+    if (dist(state.player.x, state.player.y, npc.x, npc.y) < 200 && inView(view, npc.x, npc.y, 40)) {
       drawLabel(ctx, npc.x, npc.y - 104, npc.name, npc.elder ? '#c39bd3' : '#b9cdc9', 0.82);
     }
   }
@@ -159,11 +159,11 @@ function drawLabels(ctx, state, view) {
 function drawClouds(ctx, state, view) {
   for (const cloud of state.clouds) {
     if (!inView(view, cloud.x, cloud.y, 420)) continue;
-    ctx.fillStyle = 'rgba(24,54,48,0.13)';
+    ctx.fillStyle = 'rgba(24,54,48,0.09)';
     ctx.beginPath();
     ctx.ellipse(cloud.x + 70, cloud.y + 96, 150 * cloud.s, 42 * cloud.s, 0, 0, 6.29);
     ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    ctx.fillStyle = 'rgba(255,255,255,0.34)';
     for (const [dx, dy, r] of [[0, 0, 62], [-58, 12, 44], [58, 10, 48], [8, -24, 46]]) {
       ctx.beginPath();
       ctx.ellipse(cloud.x + dx * cloud.s, cloud.y + dy * cloud.s, r * cloud.s, r * 0.52 * cloud.s, 0, 0, 6.29);
