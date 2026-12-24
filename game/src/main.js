@@ -1,0 +1,64 @@
+// Browser boot: canvas sizing, the game loop, event sounds, and the
+// ?shot= scenarios used for screenshots. All gameplay lives elsewhere.
+import { VIEW_W, VIEW_H } from './config.js';
+import { createGameState, updateGame, resetGame } from './state.js';
+import { renderScene } from './render-world.js';
+import { createInput, attachInput } from './input.js';
+import { performInteraction } from './player.js';
+import { createAudio } from './audio.js';
+import { applyShotScenario } from './shots.js';
+
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+canvas.width = VIEW_W;
+canvas.height = VIEW_H;
+
+const params = new URLSearchParams(window.location.search);
+const seed = Number(params.get('seed')) || 20261224;
+let state = createGameState(seed);
+const shot = params.get('shot');
+if (shot) applyShotScenario(state, shot);
+
+const input = createInput();
+const audio = createAudio();
+let chirpTimer = 4;
+
+attachInput(canvas, state, input, {
+  onFirstGesture: () => audio.ensureStarted(),
+  onEnter: () => {
+    audio.ensureStarted();
+    if (state.screen === 'title') state.screen = 'play';
+    else if (state.screen === 'ending') state.screen = 'play';
+  },
+  onInteract: () => {
+    audio.ensureStarted();
+    if (state.screen === 'title') { state.screen = 'play'; return; }
+    if (state.screen === 'play' && !state.mapOpen) performInteraction(state);
+  },
+  onToggleMap: () => {
+    if (state.screen === 'play') state.mapOpen = !state.mapOpen;
+  },
+  onEscape: () => { state.mapOpen = false; },
+  onRestart: () => {
+    if (state.screen === 'ending' || state.screen === 'play') {
+      const fresh = resetGame(state);
+      state = fresh;
+      window.__saltAndPine = state;
+    }
+  },
+});
+window.__saltAndPine = state;
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min((now - last) / 1000, 0.05);
+  last = now;
+  if (!shot) updateGame(state, input, dt);
+  else state.time += dt * 0.25;
+  for (const event of state.events.splice(0)) audio.playEvent(event);
+  chirpTimer -= dt;
+  if (chirpTimer <= 0) { chirpTimer = 5 + Math.random() * 7; audio.chirp(); }
+  renderScene(ctx, state);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);

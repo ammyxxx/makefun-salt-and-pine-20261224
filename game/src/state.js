@@ -1,0 +1,119 @@
+// One game state, advanced by one update function. The browser loop,
+// the screenshot scenarios and the headless completion test all drive
+// the game through here, so they can never drift apart.
+import { buildWorld, START, biomeAt } from './world-gen.js';
+import { createPlayer, updatePlayer } from './player.js';
+import { createVehicles } from './vehicle.js';
+import { createQuestState, checkDiscoveries } from './quests.js';
+import { TUNING, VIEW_W, VIEW_H } from './config.js';
+import { clamp, lerp, makeRng } from './random.js';
+
+export function createGameState(seed = 20261224) {
+  return {
+    seed,
+    world: buildWorld(seed),
+    player: createPlayer(START.x, START.y),
+    vehicles: createVehicles(),
+    quest: createQuestState(),
+    camera: { x: START.x, y: START.y, zoom: 0.86 },
+    time: 0,
+    dayT: 0.34,              // 0 dawn, 0.5 noon, 1 dusk, wraps through night
+    screen: 'title',         // title | play | ending
+    mapOpen: false,
+    bursts: [],
+    events: [],
+    weather: makeWeather(seed),
+    clouds: makeClouds(seed),
+    rng: makeRng(seed ^ 0x9e3779b9),
+  };
+}
+
+function makeWeather(seed) {
+  const rng = makeRng(seed ^ 0x51ab);
+  const drops = [];
+  for (let i = 0; i < 130; i++) drops.push({ x: rng(), y: rng(), s: 0.5 + rng(), drift: rng() * 6.28 });
+  return { drops, kind: 'petals' };
+}
+
+function makeClouds(seed) {
+  const rng = makeRng(seed ^ 0x77cd);
+  const clouds = [];
+  for (let i = 0; i < 16; i++) {
+    clouds.push({ x: rng() * 3000 - 200, y: rng() * 1900 - 100, s: 0.7 + rng() * 1.3, speed: 6 + rng() * 9 });
+  }
+  return clouds;
+}
+
+function wander(state, actor, dt, radius, speed) {
+  actor.wait -= dt;
+  const dx = actor.tx - actor.x, dy = actor.ty - actor.y;
+  const d = Math.hypot(dx, dy);
+  if (d < 8 || actor.wait < -6) {
+    if (actor.wait <= 0) {
+      actor.tx = actor.homeX + (state.rng() - 0.5) * radius * 2;
+      actor.ty = actor.homeY + (state.rng() - 0.5) * radius * 1.4;
+      actor.wait = 1.5 + state.rng() * 3.5;
+    }
+    actor.moving = false;
+    return;
+  }
+  if (actor.wait > 0 && d < 60) { actor.moving = false; return; }
+  actor.x += (dx / d) * speed * dt;
+  actor.y += (dy / d) * speed * dt;
+  actor.facing = dx > 0 ? 1 : -1;
+  actor.phase += dt * 8;
+  actor.moving = true;
+}
+
+export function updateGame(state, input, dt) {
+  state.time += dt;
+  state.dayT = (state.dayT + dt / TUNING.dayLengthSeconds) % 1;
+
+  if (state.screen === 'play' && !state.mapOpen && !state.quest.dialogue) {
+    updatePlayer(state, input, dt);
+    checkDiscoveries(state);
+  } else {
+    state.player.moving = false;
+  }
+
+  for (const npc of state.world.npcs) {
+    if (!npc.elder) wander(state, npc, dt, 95, 52);
+  }
+  for (const animal of state.world.animals) {
+    wander(state, animal, dt, animal.kind === 'gull' ? 170 : 120, animal.kind === 'gull' ? 95 : 46);
+  }
+  for (const cloud of state.clouds) {
+    cloud.x += cloud.speed * dt;
+    if (cloud.x > 2900) cloud.x = -300;
+  }
+  state.bursts = state.bursts.filter((b) => (b.t += dt) < 1.6);
+
+  const biome = biomeAt(state.player.x, state.player.y);
+  state.weather.kind = biome === 'snow' ? 'snow'
+    : biome === 'forest' || biome === 'meadow' ? 'petals'
+    : biome === 'desert' ? 'sand' : 'motes';
+
+  // Camera leads the surveyor a little so the road ahead is framed.
+  const p = state.player;
+  const leadX = clamp(p.vx * 0.32, -130, 130);
+  const leadY = clamp(p.vy * 0.32, -90, 90);
+  const blend = 1 - Math.exp(-4.2 * dt);
+  state.camera.x = lerp(state.camera.x, p.x + leadX, blend);
+  state.camera.y = lerp(state.camera.y, p.y + leadY, blend);
+  const halfW = VIEW_W / state.camera.zoom / 2;
+  const halfH = VIEW_H / state.camera.zoom / 2;
+  state.camera.x = clamp(state.camera.x, halfW - 160, 2600 - halfW + 160);
+  state.camera.y = clamp(state.camera.y, halfH - 120, 1700 - halfH + 120);
+}
+
+export function daylight(dayT) {
+  // Returns 0 at night, 1 at noon, smooth through dawn and dusk.
+  const sun = Math.sin(dayT * Math.PI * 2 - Math.PI / 2) * 0.5 + 0.5;
+  return clamp(sun * 1.25, 0.12, 1);
+}
+
+export function resetGame(state) {
+  const fresh = createGameState(state.seed);
+  fresh.screen = 'play';
+  return fresh;
+}

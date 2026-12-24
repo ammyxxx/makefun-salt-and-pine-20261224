@@ -1,0 +1,273 @@
+// Heads-up display: quest card, compass, stamina, travel mode,
+// interaction prompt, dialogue, banners, title and ending screens.
+import { PALETTE, FONT_TITLE, FONT_BODY, MODE_LABELS } from './config.js';
+import { TOWERS, LANDMARKS } from './world-gen.js';
+import { currentObjective, formatClock } from './quests.js';
+import { findInteraction } from './player.js';
+import { drawMinimap, drawBigMap } from './minimap.js';
+import { clamp, dist } from './random.js';
+
+function panel(ctx, x, y, w, h, r = 14) {
+  ctx.fillStyle = PALETTE.panel;
+  ctx.strokeStyle = PALETTE.panelEdge;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); ctx.stroke();
+}
+
+function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
+  const words = text.split(' ');
+  let line = '', yy = y;
+  for (const word of words) {
+    const trial = line ? `${line} ${word}` : word;
+    if (ctx.measureText(trial).width > maxWidth && line) {
+      ctx.fillText(line, x, yy);
+      line = word; yy += lineHeight;
+    } else line = trial;
+  }
+  if (line) ctx.fillText(line, x, yy);
+  return yy;
+}
+
+export function drawQuestCard(ctx, state) {
+  const q = state.quest;
+  const obj = currentObjective(state);
+  const meters = Math.round(dist(state.player.x, state.player.y, obj.x, obj.y) / 8);
+  panel(ctx, 18, 16, 392, 118);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = PALETTE.amber;
+  ctx.font = `bold 25px ${FONT_TITLE}`;
+  ctx.fillText('SALT & PINE', 36, 48);
+  ctx.fillStyle = PALETTE.muted;
+  ctx.font = `bold 13px ${FONT_BODY}`;
+  ctx.fillText('LIGHT THE FIVE SURVEY TOWERS', 198, 47);
+  ctx.fillStyle = PALETTE.cream;
+  ctx.font = `bold 17px ${FONT_BODY}`;
+  wrapText(ctx, `◆ ${obj.label}`, 36, 78, 356, 21);
+  ctx.fillStyle = PALETTE.amber;
+  ctx.font = `bold 15px ${FONT_BODY}`;
+  const towerPips = TOWERS.map((t) => (q.litTowers.has(t.id) ? '●' : '○')).join(' ');
+  ctx.fillText(`${towerPips}   ${meters} m to objective`, 36, 120);
+}
+
+export function drawCompass(ctx, state, viewW) {
+  const cx = viewW / 2, w = 340, x = cx - w / 2, y = 16;
+  panel(ctx, x, y, w, 40, 12);
+  const heading = Math.atan2(state.player.vy, state.player.vx);
+  const facingAngle = state.player.moving ? heading : (state.player.facing > 0 ? 0 : Math.PI);
+  const points = [['E', 0], ['S', Math.PI / 2], ['W', Math.PI], ['N', -Math.PI / 2]];
+  ctx.save();
+  ctx.beginPath(); ctx.roundRect(x + 6, y + 4, w - 12, 32, 9); ctx.clip();
+  ctx.font = `bold 17px ${FONT_BODY}`;
+  ctx.textAlign = 'center';
+  for (const [label, angle] of points) {
+    let d = angle - facingAngle;
+    while (d > Math.PI) d -= Math.PI * 2;
+    while (d < -Math.PI) d += Math.PI * 2;
+    const px = cx + (d / (Math.PI / 2)) * (w / 2 - 26);
+    ctx.fillStyle = label === 'N' ? PALETTE.coral : PALETTE.cream;
+    ctx.fillText(label, px, y + 28);
+  }
+  const obj = currentObjective(state);
+  const objAngle = Math.atan2(obj.y - state.player.y, obj.x - state.player.x);
+  let d = objAngle - facingAngle;
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  const px = cx + clamp(d / (Math.PI / 2), -1, 1) * (w / 2 - 26);
+  ctx.fillStyle = PALETTE.amber;
+  ctx.beginPath();
+  ctx.moveTo(px, y + 7); ctx.lineTo(px + 7, y + 17); ctx.lineTo(px, y + 27); ctx.lineTo(px - 7, y + 17);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = PALETTE.cream;
+  ctx.beginPath();
+  ctx.moveTo(cx - 7, y + 42); ctx.lineTo(cx + 7, y + 42); ctx.lineTo(cx, y + 52);
+  ctx.closePath(); ctx.fill();
+}
+
+export function drawStatusBar(ctx, state, viewH) {
+  const p = state.player;
+  const q = state.quest;
+  panel(ctx, 18, viewH - 96, 340, 78);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = PALETTE.amber;
+  ctx.font = `bold 16px ${FONT_BODY}`;
+  ctx.fillText(MODE_LABELS[p.mode], 36, viewH - 66);
+  ctx.fillStyle = PALETTE.cream;
+  ctx.font = `bold 15px ${FONT_BODY}`;
+  ctx.fillText(`◆ crystals ${q.crystals}/24    ✦ landmarks ${q.discovered.size}/${LANDMARKS.length}`, 36, viewH - 40);
+  // stamina
+  ctx.fillStyle = 'rgba(255,247,230,0.22)';
+  ctx.beginPath(); ctx.roundRect(210, viewH - 80, 128, 13, 6); ctx.fill();
+  ctx.fillStyle = p.exhausted ? PALETTE.coral : '#7fd08a';
+  ctx.beginPath();
+  ctx.roundRect(210, viewH - 80, Math.max(10, 128 * (p.stamina / 100)), 13, 6);
+  ctx.fill();
+  ctx.fillStyle = PALETTE.muted;
+  ctx.font = `bold 11px ${FONT_BODY}`;
+  ctx.fillText('STAMINA', 210, viewH - 86 + 2);
+  if (p.onRoad && p.moving) {
+    ctx.fillStyle = PALETTE.amber;
+    ctx.font = `bold 13px ${FONT_BODY}`;
+    ctx.fillText('ROAD BONUS — faster travel', 36, viewH - 104);
+  }
+}
+
+export function drawControlsHint(ctx, viewW, viewH) {
+  panel(ctx, viewW - 332, viewH - 62, 314, 44, 12);
+  ctx.fillStyle = PALETTE.cream;
+  ctx.font = `bold 14px ${FONT_BODY}`;
+  ctx.textAlign = 'center';
+  ctx.fillText('WASD move · Shift sprint · E interact · M map', viewW - 175, viewH - 34);
+}
+
+export function drawInteractPrompt(ctx, state, viewW, viewH) {
+  if (state.quest.dialogue) return;
+  const action = findInteraction(state);
+  if (!action) return;
+  ctx.font = `bold 18px ${FONT_BODY}`;
+  const label = `E — ${action.label}`;
+  const w = ctx.measureText(label).width + 44;
+  panel(ctx, viewW / 2 - w / 2, viewH - 118, w, 46, 14);
+  ctx.fillStyle = PALETTE.amber;
+  ctx.beginPath(); ctx.roundRect(viewW / 2 - w / 2 + 12, viewH - 108, 26, 26, 7); ctx.fill();
+  ctx.fillStyle = PALETTE.ink;
+  ctx.textAlign = 'center';
+  ctx.fillText('E', viewW / 2 - w / 2 + 25, viewH - 89);
+  ctx.fillStyle = PALETTE.cream;
+  ctx.textAlign = 'left';
+  ctx.fillText(action.label, viewW / 2 - w / 2 + 48, viewH - 89);
+}
+
+export function drawBanner(ctx, state, viewW) {
+  const banner = state.quest.banner;
+  if (!banner || state.time > banner.until) return;
+  const remain = banner.until - state.time;
+  ctx.save();
+  ctx.globalAlpha = clamp(remain / 0.6, 0, 1);
+  ctx.font = `bold 30px ${FONT_TITLE}`;
+  const titleW = ctx.measureText(banner.title).width;
+  ctx.font = `bold 16px ${FONT_BODY}`;
+  const subW = ctx.measureText(banner.sub).width;
+  const w = Math.max(titleW, subW) + 64;
+  panel(ctx, viewW / 2 - w / 2, 74, w, 82, 16);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = PALETTE.amber;
+  ctx.font = `bold 30px ${FONT_TITLE}`;
+  ctx.fillText(banner.title, viewW / 2, 112);
+  ctx.fillStyle = PALETTE.cream;
+  ctx.font = `bold 16px ${FONT_BODY}`;
+  ctx.fillText(banner.sub, viewW / 2, 140);
+  ctx.restore();
+}
+
+export function drawDialogue(ctx, state, viewW, viewH) {
+  const dlg = state.quest.dialogue;
+  if (!dlg) return;
+  panel(ctx, viewW / 2 - 380, viewH - 196, 760, 128, 16);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = PALETTE.amber;
+  ctx.font = `bold 19px ${FONT_TITLE}`;
+  ctx.fillText(dlg.speaker, viewW / 2 - 348, viewH - 158);
+  ctx.fillStyle = PALETTE.cream;
+  ctx.font = `18px ${FONT_BODY}`;
+  wrapText(ctx, dlg.lines[dlg.index], viewW / 2 - 348, viewH - 126, 696, 25);
+  ctx.fillStyle = PALETTE.muted;
+  ctx.font = `bold 13px ${FONT_BODY}`;
+  ctx.textAlign = 'right';
+  ctx.fillText('E — continue ▸', viewW / 2 + 348, viewH - 84);
+}
+
+export function drawTitleScreen(ctx, state, viewW, viewH) {
+  ctx.fillStyle = 'rgba(10,30,38,0.42)';
+  ctx.fillRect(0, 0, viewW, viewH);
+  panel(ctx, 64, 92, 560, 520, 22);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = PALETTE.amber;
+  ctx.font = `bold 17px ${FONT_BODY}`;
+  ctx.fillText('AN OPEN-WORLD SURVEY', 104, 150);
+  ctx.fillStyle = PALETTE.cream;
+  ctx.font = `bold 76px ${FONT_TITLE}`;
+  ctx.fillText('SALT &', 100, 226);
+  ctx.fillText('PINE', 100, 302);
+  ctx.font = `18px ${FONT_BODY}`;
+  ctx.fillStyle = '#d8e6e0';
+  wrapText(ctx,
+    'The five survey towers have gone dark and the continent has slipped off its own map. ' +
+    'Walk, ride Bramble the land-beast, or sail the Mirror Lake skiff across pine forest, ' +
+    'dunes, snowfields and the salt coast — and light every beacon.',
+    104, 348, 478, 27);
+  ctx.font = `bold 16px ${FONT_BODY}`;
+  ctx.fillStyle = PALETTE.cream;
+  const lines = [
+    'WASD / arrows — move        Shift — sprint',
+    'E — talk, light towers, ride, sail',
+    'M — parchment map        Mouse — click to travel',
+    'Wheel — zoom        Roads are faster than fields',
+  ];
+  lines.forEach((line, i) => ctx.fillText(line, 104, 478 + i * 30));
+  const pulse = 0.72 + Math.sin(state.time * 3.2) * 0.28;
+  ctx.save();
+  ctx.globalAlpha = pulse;
+  ctx.fillStyle = PALETTE.amber;
+  ctx.font = `bold 24px ${FONT_TITLE}`;
+  ctx.fillText('Press ENTER or click to begin the survey', 104, 578);
+  ctx.restore();
+}
+
+export function drawEndingScreen(ctx, state, viewW, viewH) {
+  ctx.fillStyle = 'rgba(10,30,38,0.55)';
+  ctx.fillRect(0, 0, viewW, viewH);
+  panel(ctx, viewW / 2 - 360, 96, 720, 500, 22);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = PALETTE.amber;
+  ctx.font = `bold 18px ${FONT_BODY}`;
+  ctx.fillText('THE SURVEY IS COMPLETE', viewW / 2, 158);
+  ctx.fillStyle = PALETTE.cream;
+  ctx.font = `bold 58px ${FONT_TITLE}`;
+  ctx.fillText('The Continent Is Mapped', viewW / 2, 222);
+  ctx.font = `19px ${FONT_BODY}`;
+  ctx.fillStyle = '#d8e6e0';
+  wrapText(ctx,
+    'Five beacons burn from the salt coast to the snowfields. ' +
+    'Every road, river and rooftop has its name back.',
+    viewW / 2 - 290, 268, 580, 28);
+  const q = state.quest;
+  const elapsed = q.finishedAt !== null ? q.finishedAt - q.startedAt : state.time;
+  const rows = [
+    ['Survey towers lit', `${q.litTowers.size} / 5`],
+    ['Landmarks discovered', `${q.discovered.size} / ${LANDMARKS.length}`],
+    ['Salt crystals', `${q.crystals} / 24`],
+    ['Survey time', formatClock(elapsed)],
+  ];
+  ctx.font = `bold 21px ${FONT_BODY}`;
+  rows.forEach(([label, value], i) => {
+    const y = 356 + i * 42;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = PALETTE.muted;
+    ctx.fillText(label, viewW / 2 - 260, y);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = PALETTE.amber;
+    ctx.fillText(value, viewW / 2 + 260, y);
+  });
+  ctx.textAlign = 'center';
+  ctx.fillStyle = PALETTE.cream;
+  ctx.font = `bold 19px ${FONT_BODY}`;
+  ctx.fillText('ENTER — keep wandering      R — survey again', viewW / 2, 552);
+}
+
+export function drawHud(ctx, state, viewW, viewH) {
+  if (state.screen === 'title') {
+    drawTitleScreen(ctx, state, viewW, viewH);
+    return;
+  }
+  drawQuestCard(ctx, state);
+  drawCompass(ctx, state, viewW);
+  drawMinimap(ctx, state, viewW - 286, 16, 268, 176);
+  drawStatusBar(ctx, state, viewH);
+  drawControlsHint(ctx, viewW, viewH);
+  drawBanner(ctx, state, viewW);
+  drawInteractPrompt(ctx, state, viewW, viewH);
+  drawDialogue(ctx, state, viewW, viewH);
+  if (state.mapOpen) drawBigMap(ctx, state, viewW, viewH);
+  if (state.screen === 'ending') drawEndingScreen(ctx, state, viewW, viewH);
+}

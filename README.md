@@ -1,0 +1,66 @@
+# Salt & Pine — an open-world survey
+
+[![make.fun](https://make.fun/badge/best-open-world-game-20261224-0000/ammyxxx/makefun-salt-and-pine-20261224/rank.svg)](https://github.com/ammyxxx/makefun-salt-and-pine-20261224)
+[![reward](https://make.fun/badge/best-open-world-game-20261224-0000/ammyxxx/makefun-salt-and-pine-20261224/reward.svg)](https://github.com/ammyxxx/makefun-salt-and-pine-20261224)
+
+Bounty: [https://make.fun/bounty/best-open-world-game-20261224-0000](https://make.fun/bounty/best-open-world-game-20261224-0000)
+
+The five survey towers have gone dark, and the continent has slipped off its
+own map. You are the surveyor sent to light them again — on foot, on
+Bramble the shaggy land-beast, or sailing the skiff from Mirror Lake dock.
+
+![Riding the coast road toward Saltspire](screenshots/1-cover.png)
+
+## The world
+
+One hand-placed continent, 2600 × 1700, with five towns (Brinehaven,
+Saltmere, Pine Hollow, Frostcamp, Dunecamp), five survey towers, eight
+landmarks (a lighthouse, a windmill, a whalebone arch, a crystal cave,
+Crown Peak…), a river with plank bridges, Mirror Lake, and roads that are
+genuinely faster than cutting across fields. Biomes run from salt coast and
+pine forest through meadow to dunes and snowfields; snow and sand slow your
+boots, so choosing a route — road, shore, river, open water — is the game.
+
+![The parchment map](screenshots/2-map.png)
+
+## How to play
+
+- **WASD / arrow keys** move, **Shift** sprints (stamina), **mouse click**
+  sets a travel target, **wheel** zooms.
+- **E** interacts: talk to townsfolk, light a tower, mount Bramble, board
+  or leave the skiff, read road signs.
+- **M** opens the parchment map; the corner minimap, compass and dashed
+  route always point at the current objective.
+- Speak with Elder Maren in Saltmere, light Brinewatch, Pinewatch,
+  Saltspire, Frostwatch and Dunewatch in any order, then bring the finished
+  map home. Twenty-four salt crystals and eight landmarks reward wandering.
+- A full day cycle, biome weather (petals, snow, sand, motes), wandering
+  townsfolk and animals, and synthesized WebAudio wind and chimes.
+
+![Lighting Pinewatch](screenshots/3-quest.png)
+![Sailing Mirror Lake](screenshots/4-vehicle.png)
+
+## Run it
+
+Static files, no build step, no network requests. Serve `game/` with any
+static server, or:
+
+```sh
+node serve.ts        # http://localhost:8080
+```
+
+Deterministic screenshot scenes: `?shot=cover|map|quest|vehicle&seed=20261224`.
+
+Hand-in (make.fun): `mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts`
+copies `game/` and `screenshots/` to the output and writes `dossier.json`
+via the kit library in `vendor/makefun-game.ts`.
+
+## Layout
+
+`game/src/` is split by job: `world-gen` (continent data + terrain rules),
+`terrain` (tile/road/river painting), `entities` (2.5D canvas art),
+`player` (movement + interaction), `vehicle` (beast + skiff), `quests`
+(the survey chain), `state` (one update loop), `render-world` /
+`render-hud` / `minimap` (scene, HUD, charts), `input`, `audio`, `shots`.
+
+MIT licensed. Original art, names and sounds; no external assets.

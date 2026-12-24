@@ -1,0 +1,35 @@
+/* Salt & Pine page frame: the game canvas fills the window, letterboxed. */
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: #10262e;
+  overflow: hidden;
+  font-family: Verdana, Geneva, sans-serif;
+}
+
+#stage {
+  height: 100%;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(1200px 600px at 50% 30%, #1c4250 0%, #10262e 70%);
+}
+
+#game {
+  width: min(100vw, calc(100vh * 16 / 9));
+  height: min(100vh, calc(100vw * 9 / 16));
+  display: block;
+  border-radius: 6px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+  cursor: crosshair;
+}
+
+#fallback {
+  position: absolute;
+  color: #b9cdc9;
+  font-size: 14px;
+  z-index: -1;
+}
