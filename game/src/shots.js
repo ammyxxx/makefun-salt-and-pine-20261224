@@ -43,7 +43,7 @@ export function applyShotScenario(state, name) {
     // windmill, Saltspire ahead and the river bridge beyond.
     setQuestProgress(state, ['brinewatch', 'pinewatch'], 7, ['lighthouse', 'windmill', 'giantpine']);
     placePlayer(state, 978, 1002, 'beast', 1, 430, -60);
-    state.camera = { x: 975, y: 818, zoom: 0.72 };
+    state.camera = { x: 942, y: 806, zoom: 0.72 };
     state.dayT = 0.38;
     state.weather.kind = 'petals';
   } else if (name === 'map') {
