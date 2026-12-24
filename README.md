@@ -1,7 +1,8 @@
 # Salt & Pine — an open-world survey
 
-[![make.fun](https://make.fun/badge/best-open-world-game-20261224-0000/ammyxxx/makefun-salt-and-pine-20261224/rank.svg)](https://github.com/ammyxxx/makefun-salt-and-pine-20261224)
-[![reward](https://make.fun/badge/best-open-world-game-20261224-0000/ammyxxx/makefun-salt-and-pine-20261224/reward.svg)](https://github.com/ammyxxx/makefun-salt-and-pine-20261224)
+[![make.fun](https://make.fun/badge/best-open-world-game-20261224-0000.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000)
+[![rank](https://make.fun/badge/best-open-world-game-20261224-0000/ammyxxx/makefun-salt-and-pine-20261224/rank.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000/leaderboard)
+[![reward](https://make.fun/badge/best-open-world-game-20261224-0000/ammyxxx/makefun-salt-and-pine-20261224/reward.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000)
 
 Bounty: [https://make.fun/bounty/best-open-world-game-20261224-0000](https://make.fun/bounty/best-open-world-game-20261224-0000)
 
