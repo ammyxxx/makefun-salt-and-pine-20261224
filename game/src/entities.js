@@ -697,15 +697,33 @@ function drawPersonBody(ctx, opts) {
   ctx.lineWidth = 8; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(-4, -20); ctx.lineTo(-4 + swing, -2); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(5, -20); ctx.lineTo(5 - swing, -2); ctx.stroke();
-  // coat
+  // Coat by job silhouette (GPT NPC pass): robe/dress flare long,
+  // broad/parka puff wide, slim narrow, cloak trails behind.
+  const sil = look.silhouette;
+  const cw = sil === 'broad' || sil === 'parka' ? 17 : sil === 'slim' ? 11 : 13;
+  const hem = sil === 'robe' || sil === 'dress' ? -7 : -18;
+  if (sil === 'cloak') {
+    ctx.fillStyle = coat;
+    ctx.beginPath();
+    ctx.moveTo(-8, -54); ctx.quadraticCurveTo(-24, -40, -21, -8);
+    ctx.quadraticCurveTo(-12, -14, -7, -20); ctx.closePath(); ctx.fill();
+  }
   ctx.fillStyle = coat;
   ctx.beginPath();
-  ctx.moveTo(-13, -18);
-  ctx.quadraticCurveTo(-15, -46, -8, -54);
+  ctx.moveTo(-cw, hem);
+  ctx.quadraticCurveTo(-cw - 2, -46, -8, -54);
   ctx.lineTo(10, -54);
-  ctx.quadraticCurveTo(15, -44, 13, -18);
-  ctx.quadraticCurveTo(0, -12, -13, -18);
+  ctx.quadraticCurveTo(cw + 2, -44, cw, hem);
+  ctx.quadraticCurveTo(0, hem + 6, -cw, hem);
   ctx.closePath(); ctx.fill();
+  if (sil === 'vest' || sil === 'wrap') { // job-colour front panels / sash
+    ctx.fillStyle = look.trim || '#dec084';
+    if (sil === 'vest') { ctx.fillRect(-11, -53, 6, 32); ctx.fillRect(6, -53, 6, 32); }
+    else { ctx.save(); ctx.translate(0, -38); ctx.rotate(0.62); ctx.fillRect(-16, -4, 32, 8); ctx.restore(); }
+  }
+  if (sil === 'parka') { // fur hem band
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(-cw, -24, cw * 2, 5);
+  }
   ctx.fillStyle = 'rgba(0,0,0,0.16)';
   ctx.fillRect(-13, -30, 26, 6);
   ctx.fillStyle = '#f2b33d';
@@ -873,8 +891,10 @@ function drawPersonBody(ctx, opts) {
     ctx.beginPath(); ctx.arc(0, -68, 11.5, Math.PI, 0); ctx.fill();
     ctx.fillRect(-11.5, -70, 23, 5);
   }
-  // Job prop in the front hand — readable silhouette per trade.
+  // Job prop in the front hand — oversized (x1.4) so the trade
+  // reads at gameplay distance, not just in portraits.
   const hx = 15 + swing * 0.7, hy = -27;
+  ctx.save(); ctx.translate(hx, hy); ctx.scale(1.4, 1.4); ctx.translate(-hx, -hy);
   ctx.lineCap = 'round';
   if (look.prop === 'shovel') {
     ctx.strokeStyle = '#6d4a2a'; ctx.lineWidth = 4;
@@ -971,7 +991,65 @@ function drawPersonBody(ctx, opts) {
     ctx.fillRect(-4, -14, 8, 24);
     ctx.fillStyle = '#d94f3d'; ctx.fillRect(-4, -3, 8, 4);
     ctx.restore();
+  } else if (look.prop === 'flower') {
+    ctx.strokeStyle = '#3f7a3a'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(hx, hy + 10); ctx.lineTo(hx + 8, hy - 14); ctx.stroke();
+    ctx.fillStyle = '#e86a9a';
+    for (let i = 0; i < 5; i++) { const a = i / 5 * 6.29; ctx.beginPath(); ctx.arc(hx + 8 + Math.cos(a) * 6, hy - 18 + Math.sin(a) * 6, 5, 0, 6.29); ctx.fill(); }
+    ctx.fillStyle = '#f6d365'; ctx.beginPath(); ctx.arc(hx + 8, hy - 18, 4, 0, 6.29); ctx.fill();
+  } else if (look.prop === 'ledger') {
+    ctx.fillStyle = '#5d4028'; ctx.save(); ctx.translate(hx + 4, hy); ctx.rotate(0.25);
+    ctx.fillRect(-9, -12, 18, 24); ctx.fillStyle = '#f6ead2'; ctx.fillRect(-6, -9, 12, 18);
+    ctx.strokeStyle = '#8a6238'; ctx.lineWidth = 1.6;
+    for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(-4, -5 + i * 4); ctx.lineTo(4, -5 + i * 4); ctx.stroke(); }
+    ctx.restore();
+  } else if (look.prop === 'bell') {
+    ctx.fillStyle = '#d8a94e';
+    ctx.beginPath(); ctx.moveTo(hx - 2, hy - 14); ctx.quadraticCurveTo(hx + 12, hy - 14, hx + 13, hy + 6);
+    ctx.lineTo(hx - 3, hy + 6); ctx.closePath(); ctx.fill();
+    ctx.fillRect(hx - 5, hy + 6, 20, 4);
+    ctx.beginPath(); ctx.arc(hx + 5, hy + 14, 3.6, 0, 6.29); ctx.fill();
+  } else if (look.prop === 'net') {
+    ctx.strokeStyle = 'rgba(240,240,230,0.9)'; ctx.lineWidth = 1.6;
+    for (let i = 0; i < 5; i++) {
+      ctx.beginPath(); ctx.moveTo(hx - 8 + i * 6, hy - 8); ctx.lineTo(hx - 12 + i * 6, hy + 16); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(hx - 10, hy - 6 + i * 6); ctx.lineTo(hx + 16, hy - 10 + i * 6); ctx.stroke();
+    }
+    ctx.fillStyle = '#d94f3d';
+    for (const fx of [-8, 2, 12]) { ctx.beginPath(); ctx.arc(hx + fx, hy - 10, 3, 0, 6.29); ctx.fill(); }
+  } else if (look.prop === 'axe') {
+    ctx.strokeStyle = '#6d4a2a'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(hx - 4, hy + 14); ctx.lineTo(hx + 12, hy - 18); ctx.stroke();
+    ctx.fillStyle = '#8d99a4';
+    ctx.beginPath(); ctx.moveTo(hx + 8, hy - 22); ctx.quadraticCurveTo(hx + 24, hy - 16, hx + 20, hy - 2);
+    ctx.lineTo(hx + 10, hy - 6); ctx.closePath(); ctx.fill();
+  } else if (look.prop === 'rope') {
+    ctx.strokeStyle = '#c9a86a'; ctx.lineWidth = 4;
+    for (const r of [11, 7.5, 4]) { ctx.beginPath(); ctx.arc(hx + 4, hy + 2, r, 0, 6.29); ctx.stroke(); }
+  } else if (look.prop === 'crystal') {
+    ctx.fillStyle = '#7fe3dc';
+    ctx.beginPath(); ctx.moveTo(hx + 4, hy - 22); ctx.lineTo(hx + 13, hy - 4);
+    ctx.lineTo(hx + 7, hy + 12); ctx.lineTo(hx - 2, hy - 2); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.65)';
+    ctx.beginPath(); ctx.moveTo(hx + 4, hy - 22); ctx.lineTo(hx + 8, hy - 4); ctx.lineTo(hx + 2, hy - 4); ctx.closePath(); ctx.fill();
+  } else if (look.prop === 'scales') {
+    ctx.strokeStyle = '#8a6238'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(hx + 4, hy - 20); ctx.lineTo(hx + 4, hy + 12); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(hx - 14, hy - 16); ctx.lineTo(hx + 22, hy - 16); ctx.stroke();
+    ctx.fillStyle = '#d8a94e';
+    for (const px of [hx - 14, hx + 22]) {
+      ctx.beginPath(); ctx.ellipse(px, hy - 2, 9, 4, 0, 0, Math.PI); ctx.fill();
+      ctx.strokeStyle = '#8a6238'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(px, hy - 16); ctx.lineTo(px - 8, hy - 3); ctx.moveTo(px, hy - 16); ctx.lineTo(px + 8, hy - 3); ctx.stroke();
+    }
+  } else if (look.prop === 'telescope') {
+    ctx.save(); ctx.translate(hx + 2, hy - 6); ctx.rotate(-0.6);
+    ctx.fillStyle = '#8a6238'; ctx.fillRect(-16, -4, 26, 8);
+    ctx.fillStyle = '#d8a94e'; ctx.fillRect(10, -5, 9, 10);
+    ctx.fillStyle = '#7fe3dc'; ctx.fillRect(18, -4, 3, 8);
+    ctx.restore();
   }
+  ctx.restore(); // prop oversize
   ctx.restore();
 }
 

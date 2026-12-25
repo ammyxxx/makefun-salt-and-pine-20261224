@@ -630,7 +630,7 @@ function buildLandmark(scene, lm, time) {
 }
 
 function buildPerson(scene, x, y, opts) {
-  const { coat, skin, hair, hat, scale = 1, phase = 0, moving = false, yaw = 0, trim, zOff = 0, seated = false, hairStyle, prop } = opts;
+  const { coat, skin, hair, hat, scale = 1, phase = 0, moving = false, yaw = 0, trim, zOff = 0, seated = false, hairStyle, prop, look = {} } = opts;
   const z = heightAt(x, y) + zOff;
   const sc = scale * (PERSON_M * M / 90.5); // authored 90.5u tall -> 1.26 m
   const bob = moving ? Math.abs(Math.sin(phase)) * 4 : Math.sin(phase * 0.4) * 1.2;
@@ -649,8 +649,36 @@ function buildPerson(scene, x, y, opts) {
       scene.box(pos[0], pos[1], z, 11 * sc, 11 * sc, 30 * sc, '#4A4238', yaw);
     }
   }
-  scene.box(x, y, z + 28 * sc + bob * sc, 30 * sc, 19 * sc, 36 * sc, coat, yaw);
-  if (trim) scene.box(x, y, z + 28 * sc + bob * sc, 32 * sc, 21 * sc, 7 * sc, trim, yaw);
+  // Job silhouette (GPT NPC pass): robe/dress flare, broad/parka
+  // puff, slim narrow, cloak panel behind, vest/wrap front colour.
+  const sil = look.silhouette;
+  const cw = sil === 'broad' || sil === 'parka' ? 38 : sil === 'slim' ? 25 : 30;
+  if (sil === 'robe' || sil === 'dress') {
+    scene.cylinder(x, y, z + 4 * sc + bob * sc, 21 * sc, 14 * sc, 34 * sc, coat, 8);
+  }
+  if (sil === 'cloak') {
+    const cp = P(0, -15 * sc);
+    scene.box(cp[0], cp[1], z + 6 * sc + bob * sc, 30 * sc, 5 * sc, 52 * sc, coat, yaw);
+  }
+  scene.box(x, y, z + 28 * sc + bob * sc, cw * sc, 19 * sc, 36 * sc, coat, yaw);
+  if (trim) scene.box(x, y, z + 28 * sc + bob * sc, (cw + 2) * sc, 21 * sc, 7 * sc, trim, yaw);
+  if (sil === 'vest' && trim) {
+    for (const side of [1, -1]) {
+      const vp = P(side * 9 * sc, 10.5 * sc);
+      scene.box(vp[0], vp[1], z + 26 * sc + bob * sc, 9 * sc, 3 * sc, 34 * sc, trim, yaw);
+    }
+  }
+  if (sil === 'wrap' && trim) {
+    const wp = P(0, 10.5 * sc);
+    scene.box(wp[0], wp[1], z + 38 * sc + bob * sc, 34 * sc, 3 * sc, 8 * sc, trim, yaw + 0.5);
+  }
+  if (sil === 'parka') scene.cylinder(x, y, z + 24 * sc + bob * sc, 20 * sc, 20 * sc, 6 * sc, '#FFFFFF', 8);
+  if (look.apron) {
+    const ap = P(0, 11 * sc);
+    scene.box(ap[0], ap[1], z + 18 * sc + bob * sc, 22 * sc, 3.5 * sc, 40 * sc, look.apron, yaw);
+    const pocket = P(0, 13 * sc);
+    scene.box(pocket[0], pocket[1], z + 26 * sc + bob * sc, 13 * sc, 2 * sc, 10 * sc, trim || '#F1EBDD', yaw);
+  }
   for (const side of [1, -1]) {
     const pos = P(side * 20 * sc, (side > 0 ? -swing : swing) * 0.7 * sc);
     scene.box(pos[0], pos[1], z + 30 * sc + bob * sc, 9 * sc, 9 * sc, 32 * sc, coat, yaw);
@@ -678,27 +706,122 @@ function buildPerson(scene, x, y, opts) {
     const ear = P(side * 13 * sc, 0);
     scene.sphere(ear[0], ear[1], z + 75 * sc + bob * sc, 3.6 * sc, skin, 1, 4.4 * sc, 6);
   }
+  if (look.beard) {
+    const bp = P(0, 10 * sc);
+    scene.sphere(bp[0], bp[1], z + 66 * sc + bob * sc, 10 * sc, look.beard, 1, 13 * sc, 8);
+  }
+  if (look.glasses) {
+    for (const side of [1, -1]) {
+      const gp = P(side * 6 * sc, 13.5 * sc);
+      scene.sphere(gp[0], gp[1], z + 78 * sc + bob * sc, 4.6 * sc, '#7FE3DC', 0.55, 4.6 * sc, 8);
+    }
+    const bridge = P(0, 13.5 * sc);
+    scene.box(bridge[0], bridge[1], z + 79 * sc + bob * sc, 13 * sc, 2 * sc, 2 * sc, '#241A12', yaw);
+  }
   // Scarf: neck wrap plus a fluttering tail behind.
   const scarfCol = trim || '#E07840';
   scene.cylinder(x, y, z + 62 * sc + bob * sc, 13.5 * sc, 12 * sc, 7 * sc, scarfCol, 8);
   const flutter = Math.sin(phase * 1.6) * 4 * sc;
   const tail = P(flutter, -17 * sc);
   scene.box(tail[0], tail[1], z + 42 * sc + bob * sc, 10 * sc, 3.4 * sc, 22 * sc, scarfCol, yaw + flutter * 0.02);
-  // Character-page prop in the right hand (shovel/watch/wrench/key).
+  // Job prop in the right hand, oversized x1.45 (GPT NPC pass)
+  // so each trade reads at gameplay distance. All 20 NPC props
+  // plus the six protagonist props are modelled, none skipped.
   if (prop) {
-    const hand = P(24 * sc, (moving ? -swing : 0) * 0.7 * sc);
+    const hand = P(26 * sc, (moving ? -swing : 0) * 0.7 * sc);
+    const hx = hand[0], hy = hand[1], hz = z + bob * sc;
+    const B = (lx, ly, lz, w, d, h, col, yw = yaw) => {
+      const q = P(lx * sc, ly * sc);
+      scene.box(q[0], q[1], hz + lz * sc, w * sc, d * sc, h * sc, col, yw);
+    };
+    const S = (lx, ly, lz, r, col, rz = r) => {
+      const q = P(lx * sc, ly * sc);
+      scene.sphere(q[0], q[1], hz + lz * sc, r * sc, col, 1, rz * sc, 8);
+    };
     if (prop === 'shovel') {
-      scene.box(hand[0], hand[1], z + 12 * sc, 4 * sc, 4 * sc, 34 * sc, '#6D4A2A', yaw);
-      scene.sphere(hand[0], hand[1], z + 6 * sc, 8 * sc, '#8D99A4', 1, 10 * sc, 7);
+      B(26, 0, 8, 6, 6, 52, '#6D4A2A'); S(26, 0, 4, 12, '#8D99A4', 15);
     } else if (prop === 'watch' || prop === 'key') {
-      scene.sphere(hand[0], hand[1], z + 24 * sc, 6 * sc, trim || '#D3A34F', 1, 6 * sc, 8);
+      S(26, 2, 26, 9, trim || '#D3A34F');
+      B(26, 2, 34, 4, 4, 12, '#AD8951');
     } else if (prop === 'wrench' || prop === 'hammer') {
-      scene.box(hand[0], hand[1], z + 22 * sc, 4 * sc, 4 * sc, 24 * sc, '#8D99A4', yaw);
-      scene.sphere(hand[0], hand[1], z + 36 * sc, 6 * sc, '#8D99A4', 1, 6 * sc, 7);
+      B(27, 0, 18, 6, 6, 38, '#6D4A2A'); B(27, 0, 48, 26, 11, 13, '#8D99A4');
     } else if (prop === 'satchel') {
-      const bag = P(24 * sc, 0);
-      scene.box(bag[0], bag[1], z + 24 * sc, 10 * sc, 16 * sc, 18 * sc, '#7A4A2A', yaw);
+      B(27, 0, 20, 15, 24, 27, '#7A4A2A'); B(27, 0, 38, 16, 25, 7, '#96603A');
+      S(27, 13, 30, 4, '#F2B33D');
+    } else if (prop === 'staff') {
+      B(27, 0, 0, 6, 6, 104, '#6D4A2A'); S(27, 0, 112, 10, '#7FE3DC');
+    } else if (prop === 'rod') {
+      const tip = P(62 * sc, 26 * sc);
+      const rodBase = P(20 * sc, 0);
+      scene.beam([rodBase[0], rodBase[1], hz + 26 * sc], [tip[0], tip[1], hz + 96 * sc], 2.2 * sc, '#6D4A2A');
+      scene.beam([tip[0], tip[1], hz + 96 * sc], [tip[0], tip[1], hz + 52 * sc], 0.9 * sc, '#F4F7F5');
+      scene.sphere(tip[0], tip[1], hz + 48 * sc, 5 * sc, '#D94F3D');
+      B(22, 2, 30, 7, 7, 20, '#6D4A2A');
+    } else if (prop === 'lantern') {
+      B(27, 0, 34, 4, 4, 14, '#4A3A26');
+      B(27, 0, 12, 20, 20, 26, '#FFD97A'); B(27, 0, 38, 23, 23, 5, '#4A3A26');
+    } else if (prop === 'bow') {
+      for (let i = 0; i < 5; i++) {
+        const a = -1.1 + i * 0.55;
+        B(30 + Math.sin(a) * 10, 4, 44 + Math.cos(a) * 34, 5, 5, 20, '#6D4A2A', yaw + a * 0.4);
+      }
+      B(-16, -8, 42, 11, 11, 34, '#8A6238', yaw + 0.4); // quiver
+      S(-19, -8, 84, 4, '#E8DCC0');
+    } else if (prop === 'basket') {
+      const q = P(27 * sc, 0);
+      scene.cylinder(q[0], q[1], hz + 6 * sc, 15 * sc, 19 * sc, 22 * sc, '#B07F4C', 8);
+      S(22, 0, 32, 8, '#D94F3D', 6); S(32, 0, 33, 7, '#F2A7C3', 5.5);
+    } else if (prop === 'pick') {
+      B(27, 0, 16, 6, 6, 44, '#6D4A2A');
+      B(27, 0, 56, 42, 7, 9, '#8D99A4', yaw + 0.35);
+    } else if (prop === 'scroll' || prop === 'ledger') {
+      B(27, 2, 24, 15, 9, 34, prop === 'scroll' ? '#F6EAD2' : '#5D4028', yaw + 0.4);
+      B(27, 7, 36, 16, 3, 7, '#D94F3D', yaw + 0.4);
+    } else if (prop === 'flower') {
+      B(26, 0, 16, 4, 4, 36, '#3F7A3A', yaw + 0.3);
+      for (let i = 0; i < 5; i++) {
+        const a = i / 5 * Math.PI * 2;
+        S(30 + Math.cos(a) * 9, Math.sin(a) * 9, 58 + Math.sin(a) * 4, 8, '#E86A9A');
+      }
+      S(30, 0, 58, 6, '#F6D365');
+    } else if (prop === 'bell') {
+      const q = P(27 * sc, 0);
+      scene.cone(q[0], q[1], hz + 18 * sc, 16 * sc, 30 * sc, '#D8A94E', 8);
+      B(27, 0, 14, 30, 30, 6, '#B38C50'); S(27, 0, 8, 6, '#8A6238');
+    } else if (prop === 'net') {
+      for (let i = 0; i < 4; i++) {
+        B(16 + i * 8, 6, 14, 2.5, 2.5, 44, '#EDE8DA');
+        B(28, 6, 16 + i * 12, 34, 2.5, 2.5, '#EDE8DA');
+      }
+      for (const fx of [14, 28, 42]) S(fx, 6, 60, 5, '#D94F3D');
+    } else if (prop === 'axe') {
+      B(27, 0, 14, 6, 6, 52, '#6D4A2A');
+      B(34, 0, 52, 22, 6, 26, '#8D99A4', yaw + 0.25);
+    } else if (prop === 'rope') {
+      for (const r of [17, 12, 7]) {
+        const q = P(27 * sc, 4 * sc);
+        scene.cylinder(q[0], q[1], hz + 24 * sc, r * sc, r * sc, 6 * sc, '#C9A86A', 10);
+      }
+    } else if (prop === 'crystal') {
+      const q = P(27 * sc, 0);
+      scene.cone(q[0], q[1], hz + 22 * sc, 13 * sc, 42 * sc, '#7FE3DC', 6);
+      scene.cone(q[0], q[1], hz + 8 * sc, 10 * sc, 20 * sc, '#4FB8B0', 6);
+    } else if (prop === 'scales') {
+      B(27, 0, 18, 5, 5, 52, '#8A6238');
+      B(27, 0, 66, 58, 5, 5, '#8A6238');
+      for (const side of [1, -1]) {
+        B(27 + side * 26, 0, 50, 3, 3, 20, '#8A6238');
+        const q = P((27 + side * 26) * sc, 0);
+        scene.cylinder(q[0], q[1], hz + 42 * sc, 13 * sc, 9 * sc, 7 * sc, '#D8A94E', 8);
+      }
+    } else if (prop === 'telescope') {
+      const t0 = P(14 * sc, 0), t1 = P(48 * sc, 14 * sc), t2 = P(56 * sc, 17 * sc);
+      scene.beam([t0[0], t0[1], hz + 38 * sc], [t1[0], t1[1], hz + 54 * sc], 6 * sc, '#8A6238');
+      scene.beam([t1[0], t1[1], hz + 54 * sc], [t2[0], t2[1], hz + 58 * sc], 7.5 * sc, '#D8A94E');
+      const lens = P(57 * sc, 17 * sc);
+      scene.sphere(lens[0], lens[1], hz + 58 * sc, 6 * sc, '#7FE3DC');
     }
+    void hx; void hy;
   }
   if (hairStyle === 'ponytail') {
     const tail = P(0, -15 * sc);
@@ -717,9 +840,29 @@ function buildPerson(scene, x, y, opts) {
   else if (hat === 'straw' || hat === 'souwester') {
     scene.cylinder(x, y, z + 86 * sc + bob * sc, 23 * sc, 23 * sc, 4 * sc, hat === 'straw' ? '#E3C878' : '#F2B33D', 8);
     scene.sphere(x, y, z + 90 * sc + bob * sc, 12 * sc, hat === 'straw' ? '#E3C878' : '#F2B33D');
-  } else if (hat === 'furhood') scene.sphere(x, y, z + 78 * sc + bob * sc, 16 * sc, '#E8E2D4');
+  } else if (hat === 'furhood') {
+    scene.sphere(x, y, z + 78 * sc + bob * sc, 17 * sc, coat, 1, 16 * sc, 9);
+    scene.cylinder(x, y, z + 74 * sc + bob * sc, 15 * sc, 15 * sc, 6 * sc, '#FFFFFF', 9);
+  }
   else if (hat === 'scarf') scene.sphere(x, y, z + 79 * sc + bob * sc, 15 * sc, trim || '#C9452C');
-  else if (hat === 'mushroom') scene.cone(x, y, z + 82 * sc + bob * sc, 21 * sc, 15 * sc, '#D94F3D', 8);
+  else if (hat === 'mushroom') {
+    scene.cone(x, y, z + 82 * sc + bob * sc, 23 * sc, 16 * sc, '#D94F3D', 8);
+    for (const [sx, sy] of [[-9, 4], [2, 10], [10, -3]]) {
+      const sp = P(sx * sc, sy * sc);
+      scene.sphere(sp[0], sp[1], z + 90 * sc + bob * sc, 3.4 * sc, '#FFFFFF');
+    }
+  } else if (hat === 'flatcap') {
+    scene.sphere(x, y, z + 84 * sc + bob * sc, 15 * sc, '#6D4A2A', 1, 8 * sc, 9);
+    const peak = P(0, 17 * sc);
+    scene.box(peak[0], peak[1], z + 80 * sc + bob * sc, 18 * sc, 13 * sc, 3.5 * sc, '#5A3A20', yaw);
+  } else if (hat === 'sailor') {
+    scene.cylinder(x, y, z + 83 * sc + bob * sc, 15 * sc, 15 * sc, 6 * sc, '#F4F7F5', 9);
+    scene.cylinder(x, y, z + 82 * sc + bob * sc, 15.5 * sc, 15.5 * sc, 4 * sc, trim || '#33597E', 9);
+  } else if (hat === 'headlamp') {
+    scene.cylinder(x, y, z + 80 * sc + bob * sc, 14.5 * sc, 14.5 * sc, 7 * sc, '#4A4A52', 9);
+    const lamp = P(0, 14 * sc);
+    scene.sphere(lamp[0], lamp[1], z + 84 * sc + bob * sc, 6 * sc, '#FFE27A');
+  }
   else if (hairStyle === 'bob') scene.sphere(x, y, z + 79 * sc + bob * sc, 14.5 * sc, hair || '#292F32', 1, 15 * sc, 9);
   else scene.sphere(x, y, z + 81 * sc + bob * sc, 13 * sc, hair || '#3A2A1E', 1, 11 * sc, 9);
 }
@@ -1119,6 +1262,7 @@ export function renderScene(ctx, state) {
     buildPerson(scene, npc.x, npc.y, {
       coat: npc.color, skin: npc.look.skin, hair: npc.look.hair,
       hat: npc.look.hat, trim: npc.look.trim, scale: npc.look.build,
+      hairStyle: npc.look.hairStyle, prop: npc.look.prop, look: npc.look,
       phase: npc.phase, moving: npc.moving, yaw: npc.facing > 0 ? Math.PI / 2 : -Math.PI / 2,
     });
   }

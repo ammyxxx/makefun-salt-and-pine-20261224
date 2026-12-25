@@ -80,10 +80,14 @@ bones, adobe and turquoise doors). Ground texture, vegetation,
 architecture, weather particles and light colour all change with the
 region; snow and sand slow your boots, so choosing a route — which
 road, which bridge, road or beam or open water — is the game. All
-twenty townsfolk read by
-trade: fisher with rod and sou'wester, hunter with bow, forager with
-mushroom cap and basket, smiths with hammers and aprons, merchant in a
-headscarf, guide with straw hat and scroll.
+twenty townsfolk each read by
+job silhouette, hat, main colour and an oversized prop: elder in a
+robe with a glowing staff, fisher with rod and sou'wester, harbour
+keeper with a bell, salt fisher with a net, hunter with bow, forager
+with mushroom cap and basket, forester with an axe, scout with a rope
+coil, ice guide with a pick, miner with headlamp and hammer, crystal
+keeper holding a shard, road mender with a shovel, merchant and trader
+with satchel and scales, star watcher with a telescope.
 
 ![The parchment map](screenshots/2-map.jpg)
 

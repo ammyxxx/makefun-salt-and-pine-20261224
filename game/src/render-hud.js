@@ -327,10 +327,12 @@ export function drawDialogue(ctx, state, viewW, viewH) {
   const npcX = 36, npcY = 32;
   portraitCard(ctx, npcX, npcY, cardW, cardH, npc ? npc.color : PALETTE.panelEdge);
   if (npc) {
+    ctx.save(); ctx.beginPath(); ctx.roundRect(npcX + 3, npcY + 3, cardW - 6, cardH - 6, 15); ctx.clip();
     drawPortrait(ctx, {
       x: npcX + cardW / 2, y: npcY + cardH - 20, scale: 2.15, facing: 1,
       coat: npc.color, hat: npc.look ? npc.look.hat : 'hair', look: npc.look || {},
     });
+    ctx.restore();
   } else {
     ctx.fillStyle = '#6d4a2a';
     ctx.fillRect(npcX + cardW / 2 - 6, npcY + 96, 12, 104);
@@ -350,16 +352,22 @@ export function drawDialogue(ctx, state, viewW, viewH) {
   ctx.fillStyle = PALETTE.ink;
   ctx.textAlign = 'center';
   ctx.fillText(speaker, npcX + cardW / 2, npcY + 33);
+  if (npc && npc.look && npc.look.job) {
+    ctx.font = `bold 11px ${FONT_BODY}`; ctx.fillStyle = PALETTE.cream;
+    ctx.fillText(npc.look.job.toUpperCase(), npcX + cardW / 2, npcY + cardH - 24);
+  }
 
   // Block 2 — the surveyor, bottom-right, facing the speaker.
   const heroX = viewW - 36 - cardW, heroY = viewH - 180 - cardH;
   portraitCard(ctx, heroX, heroY, cardW, cardH, PALETTE.tide);
   const hero = selectedCharacter(state);
+  ctx.save(); ctx.beginPath(); ctx.roundRect(heroX + 3, heroY + 3, cardW - 6, cardH - 6, 15); ctx.clip();
   drawPortrait(ctx, {
     x: heroX + cardW / 2, y: heroY + cardH - 20, scale: 2.15, facing: -1,
     coat: hero.coat, skin: hero.skin, hat: hero.hat,
     look: { hair: hero.hair, hairStyle: hero.hairStyle, trim: hero.trim, prop: hero.prop },
   });
+  ctx.restore();
   ctx.fillStyle = PALETTE.amber;
   ctx.beginPath(); ctx.roundRect(heroX + cardW / 2 - 62, heroY + 12, 124, 30, 9); ctx.fill();
   ctx.fillStyle = PALETTE.ink;
