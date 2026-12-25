@@ -73,12 +73,12 @@ composition with the surveyor at 43.5% across so the road and town
 open up on the right) and turns with **Z/X**
 or a mouse drag so you can look left and right as you travel. Five biomes, five identities
 you can name from one frame: white salt flat and turquoise sea at
-Brinehaven (shells, starfish, palms, whitewash and teal shutters),
-golden flower meadow at Saltmere (blossom trees, wheat, flower boxes),
+Brinehaven (shells, starfish, palms, whitewash, teal shutters, leveed salt pans with cone salt piles),
+golden flower meadow at Saltmere (blossom trees, wheat, Minecraft-style cross-plane pixel flowers and grass tufts, flower gardens),
 near-black pine floor at Pine Hollow (ferns, toadstools, log walls,
 moss roofs), blue-white snowfield at Frostcamp (ice cracks, snow-loaded
-pines, icicle eaves) and orange dunes at Dunecamp (ripples, cacti,
-bones, adobe and turquoise doors). Ground texture, vegetation,
+pines, thick walls, tiny windows, fat chimneys, icicle eaves, falling snow) and orange dunes at Dunecamp (rolling ripple ridges, cacti,
+bones, flat-roof adobe with parapets, vigas and arched turquoise doors). Ground texture, vegetation,
 architecture, weather particles and light colour all change with the
 region; snow and sand slow your boots, so choosing a route — which
 road, which bridge, road or beam or open water — is the game. All
@@ -133,8 +133,8 @@ with satchel and scales, star watcher with a telescope.
   petals, snow, sand), wandering
   townsfolk and animals, and synthesized WebAudio wind and chimes.
 - True 3D presentation at one honest scale (24 units = 1 m, entities
-  scaled 0.70: surveyor 1.26 m, pines 5.29 m, houses 2.71 m to the roof
-  ridge, towers 7.06 m): every person — the surveyor (all six
+  scaled 0.70: surveyor 1.26 m, pines 5.29 m, houses 3.95–4.85 m to the roof
+  ridge — over three times the surveyor — towers 7.06 m): every person — the surveyor (all six
   selectable designs) and all 20 townsfolk — is built Minecraft-style
   at the classic 32-pixel proportions (head 8×8×8, torso 8×12×4,
   arms and legs 4×12×4) with pixel faces, pixel clothing and a
