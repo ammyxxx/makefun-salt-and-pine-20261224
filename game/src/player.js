@@ -116,8 +116,14 @@ export function findInteraction(state) {
     }
   }
   for (const npc of state.world.npcs) {
-    const d = dist(p.x, p.y, npc.x, npc.y);
-    if (d < 96) options.push({ kind: 'talk', npc, d, label: `Talk to ${npc.name}` });
+    const raw = dist(p.x, p.y, npc.x, npc.y);
+    if (raw < 96) {
+      // The quest-critical elder outranks a bystander standing closer
+      // while she is the objective, so E never talks to the wrong person.
+      const elderQuest = npc.elder
+        && (state.quest.stage === 'meet-elder' || state.quest.stage === 'return-home');
+      options.push({ kind: 'talk', npc, d: elderQuest ? raw * 0.3 : raw, label: `Talk to ${npc.name}` });
+    }
   }
   if (nearBeast(state)) {
     options.push({ kind: 'mount', d: dist(p.x, p.y, state.vehicles.beast.x, state.vehicles.beast.y), label: 'Ride Bramble the land-beast' });

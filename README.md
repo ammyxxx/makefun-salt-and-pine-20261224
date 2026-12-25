@@ -34,9 +34,20 @@ One hand-placed continent, 2600 × 1700, with five towns (Brinehaven,
 Saltmere, Pine Hollow, Frostcamp, Dunecamp), five survey towers, eight
 landmarks (a lighthouse, a windmill, a whalebone arch, a crystal cave,
 Crown Peak…), a river with plank bridges, Mirror Lake, and roads that are
-genuinely faster than cutting across fields. Biomes run from salt coast and
-pine forest through meadow to dunes and snowfields; snow and sand slow your
-boots, so choosing a route — road, shore, river, open water — is the game.
+genuinely faster than cutting across fields. Five biomes, five identities
+you can name from one frame: white salt flat and turquoise sea at
+Brinehaven (shells, starfish, palms, whitewash and teal shutters),
+golden flower meadow at Saltmere (blossom trees, wheat, flower boxes),
+near-black pine floor at Pine Hollow (ferns, toadstools, log walls,
+moss roofs), blue-white snowfield at Frostcamp (ice cracks, snow-loaded
+pines, icicle eaves) and orange dunes at Dunecamp (ripples, cacti,
+bones, adobe and turquoise doors). Ground texture, vegetation,
+architecture, weather particles and light colour all change with the
+region; snow and sand slow your boots, so choosing a route — road,
+shore, river, open water — is the game. All ten townsfolk read by
+trade: fisher with rod and sou'wester, hunter with bow, forager with
+mushroom cap and basket, smiths with hammers and aprons, merchant in a
+headscarf, guide with straw hat and scroll.
 
 ![The parchment map](screenshots/2-map.jpg)
 
@@ -59,7 +70,8 @@ boots, so choosing a route — road, shore, river, open water — is the game.
 - Speak with Elder Maren in Saltmere, light Brinewatch, Pinewatch,
   Saltspire, Frostwatch and Dunewatch in any order, then bring the finished
   map home. Twenty-four salt crystals and eight landmarks reward wandering.
-- A full day cycle, biome weather (petals, snow, sand, motes), wandering
+- A full day cycle, biome weather (salt spray, forest spores, meadow
+  petals, snow, sand), wandering
   townsfolk and animals, and synthesized WebAudio wind and chimes.
 - A layered horizon: three parallax far layers (fog ridge, a seeded
   distant-tower chain whose beacons light as you relight the real

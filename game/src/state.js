@@ -95,9 +95,13 @@ export function updateGame(state, input, dt) {
     state.quest.banner = { kicker: 'WEATHER RULE', title: 'SQUALL FRONT', sub: 'Driving rain — all travel slows. Roads and lit towers help.', until: state.time + 3 };
   }
   state.weather.squall = squallNow;
+  // Ambient particles name the biome: salt spray on the coast,
+  // spores in the pine dark, petals over the meadow, snow, sand.
   state.weather.kind = squallNow ? 'rain' : biome === 'snow' ? 'snow'
-    : biome === 'forest' || biome === 'meadow' ? 'petals'
-    : biome === 'desert' ? 'sand' : 'motes';
+    : biome === 'forest' ? 'spores'
+    : biome === 'meadow' ? 'petals'
+    : biome === 'desert' ? 'sand'
+    : biome === 'beach' || biome === 'shore' || biome === 'ocean' ? 'salt' : 'motes';
 
   // Camera leads the surveyor a little so the road ahead is framed.
   const p = state.player;

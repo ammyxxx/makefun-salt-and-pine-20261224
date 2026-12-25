@@ -6,30 +6,79 @@ import { hash2, clamp } from './random.js';
 
 // World palette anchored on deep sea #233F4B, pine forest #18352F
 // and sand-rock #B6A98B; mid-tones are tints of those three.
+// Exaggerated on purpose (zhi: terrain differences too small):
+// white salt flat vs turquoise sea, gold-green flower meadow vs
+// near-black pine floor, blue-white snow vs orange dunes. No two
+// neighbouring biomes share a hue family any more.
 const BIOME_COLORS = {
-  ocean: ['#2A5A6E', '#233F4B', '#32667A'],
-  lake: ['#2E6B7E', '#2A5F70', '#38788C'],
-  river: ['#2E6B7E', '#2A5F70', '#38788C'],
-  beach: ['#D9C69C', '#CDBA90', '#E4D2A8'],
-  shore: ['#C9B98F', '#B6A98B', '#D3C29C'],
-  grass: ['#6FA653', '#659C4B', '#7AB15C'],
-  meadow: ['#82B85E', '#79AC55', '#8DC168'],
-  forest: ['#2E5C40', '#274F37', '#356848'],
-  desert: ['#DDBB82', '#D2AC6E', '#E6C891'],
-  snow: ['#EDF2F0', '#E0E9E6', '#F5F8F6'],
+  ocean: ['#1B7F96', '#146B84', '#2292A8'],
+  lake: ['#2E8AA8', '#257A96', '#3A9AB8'],
+  river: ['#2E8AA8', '#257A96', '#3A9AB8'],
+  beach: ['#F7EFDB', '#F2E6C8', '#FCF6E6'],
+  shore: ['#EFE0BC', '#E6D3A4', '#F6EAC6'],
+  grass: ['#6FA84A', '#639C40', '#7BB456'],
+  meadow: ['#D9C84E', '#CCB83E', '#E6D65E'],
+  forest: ['#173D28', '#12331F', '#1D4A30'],
+  desert: ['#E89B4A', '#DE8A38', '#F2AC5C'],
+  snow: ['#EAF4FA', '#DCECF6', '#F6FBFE'],
 };
+
+// Visual-only town influence: each town paints its own biome in a
+// noisy disc, so Saltmere is flower-gold and Pine Hollow is dark
+// forest floor right up to the plaza. Collision/speed still read
+// biomeAt in world-gen — gameplay is untouched.
+export function paintBiomeAt(x, y) {
+  const base = biomeAt(x, y);
+  if (base === 'ocean' || base === 'lake' || base === 'river') return base;
+  for (const town of TOWNS) {
+    const d = Math.hypot(x - town.x, (y - town.y) * 1.25);
+    const edge = 440 + Math.sin(Math.atan2(y - town.y, x - town.x) * 5 + town.x) * 52;
+    if (d < edge) return town.biome;
+  }
+  return base;
+}
 
 export function biomeColor(biome, tx, ty) {
   const shades = BIOME_COLORS[biome] || BIOME_COLORS.grass;
   return shades[Math.floor(hash2(tx, ty, 31) * shades.length) % shades.length];
 }
 
-// Polish pass: every biome gets layered material texture — soft
-// tonal patches under fine detail (grass blades, sand grain, dune
-// shading, layered wavelets) so no tile reads as a flat color block.
+// Biome identity pass: each ground has its own material language —
+// salt polygons, flower sea + wheat, needle litter + ferns, ice
+// cracks, dune ripples. Texture alone names the region.
 function drawTileTexture(ctx, biome, x, y, tx, ty, time) {
   const r1 = hash2(tx, ty, 41), r2 = hash2(tx, ty, 43), r3 = hash2(tx, ty, 47);
-  if (biome === 'grass' || biome === 'meadow' || biome === 'forest') {
+  if (biome === 'forest') {
+    // near-black needle litter, moss pools, fern fans, toadstools
+    ctx.fillStyle = r1 > 0.5 ? 'rgba(46,110,66,0.35)' : 'rgba(6,24,14,0.4)';
+    ctx.beginPath();
+    ctx.ellipse(x + 8 + r2 * 24, y + 8 + r3 * 24, 17 + r1 * 9, 10 + r2 * 6, r3 * 3, 0, 6.29);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(120,90,50,0.55)'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+    for (let i = 0; i < 7; i++) {
+      const nx = x + 4 + hash2(tx * 5 + i, ty, 53) * (TILE - 8);
+      const ny = y + 5 + hash2(tx, ty * 5 + i, 59) * (TILE - 10);
+      ctx.beginPath(); ctx.moveTo(nx, ny); ctx.lineTo(nx + 7, ny + 3); ctx.stroke();
+    }
+    if (r2 > 0.35) { // fern fan
+      const fx = x + 10 + r3 * 20, fy = y + 22 + r1 * 12;
+      ctx.strokeStyle = 'rgba(64,160,92,0.85)'; ctx.lineWidth = 2;
+      for (let i = -3; i <= 3; i++) {
+        ctx.beginPath(); ctx.moveTo(fx, fy);
+        ctx.quadraticCurveTo(fx + i * 5, fy - 10, fx + i * 8, fy - 15 + Math.abs(i) * 2);
+        ctx.stroke();
+      }
+    }
+    if (r3 > 0.72) { // red toadstool cluster
+      const mx = x + 8 + r1 * 24, my = y + 16 + r2 * 16;
+      ctx.fillStyle = '#f2ead8'; ctx.fillRect(mx - 2, my - 5, 4, 6);
+      ctx.fillStyle = '#d94f3d';
+      ctx.beginPath(); ctx.ellipse(mx, my - 6, 7, 4.6, 0, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(mx - 2.4, my - 8, 1.4, 0, 6.29); ctx.fill();
+      ctx.beginPath(); ctx.arc(mx + 2.6, my - 7, 1.1, 0, 6.29); ctx.fill();
+    }
+  } else if (biome === 'grass' || biome === 'meadow') {
     // soft light/shade patch breaks the tile grid
     ctx.fillStyle = r1 > 0.5 ? 'rgba(255,246,190,0.10)' : 'rgba(20,60,30,0.12)';
     ctx.beginPath();
@@ -40,16 +89,18 @@ function drawTileTexture(ctx, biome, x, y, tx, ty, time) {
       const gx = x + 4 + hash2(tx * 5 + i, ty, 53) * (TILE - 8);
       const gy = y + 8 + hash2(tx, ty * 5 + i, 59) * (TILE - 10);
       const lean = (hash2(tx + i, ty + i, 61) - 0.5) * 5;
-      ctx.strokeStyle = i % 3 === 0 ? 'rgba(190,230,140,0.55)'
-        : biome === 'forest' ? 'rgba(24,64,32,0.55)' : 'rgba(46,104,40,0.5)';
+      ctx.strokeStyle = biome === 'meadow'
+        ? (i % 3 === 0 ? 'rgba(246,211,101,0.85)' : 'rgba(140,170,60,0.6)')
+        : (i % 3 === 0 ? 'rgba(190,230,140,0.55)' : 'rgba(46,104,40,0.5)');
       ctx.lineWidth = 1.8;
       ctx.beginPath();
       ctx.moveTo(gx, gy); ctx.quadraticCurveTo(gx + lean, gy - 5, gx + lean * 1.6, gy - 9);
       ctx.moveTo(gx + 4, gy); ctx.quadraticCurveTo(gx + 5 + lean, gy - 6, gx + 7 + lean, gy - 10);
       ctx.stroke();
     }
-    if (biome === 'meadow' && r1 > 0.45) {
-      for (let i = 0; i < 3; i++) {
+    if (biome === 'meadow') {
+      // flower sea: dense drifts + golden wheat heads, not sprinkles
+      for (let i = 0; i < 7; i++) {
         const fx = x + 6 + hash2(tx * 7 + i, ty, 67) * (TILE - 12);
         const fy = y + 6 + hash2(tx, ty * 7 + i, 71) * (TILE - 12);
         ctx.fillStyle = ['#f6d365', '#f2a7c3', '#ffffff', '#e8b4e0'][Math.floor(hash2(tx + i, ty, 73) * 4) % 4];
@@ -60,9 +111,18 @@ function drawTileTexture(ctx, biome, x, y, tx, ty, time) {
         ctx.fillStyle = '#f2b33d';
         ctx.beginPath(); ctx.arc(fx, fy, 1.7, 0, 6.29); ctx.fill();
       }
+      ctx.strokeStyle = 'rgba(232,180,70,0.9)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+      for (let i = 0; i < 4; i++) {
+        const wx = x + 6 + hash2(tx * 9 + i, ty, 137) * (TILE - 12);
+        const wy = y + 18 + hash2(tx, ty * 9 + i, 139) * (TILE - 20);
+        ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(wx + 2, wy - 13); ctx.stroke();
+        ctx.fillStyle = '#f6d365';
+        ctx.beginPath(); ctx.ellipse(wx + 2, wy - 15, 3, 5.5, 0.3, 0, 6.29); ctx.fill();
+      }
     }
   } else if (biome === 'desert') {
-    ctx.fillStyle = r1 > 0.5 ? 'rgba(255,240,200,0.14)' : 'rgba(180,130,60,0.12)';
+    // orange dune field: wind ripples in rows, crest light, lee shade
+    ctx.fillStyle = r1 > 0.5 ? 'rgba(255,220,160,0.22)' : 'rgba(190,110,40,0.20)';
     ctx.beginPath();
     ctx.ellipse(x + TILE / 2, y + TILE * 0.7, TILE * 0.62, 11 + r1 * 6, 0, 0, 6.29);
     ctx.fill();
@@ -75,29 +135,60 @@ function drawTileTexture(ctx, biome, x, y, tx, ty, time) {
     ctx.beginPath();
     ctx.arc(x + TILE / 2, y + TILE + 11, 16 + r1 * 10, Math.PI * 1.2, Math.PI * 1.8);
     ctx.stroke();
-    ctx.fillStyle = 'rgba(150,105,55,0.5)';
+    ctx.fillStyle = 'rgba(150,80,30,0.55)';
     for (let i = 0; i < 4; i++) {
       ctx.beginPath();
       ctx.arc(x + 5 + hash2(tx * 3 + i, ty, 79) * (TILE - 10),
         y + 5 + hash2(tx, ty * 3 + i, 83) * (TILE - 10), 1.4, 0, 6.29);
       ctx.fill();
     }
+    ctx.lineWidth = 1.7;
+    for (let row = 0; row < 3; row++) {
+      ctx.strokeStyle = row % 2 ? 'rgba(255,236,190,0.55)' : 'rgba(196,112,44,0.5)';
+      ctx.beginPath();
+      for (let px = 0; px <= TILE; px += 8) {
+        const py = y + 9 + row * 13 + Math.sin((x + px) * 0.11 + row * 2.2) * 3.4;
+        if (px === 0) ctx.moveTo(x + px, py); else ctx.lineTo(x + px, py);
+      }
+      ctx.stroke();
+    }
   } else if (biome === 'snow') {
-    ctx.fillStyle = 'rgba(190,215,230,0.35)';
+    // blue-white snowfield: ice-blue drift shade + crack lines
+    ctx.fillStyle = 'rgba(150,196,230,0.45)';
     ctx.beginPath();
     ctx.ellipse(x + 10 + r2 * 20, y + 12 + r3 * 18, 14, 7, r1 * 2, 0, 6.29);
     ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.9)';
-    for (let i = 0; i < 3; i++) {
-      if (hash2(tx + i, ty, 89) > 0.35) {
+    ctx.fillStyle = 'rgba(255,255,255,0.95)';
+    for (let i = 0; i < 4; i++) {
+      if (hash2(tx + i, ty, 89) > 0.3) {
         ctx.beginPath();
         ctx.arc(x + 6 + hash2(tx * 3 + i, ty, 97) * (TILE - 12),
-          y + 6 + hash2(tx, ty * 3 + i, 101) * (TILE - 12), 1.9, 0, 6.29);
+          y + 6 + hash2(tx, ty * 3 + i, 101) * (TILE - 12), 2.1, 0, 6.29);
         ctx.fill();
       }
     }
+    if (r2 > 0.45) { // ice crack with a pale blue core
+      const cx0 = x + 6 + r3 * 16, cy0 = y + 8 + r1 * 20;
+      ctx.strokeStyle = 'rgba(90,167,214,0.75)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx0, cy0); ctx.lineTo(cx0 + 11, cy0 + 6); ctx.lineTo(cx0 + 19, cy0 + 3);
+      ctx.moveTo(cx0 + 11, cy0 + 6); ctx.lineTo(cx0 + 14, cy0 + 14);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(cx0, cy0 - 1.6); ctx.lineTo(cx0 + 11, cy0 + 4.4); ctx.stroke();
+    }
   } else if (biome === 'beach' || biome === 'shore') {
-    ctx.fillStyle = 'rgba(255,248,220,0.22)';
+    // white salt flat: cracked salt polygons + shell flecks
+    ctx.strokeStyle = 'rgba(196,172,120,0.65)'; ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    const pcx = x + 12 + r2 * 16, pcy = y + 12 + r3 * 16;
+    for (let p = 0; p < 6; p++) {
+      const a = p * 1.047 + r1 * 2;
+      const px = pcx + Math.cos(a) * (11 + r3 * 5), py = pcy + Math.sin(a) * (8 + r2 * 4);
+      if (p === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath(); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
     ctx.beginPath();
     ctx.ellipse(x + 8 + r2 * 24, y + 10 + r3 * 20, 13, 7, r1 * 3, 0, 6.29);
     ctx.fill();
@@ -126,7 +217,7 @@ export function drawTerrain(ctx, view, time) {
   for (let ty = ty0; ty <= ty1; ty++) {
     for (let tx = tx0; tx <= tx1; tx++) {
       const x = tx * TILE, y = ty * TILE;
-      const biome = biomeAt(x + TILE / 2, y + TILE / 2);
+      const biome = paintBiomeAt(x + TILE / 2, y + TILE / 2);
       ctx.fillStyle = biomeColor(biome, tx, ty);
       ctx.fillRect(x - 1, y - 1, TILE + 2, TILE + 2);
       drawTileTexture(ctx, biome, x, y, tx, ty, time);
@@ -141,9 +232,9 @@ export function drawTerrain(ctx, view, time) {
 export function drawWaterBodies(ctx, view, time) {
   if (view.x0 < 560) {
     const sea = ctx.createLinearGradient(view.x0, 0, 560, 0);
-    sea.addColorStop(0, '#233F4B');
-    sea.addColorStop(0.75, '#2A5A6E');
-    sea.addColorStop(1, '#3A7A8C');
+    sea.addColorStop(0, '#0F5E78');
+    sea.addColorStop(0.75, '#1B7F96');
+    sea.addColorStop(1, '#35A8BC');
     ctx.fillStyle = sea;
     ctx.beginPath();
     ctx.moveTo(view.x0 - 60, view.y0 - 60);
@@ -258,14 +349,16 @@ export function drawRoads(ctx) {
       }
     }
   }
-  // Town plazas: cobbled stone discs the roads run into.
+  // Town plazas in each town's own material: salt-white/teal ring,
+  // warm cobble, dark forest earth, ice disc, terracotta sand.
   for (const town of TOWNS) {
     const grad = ctx.createRadialGradient(town.x - 20, town.y - 16, 10, town.x, town.y, 92);
-    grad.addColorStop(0, '#f0dcb0');
-    grad.addColorStop(1, '#dcc28e');
+    grad.addColorStop(0, town.plaza[0]);
+    grad.addColorStop(1, town.plaza[1]);
     ctx.fillStyle = grad;
     ctx.beginPath(); ctx.ellipse(town.x, town.y, 86, 64, 0, 0, 6.29); ctx.fill();
-    ctx.strokeStyle = 'rgba(160,125,70,0.4)';
+    ctx.strokeStyle = town.plazaRing;
+    ctx.globalAlpha = 0.45;
     ctx.lineWidth = 2;
     for (const rr of [0.78, 0.55, 0.33]) {
       ctx.beginPath(); ctx.ellipse(town.x, town.y, 86 * rr, 64 * rr, 0, 0, 6.29); ctx.stroke();
@@ -277,11 +370,14 @@ export function drawRoads(ctx) {
       ctx.lineTo(town.x + Math.cos(a) * 84, town.y + Math.sin(a) * 62);
       ctx.stroke();
     }
-    ctx.strokeStyle = 'rgba(140,108,58,0.8)';
-    ctx.lineWidth = 4;
+    ctx.globalAlpha = 0.9;
+    ctx.strokeStyle = town.plazaRing;
+    ctx.lineWidth = 5;
     ctx.beginPath(); ctx.ellipse(town.x, town.y, 86, 64, 0, 0, 6.29); ctx.stroke();
-    ctx.fillStyle = 'rgba(160,125,70,0.35)';
+    ctx.globalAlpha = 0.35;
+    ctx.fillStyle = town.plazaRing;
     ctx.beginPath(); ctx.ellipse(town.x, town.y, 26, 19, 0, 0, 6.29); ctx.fill();
+    ctx.globalAlpha = 1;
   }
 }
 

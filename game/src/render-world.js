@@ -3,7 +3,7 @@
 // Pure Canvas2D with no DOM access, so Node can render the very same
 // frames for screenshots.
 import { VIEW_W, VIEW_H, HORIZON } from './config.js';
-import { TOWNS, TOWERS, LANDMARKS, DOCK } from './world-gen.js';
+import { TOWNS, TOWERS, LANDMARKS, DOCK, biomeAt } from './world-gen.js';
 import { drawTerrain, drawRiver, drawRoads, drawBridges, drawDock } from './terrain.js';
 import {
   drawTree, drawRock, drawMountain, drawHouse, drawTower, drawLandmarkProp,
@@ -104,7 +104,72 @@ function collectDrawables(state, view) {
 function drawDecor(ctx, state, view) {
   for (const d of state.world.decor) {
     if (!inView(view, d.x, d.y, 40)) continue;
-    if (d.biome === 'meadow' || d.biome === 'grass' || d.biome === 'forest') {
+    if (d.biome === 'forest') {
+      // fern fan + toadstools + fallen log: dark-floor props only
+      ctx.strokeStyle = 'rgba(64,160,92,0.9)'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+      for (let i = -3; i <= 3; i++) {
+        ctx.beginPath(); ctx.moveTo(d.x, d.y + 4);
+        ctx.quadraticCurveTo(d.x + i * 6, d.y - 8, d.x + i * 10, d.y - 16 + Math.abs(i) * 2.4);
+        ctx.stroke();
+      }
+      if (d.seed > 0.55) {
+        ctx.fillStyle = '#f2ead8'; ctx.fillRect(d.x + 9, d.y - 3, 4.4, 7);
+        ctx.fillStyle = '#d94f3d';
+        ctx.beginPath(); ctx.ellipse(d.x + 11, d.y - 4, 8, 5.4, 0, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(d.x + 8, d.y - 7, 1.6, 0, 6.29); ctx.fill();
+        ctx.beginPath(); ctx.arc(d.x + 14, d.y - 6, 1.3, 0, 6.29); ctx.fill();
+      }
+      if (d.seed < 0.22) {
+        ctx.fillStyle = '#6d4a2a';
+        ctx.beginPath(); ctx.roundRect(d.x - 22, d.y + 2, 44, 11, 5); ctx.fill();
+        ctx.fillStyle = '#c9a86a';
+        ctx.beginPath(); ctx.ellipse(d.x + 22, d.y + 7.5, 5, 5.5, 0, 0, 6.29); ctx.fill();
+        ctx.fillStyle = 'rgba(90,160,90,0.7)';
+        ctx.beginPath(); ctx.ellipse(d.x - 6, d.y + 3, 13, 4, 0, 0, 6.29); ctx.fill();
+      }
+    } else if (d.biome === 'snow') {
+      // snow drift + ice shards
+      ctx.fillStyle = 'rgba(255,255,255,0.95)';
+      ctx.beginPath(); ctx.ellipse(d.x, d.y + 3, 20, 7.5, 0, 0, 6.29); ctx.fill();
+      ctx.fillStyle = 'rgba(170,214,240,0.85)';
+      ctx.beginPath(); ctx.ellipse(d.x + 6, d.y + 5, 13, 4.6, 0, 0, 6.29); ctx.fill();
+      if (d.seed > 0.4) {
+        ctx.fillStyle = 'rgba(140,205,240,0.9)';
+        for (const [ox, hh] of [[-8, 20], [0, 28], [8, 16]]) {
+          ctx.beginPath();
+          ctx.moveTo(d.x + ox - 5, d.y + 3); ctx.lineTo(d.x + ox, d.y - hh);
+          ctx.lineTo(d.x + ox + 5, d.y + 3); ctx.closePath(); ctx.fill();
+        }
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        ctx.beginPath();
+        ctx.moveTo(d.x - 2, d.y + 3); ctx.lineTo(d.x, d.y - 28); ctx.lineTo(d.x + 2.4, d.y + 3);
+        ctx.closePath(); ctx.fill();
+      }
+    } else if (d.biome === 'desert') {
+      // dry bones, tumbleweed, red rock chips
+      if (d.seed > 0.62) {
+        ctx.strokeStyle = '#f2ead8'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+        for (let i = 0; i < 3; i++) {
+          ctx.beginPath();
+          ctx.arc(d.x - 10 + i * 10, d.y + 4, 11 - i * 1.6, Math.PI * 1.05, Math.PI * 1.95);
+          ctx.stroke();
+        }
+        ctx.beginPath(); ctx.moveTo(d.x - 20, d.y + 5); ctx.lineTo(d.x + 22, d.y + 5); ctx.stroke();
+      } else if (d.seed > 0.3) {
+        ctx.strokeStyle = 'rgba(170,130,70,0.85)'; ctx.lineWidth = 1.8;
+        for (let i = 0; i < 6; i++) {
+          const a = i * 1.05 + d.seed * 4;
+          ctx.beginPath(); ctx.arc(d.x, d.y - 4, 9, a, a + 2.2); ctx.stroke();
+        }
+      } else {
+        ctx.fillStyle = '#c96a4a';
+        ctx.beginPath();
+        ctx.moveTo(d.x - 11, d.y + 4); ctx.lineTo(d.x - 3, d.y - 8);
+        ctx.lineTo(d.x + 8, d.y - 5); ctx.lineTo(d.x + 12, d.y + 4);
+        ctx.closePath(); ctx.fill();
+      }
+    } else if (d.biome === 'meadow' || d.biome === 'grass') {
       // grass tuft under every flower: five curved blades, two tones
       ctx.lineCap = 'round';
       for (let i = -2; i <= 2; i++) {
@@ -129,16 +194,34 @@ function drawDecor(ctx, state, view) {
         ctx.fillStyle = 'rgba(255,255,255,0.75)';
         ctx.beginPath(); ctx.arc(d.x - 0.8, d.y - 8.8, 0.9, 0, 6.29); ctx.fill();
       }
-    } else if (d.biome === 'desert' && d.seed > 0.72) {
-      ctx.strokeStyle = '#7a9a4d'; ctx.lineWidth = 3; ctx.lineCap = 'round';
-      for (let i = -1; i <= 1; i++) {
-        ctx.beginPath(); ctx.moveTo(d.x, d.y);
-        ctx.quadraticCurveTo(d.x + i * 7, d.y - 14, d.x + i * 12, d.y - 22);
-        ctx.stroke();
-      }
     } else if (d.biome === 'beach' || d.biome === 'shore') {
-      ctx.fillStyle = '#f2a7c3';
-      ctx.beginPath(); ctx.ellipse(d.x, d.y, 5, 3.6, d.seed * 3, 0, 6.29); ctx.fill();
+      // shells, starfish and salt crust sparkle on the white flat
+      if (d.seed > 0.66) {
+        ctx.fillStyle = '#f28c38';
+        ctx.save(); ctx.translate(d.x, d.y); ctx.rotate(d.seed * 6);
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const a = i * Math.PI / 5 - Math.PI / 2;
+          const rr = i % 2 ? 4.4 : 10;
+          if (i === 0) ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+          else ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+        }
+        ctx.closePath(); ctx.fill(); ctx.restore();
+      } else if (d.seed > 0.3) {
+        ctx.fillStyle = '#f2a7c3';
+        ctx.beginPath(); ctx.ellipse(d.x, d.y, 7, 5, d.seed * 3, 0, 6.29); ctx.fill();
+        ctx.strokeStyle = 'rgba(190,90,120,0.7)'; ctx.lineWidth = 1.4;
+        for (let i = -2; i <= 2; i++) {
+          ctx.beginPath(); ctx.moveTo(d.x, d.y + 3);
+          ctx.lineTo(d.x + i * 3, d.y - 4); ctx.stroke();
+        }
+      } else {
+        ctx.fillStyle = 'rgba(255,255,255,0.95)';
+        ctx.beginPath(); ctx.ellipse(d.x, d.y, 12, 5, d.seed * 2, 0, 6.29); ctx.fill();
+        ctx.fillStyle = 'rgba(180,220,235,0.8)';
+        ctx.beginPath(); ctx.arc(d.x - 3, d.y - 2, 1.8, 0, 6.29); ctx.fill();
+        ctx.beginPath(); ctx.arc(d.x + 4, d.y - 1, 1.4, 0, 6.29); ctx.fill();
+      }
     }
   }
 }
@@ -436,9 +519,19 @@ function drawWeather(ctx, state) {
       ctx.beginPath(); ctx.ellipse(0, 0, 5 * drop.s, 2.8 * drop.s, 0, 0, 6.29); ctx.fill();
       ctx.restore();
     } else if (kind === 'sand') {
-      ctx.strokeStyle = 'rgba(232,196,130,0.55)';
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 16 * drop.s, y + 3); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,190,110,0.65)';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 20 * drop.s, y + 3); ctx.stroke();
+    } else if (kind === 'salt') {
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.beginPath(); ctx.arc(x, y, 2.2 * drop.s, 0, 6.29); ctx.fill();
+      ctx.strokeStyle = 'rgba(160,225,240,0.5)'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(x - 7, y + 2); ctx.lineTo(x + 7, y + 2); ctx.stroke();
+    } else if (kind === 'spores') {
+      ctx.fillStyle = 'rgba(180,255,200,0.75)';
+      ctx.beginPath(); ctx.arc(x, y, 2.4 * drop.s, 0, 6.29); ctx.fill();
+      ctx.fillStyle = 'rgba(120,220,160,0.28)';
+      ctx.beginPath(); ctx.arc(x, y, 5.4 * drop.s, 0, 6.29); ctx.fill();
     } else {
       ctx.fillStyle = 'rgba(255,246,200,0.5)';
       ctx.beginPath(); ctx.arc(x, y, 1.9 * drop.s, 0, 6.29); ctx.fill();
@@ -448,6 +541,16 @@ function drawWeather(ctx, state) {
 }
 
 function drawDayTint(ctx, state) {
+  // Regional light: teal coast, warm meadow, green forest shade,
+  // blue snow glare, amber dune heat — light colour names the biome.
+  const biome = biomeAt(state.player.x, state.player.y);
+  const wash = {
+    beach: 'rgba(64,190,205,0.10)', shore: 'rgba(64,190,205,0.10)',
+    ocean: 'rgba(64,190,205,0.12)', meadow: 'rgba(246,211,101,0.12)',
+    grass: 'rgba(190,230,140,0.07)', forest: 'rgba(20,90,55,0.16)',
+    snow: 'rgba(170,214,245,0.13)', desert: 'rgba(255,150,60,0.14)',
+  }[biome];
+  if (wash) { ctx.fillStyle = wash; ctx.fillRect(0, 0, VIEW_W, VIEW_H); }
   const light = daylight(state.dayT);
   const dark = clamp(1 - light, 0, 0.72);
   if (dark > 0.02) {

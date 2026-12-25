@@ -5,9 +5,9 @@ import { currentObjective, surveyPercent } from './quests.js';
 import { FONT_TITLE, FONT_BODY, PALETTE } from './config.js';
 
 const MAP_COLORS = {
-  ocean: '#233F4B', lake: '#2E6B7E', river: '#2E6B7E', beach: '#D9C69C',
-  shore: '#B6A98B', grass: '#6FA653', meadow: '#82B85E', forest: '#2E5C40',
-  desert: '#DDBB82', snow: '#EDF2F0',
+  ocean: '#1B7F96', lake: '#2E8AA8', river: '#2E8AA8', beach: '#F7EFDB',
+  shore: '#EFE0BC', grass: '#6FA84A', meadow: '#D9C84E', forest: '#173D28',
+  desert: '#E89B4A', snow: '#EAF4FA',
 };
 
 function paintContinent(ctx, x, y, w, h, step) {

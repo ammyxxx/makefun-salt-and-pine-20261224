@@ -5,12 +5,25 @@ import { makeRng, valueNoise, clamp, dist } from './random.js';
 
 export const WORLD = { w: 2600, h: 1700 };
 
+// Five towns, five unmistakable identities: whitewashed salt coast,
+// golden flower meadow, dark pine hollow, blue-white snow camp and
+// orange adobe dunes. Roof, wall and plaza colours never repeat.
 export const TOWNS = [
-  { id: 'brinehaven', name: 'Brinehaven', x: 480, y: 1180, roof: '#c85a3f', houses: 8 },
-  { id: 'saltmere', name: 'Saltmere', x: 1280, y: 920, roof: '#a8432f', houses: 10 },
-  { id: 'pinehollow', name: 'Pine Hollow', x: 650, y: 700, roof: '#6d4c2f', houses: 7 },
-  { id: 'frostcamp', name: 'Frostcamp', x: 1990, y: 560, roof: '#4a6b8a', houses: 6 },
-  { id: 'dunecamp', name: 'Dunecamp', x: 2070, y: 1340, roof: '#c98a3d', houses: 6 },
+  { id: 'brinehaven', name: 'Brinehaven', x: 480, y: 1180, houses: 8, biome: 'beach',
+    roof: '#d94f3d', roofs: ['#d94f3d', '#c8452c', '#e0664a'],
+    walls: ['#ffffff', '#f4f7f5', '#eaf2f0'], plaza: ['#fdf6e0', '#f2e3ba'], plazaRing: '#1f7a8c' },
+  { id: 'saltmere', name: 'Saltmere', x: 1280, y: 920, houses: 10, biome: 'meadow',
+    roof: '#b3542e', roofs: ['#b3542e', '#c96a35', '#a8432f'],
+    walls: ['#f7ecd4', '#f3e2c2', '#fbeecb'], plaza: ['#f0dcb0', '#dcc28e'], plazaRing: '#c98a3d' },
+  { id: 'pinehollow', name: 'Pine Hollow', x: 650, y: 700, houses: 7, biome: 'forest',
+    roof: '#2e5c40', roofs: ['#2e5c40', '#274f37', '#356848'],
+    walls: ['#8a6238', '#7a5230', '#96754e'], plaza: ['#6d5a3a', '#57462c'], plazaRing: '#18352F' },
+  { id: 'frostcamp', name: 'Frostcamp', x: 1990, y: 560, houses: 6, biome: 'snow',
+    roof: '#3d6b96', roofs: ['#3d6b96', '#4a7bab', '#33597e'],
+    walls: ['#cfd8de', '#bcc9d2', '#dde6ea'], plaza: ['#eef6fa', '#cfe4f0'], plazaRing: '#5aa7d6' },
+  { id: 'dunecamp', name: 'Dunecamp', x: 2070, y: 1340, houses: 6, biome: 'desert',
+    roof: '#d97b2f', roofs: ['#d97b2f', '#c96a24', '#e88f3d'],
+    walls: ['#e8c39a', '#dfb47e', '#f0d0a4'], plaza: ['#f0d49a', '#e0b978'], plazaRing: '#b3542e' },
 ];
 
 export const TOWERS = [
@@ -161,17 +174,29 @@ export function findBridges() {
   return bridges.filter((b) => dist(b.x0, b.y0, b.x1, b.y1) > 30);
 }
 
+// Every townsfolk reads at a glance: job, hat, hair, skin, prop.
+// look = {skin, hair, hairStyle, hat, beard, glasses, prop, trim, build}
 const NPC_DEFS = [
-  ['Maren', 'saltmere', '#7a4a8c', 'The five towers, surveyor. Light them all and the continent is ours again.'],
-  ['Bram', 'saltmere', '#b3542e', 'Bramble the land-beast is saddled by the stable. Roads are faster than fields.'],
-  ['Sella', 'brinehaven', '#2e6b8a', 'Brinewatch first, if you ask me. Mind the gulls on the coast road.'],
-  ['Old Fen', 'brinehaven', '#5d6e46', 'A skiff waits at Mirror Lake dock. Sail it, do not walk the long shore.'],
-  ['Ivo', 'pinehollow', '#3f6b4f', 'Pinewatch beacon used to shine through the whole forest. Bring it back.'],
-  ['Pell', 'pinehollow', '#8a6d2e', 'Salt crystals grow off the roads. Twenty-four of them, the old count says.'],
-  ['Runa', 'frostcamp', '#4a6b8a', 'Snow slows your boots. Ride, or take the Frostcamp road.'],
-  ['Kett', 'frostcamp', '#6b4a5d', 'Crown Peak watches Frostwatch. On a clear morning you can see both.'],
-  ['Zara', 'dunecamp', '#c98a3d', 'Dunes eat stamina. The Oasis of Reeds is worth the detour.'],
-  ['Milo', 'dunecamp', '#8c5a2e', 'Dunewatch last, at dusk. Trust me, surveyor.'],
+  ['Maren', 'saltmere', '#7a4a8c', 'The five towers, surveyor. Light them all and the continent is ours again.',
+    { skin: '#c98a5e', hair: '#e8e2d4', hairStyle: 'bun', hat: 'hood', glasses: true, prop: 'staff', trim: '#c39bd3', build: 0.94 }],
+  ['Bram', 'saltmere', '#b3542e', 'Bramble the land-beast is saddled by the stable. Roads are faster than fields.',
+    { skin: '#eebd93', hair: '#4a2e1a', hairStyle: 'short', hat: 'flatcap', beard: '#4a2e1a', prop: 'hammer', trim: '#6d4a2a', apron: '#7a5230', build: 1.18 }],
+  ['Sella', 'brinehaven', '#1f7a8c', 'Brinewatch first, if you ask me. Mind the gulls on the coast road.',
+    { skin: '#8a5a3b', hair: '#1c1c22', hairStyle: 'braid', hat: 'souwester', prop: 'rod', trim: '#f2b33d', build: 0.92 }],
+  ['Old Fen', 'brinehaven', '#33597e', 'A skiff waits at Mirror Lake dock. Sail it, do not walk the long shore.',
+    { skin: '#f2c49b', hair: '#d8d8d8', hairStyle: 'bald', hat: 'sailor', beard: '#e8e8e8', prop: 'lantern', trim: '#d94f3d', build: 1.02 }],
+  ['Ivo', 'pinehollow', '#274f37', 'Pinewatch beacon used to shine through the whole forest. Bring it back.',
+    { skin: '#eebd93', hair: '#2c2c34', hairStyle: 'long', hat: 'hood', prop: 'bow', trim: '#8a6238', build: 0.96 }],
+  ['Pell', 'pinehollow', '#8a6d2e', 'Salt crystals grow off the roads. Twenty-four of them, the old count says.',
+    { skin: '#6b4226', hair: '#1c1c22', hairStyle: 'curly', hat: 'mushroom', prop: 'basket', trim: '#d94f3d', build: 0.88 }],
+  ['Runa', 'frostcamp', '#4a7bab', 'Snow slows your boots. Ride, or take the Frostcamp road.',
+    { skin: '#f7d7b8', hair: '#c96a35', hairStyle: 'braid', hat: 'furhood', prop: 'pick', trim: '#ffffff', build: 0.94 }],
+  ['Kett', 'frostcamp', '#5d4a6b', 'Crown Peak watches Frostwatch. On a clear morning you can see both.',
+    { skin: '#c98a5e', hair: '#2c2c34', hairStyle: 'mohawk', hat: 'headlamp', beard: '#2c2c34', prop: 'hammer', trim: '#f2b33d', apron: '#4a4a52', build: 1.22 }],
+  ['Zara', 'dunecamp', '#c9452c', 'Dunes eat stamina. The Oasis of Reeds is worth the detour.',
+    { skin: '#8a5a3b', hair: '#1c1c22', hairStyle: 'long', hat: 'scarf', prop: 'satchel', trim: '#1f9e8c', build: 0.95 }],
+  ['Milo', 'dunecamp', '#d97b2f', 'Dunewatch last, at dusk. Trust me, surveyor.',
+    { skin: '#eebd93', hair: '#6d4a2a', hairStyle: 'short', hat: 'straw', prop: 'scroll', trim: '#1f7a8c', build: 0.9 }],
 ];
 
 export function buildWorld(seed = 20261224) {
@@ -209,7 +234,9 @@ export function buildWorld(seed = 20261224) {
         if (world.houses.some((h) => dist(x, y, h.x, h.y) < 92)) continue;
         const house = {
           x, y, w: 58 + rng() * 26, h: 46 + rng() * 18,
-          roof: town.roof, wall: ['#f3e2c2', '#ecd9b8', '#f7ecd4', '#e8d0ac'][Math.floor(rng() * 4)],
+          roof: town.roofs[Math.floor(rng() * town.roofs.length)],
+          wall: town.walls[Math.floor(rng() * town.walls.length)],
+          style: town.id,
           chimney: rng() > 0.45, seed: rng(),
         };
         world.houses.push(house);
@@ -220,16 +247,28 @@ export function buildWorld(seed = 20261224) {
     world.lamps.push({ x: town.x - 52, y: town.y - 30 }, { x: town.x + 52, y: town.y + 34 });
   }
 
-  // Trees follow the biomes: pines north, round trees mid, palms on sand.
-  for (let i = 0; i < 2600 && world.trees.length < 470; i++) {
+  // Vegetation is biome-locked so a screenshot names its region:
+  // dark tall pines in the forest, snow-loaded blue pines, blossom
+  // trees over the meadow, palms only on the salt coast, cacti in
+  // the dunes (palms survive at the oasis landmark only).
+  for (let i = 0; i < 3400 && world.trees.length < 560; i++) {
     const x = 60 + rng() * (WORLD.w - 120);
     const y = 60 + rng() * (WORLD.h - 120);
-    const biome = biomeAt(x, y);
-    if (WATER_BIOMES.has(biome) || !clearOfRoad(x, y, 58) || !clearOfPlaces(x, y, 175)) continue;
-    const density = { forest: 0.85, grass: 0.2, meadow: 0.15, snow: 0.32, beach: 0.2, shore: 0.24, desert: 0.05 }[biome] ?? 0.16;
+    let biome = biomeAt(x, y);
+    if (WATER_BIOMES.has(biome) || !clearOfRoad(x, y, 58) || !clearOfPlaces(x, y, 150)) continue;
+    // Town-edge vegetation follows the town's biome (matches the
+    // painted ground disc), so no green round trees in the snow camp
+    // and blossom, not plain green, around Saltmere.
+    for (const town of TOWNS) {
+      if (Math.hypot(x - town.x, (y - town.y) * 1.25) < 440) { biome = town.biome; break; }
+    }
+    const density = { forest: 0.92, grass: 0.16, meadow: 0.24, snow: 0.42, beach: 0.32, shore: 0.2, desert: 0.34 }[biome] ?? 0.16;
     if (rng() > density) continue;
-    const kind = biome === 'forest' || biome === 'snow' ? 'pine'
-      : biome === 'beach' || biome === 'desert' ? 'palm' : 'round';
+    const kind = biome === 'forest' ? 'darkpine'
+      : biome === 'snow' ? 'snowpine'
+      : biome === 'desert' ? 'cactus'
+      : biome === 'beach' ? 'palm'
+      : biome === 'meadow' ? 'blossom' : 'round';
     const tree = { x, y, kind, s: 0.6 + rng() * 0.42, seed: rng(), snow: biome === 'snow' };
     world.trees.push(tree);
     world.blockers.push({ x, y: y + 4, r: 11 });
@@ -244,12 +283,23 @@ export function buildWorld(seed = 20261224) {
     if (rock.s > 0.95) world.blockers.push({ x, y, r: 15 * rock.s });
   }
 
-  // Ground decor: flowers, grass tufts, shells, dune grass, snow sparkle.
-  for (let i = 0; i < 900; i++) {
+  // Ground decor, biome-locked and dense enough to read at zoom:
+  // shells/starfish, flower drifts, mushrooms/ferns, ice shards,
+  // bones/tumbleweed. Extra rings around each town so the plaza
+  // edge already announces the region.
+  for (let i = 0; i < 2400; i++) {
     const x = 40 + rng() * (WORLD.w - 80), y = 40 + rng() * (WORLD.h - 80);
     const biome = biomeAt(x, y);
     if (WATER_BIOMES.has(biome)) continue;
     world.decor.push({ x, y, biome, seed: rng() });
+  }
+  for (const town of TOWNS) {
+    for (let i = 0; i < 90; i++) {
+      const ang = rng() * Math.PI * 2, rad = 120 + rng() * 260;
+      const x = town.x + Math.cos(ang) * rad, y = town.y + Math.sin(ang) * rad * 0.8;
+      if (!isWalkable(x, y)) continue;
+      world.decor.push({ x, y, biome: town.biome, seed: rng() });
+    }
   }
 
   // Salt crystals hide off-road to reward wandering.
@@ -260,10 +310,10 @@ export function buildWorld(seed = 20261224) {
     world.crystals.push({ id: world.crystals.length, x, y, taken: false, seed: rng() });
   }
 
-  for (const [name, townId, color, line] of NPC_DEFS) {
+  for (const [name, townId, color, line, look] of NPC_DEFS) {
     const town = TOWNS.find((t) => t.id === townId);
     world.npcs.push({
-      name, color, line, homeX: town.x, homeY: town.y,
+      name, color, line, look, homeX: town.x, homeY: town.y,
       x: town.x + (rng() - 0.5) * 150, y: town.y + (rng() - 0.5) * 110,
       tx: 0, ty: 0, wait: rng() * 3, facing: 1, phase: rng() * 9, elder: name === 'Maren',
     });
