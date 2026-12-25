@@ -10,7 +10,7 @@ import { drawPortrait } from './entities.js';
 import { findInteraction } from './player.js';
 import { drawMinimap, drawBigMap } from './minimap.js';
 import { clamp, dist } from './random.js';
-import { STORY_ZH, STORY_EN } from './story.js';
+import { menuItems, settingsItems, tourTower, carouselNpc } from './title.js';
 
 function panel(ctx, x, y, w, h, r = 14) {
   ctx.save();
@@ -415,74 +415,182 @@ export function drawDialogue(ctx, state, viewW, viewH) {
   ctx.textAlign = 'left';
 }
 
+
+// Conventional start screen (zhi): title + English introduction +
+// Start / Continue / Settings menu on the left; behind it the
+// opening cinematic orbits the five towers, captioned top-right,
+// while the townsfolk carousel (portrait, name, one line) runs
+// bottom-right. No gameplay HUD anywhere on this screen.
 export function drawTitleScreen(ctx, state, viewW, viewH) {
-  ctx.fillStyle = 'rgba(12,43,40,0.42)';
+  // Left-to-right shade so the menu reads over the live backdrop
+  // while the orbiting tower stays bright on the right.
+  const shade = ctx.createLinearGradient(0, 0, viewW, 0);
+  shade.addColorStop(0, 'rgba(8,26,24,0.55)');
+  shade.addColorStop(0.48, 'rgba(8,26,24,0.18)');
+  shade.addColorStop(1, 'rgba(8,26,24,0.05)');
+  ctx.fillStyle = shade;
   ctx.fillRect(0, 0, viewW, viewH);
-  // Salt Isle title treatment: 盐屿 main title in the panel (below),
-  // no HUD and no duplicate giant characters over the live scene —
-  // only a gold seal and the five tower lights on the right.
-  ctx.save();
-  ctx.textAlign = 'center';
-  ctx.strokeStyle = 'rgba(216,169,78,0.85)';
-  ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(viewW - 168, 386); ctx.lineTo(viewW - 168, 452); ctx.stroke();
-  // gold seal stamp
+  const foot = ctx.createLinearGradient(0, viewH - 190, 0, viewH);
+  foot.addColorStop(0, 'rgba(8,26,24,0)');
+  foot.addColorStop(1, 'rgba(8,26,24,0.45)');
+  ctx.fillStyle = foot;
+  ctx.fillRect(0, viewH - 190, viewW, 190);
+
+  // ---- Left panel: title, English introduction, menu ----
+  panel(ctx, 48, 40, 548, 640, 22);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = PALETTE.amber;
-  ctx.beginPath(); ctx.roundRect(viewW - 196, 466, 56, 56, 8); ctx.fill();
-  ctx.fillStyle = PALETTE.ink;
-  ctx.font = `bold 34px ${FONT_TITLE}`;
-  ctx.fillText('盐', viewW - 168, 506);
-  // five tower lights
-  for (let i = 0; i < 5; i++) {
-    const lx = viewW - 288 + i * 60, ly = 588 - Math.sin((i / 4) * Math.PI) * 26;
-    ctx.fillStyle = i < 2 ? PALETTE.amber : 'rgba(244,238,220,0.4)';
-    ctx.beginPath(); ctx.arc(lx, ly, i < 2 ? 7 : 5, 0, 6.29); ctx.fill();
-    ctx.strokeStyle = 'rgba(216,169,78,0.5)';
-    ctx.beginPath(); ctx.moveTo(lx, ly + 10); ctx.lineTo(lx, ly + 34); ctx.stroke();
-  }
+  ctx.font = `bold 13px ${FONT_BODY}`;
+  ctx.fillText('T H E   S A L T   I S L E   ·   O P E N - W O R L D   S U R V E Y', 88, 82);
+  // 盐屿 is the title; SALT & PINE is its English name. The
+  // introduction below is English only.
   ctx.fillStyle = PALETTE.cream;
-  ctx.font = `bold 15px ${FONT_BODY}`;
-  ctx.fillText('五塔潮信灯', viewW - 168, 652);
-  ctx.restore();
-  panel(ctx, 56, 36, 640, 648, 22);
-  ctx.textAlign = 'left';
+  ctx.font = `bold 72px ${FONT_TITLE}`;
+  ctx.fillText('盐屿', 86, 154);
   ctx.fillStyle = PALETTE.amber;
-  ctx.font = `bold 14px ${FONT_BODY}`;
-  ctx.fillText('THE SALT ISLE — SQUALL EVERY 95s · 5 TOWERS', 96, 78);
-  // 盐屿 is the main title; SALT & PINE is only the subtitle.
-  ctx.fillStyle = PALETTE.cream;
-  ctx.font = `bold 76px ${FONT_TITLE}`;
-  ctx.fillText('盐屿', 94, 152);
-  ctx.fillStyle = PALETTE.amber;
-  ctx.font = `bold 27px ${FONT_TITLE}`;
-  ctx.fillText('S A L T  &  P I N E', 98, 190);
+  ctx.font = `bold 30px ${FONT_TITLE}`;
+  ctx.fillText('SALT & PINE', 238, 150);
   ctx.strokeStyle = 'rgba(216,169,78,0.65)';
   ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(98, 204); ctx.lineTo(420, 204); ctx.stroke();
-  // Chinese original, unaltered, then the English counterpart.
-  ctx.font = `15.5px ${FONT_BODY}`;
-  ctx.fillStyle = PALETTE.cream;
-  let y = 232;
-  for (const line of STORY_ZH) y = wrapText(ctx, line, 96, y, 562, 22) + 27;
-  ctx.font = `italic 13.5px ${FONT_BODY}`;
-  ctx.fillStyle = PALETTE.muted;
-  y += 2;
-  for (const line of STORY_EN.slice(0, 2)) y = wrapText(ctx, line, 96, y, 562, 19) + 23;
-  ctx.font = `bold 14px ${FONT_BODY}`;
-  ctx.fillStyle = PALETTE.cream;
-  const lines = [
-    'WASD / arrows — move · Shift — sprint · E — talk, light, ride, sail',
-    'Z/X or drag — turn the view · C — face north · M — map · T — beam',
-    'Stay on the roads — the scenery is for looking at',
-  ];
-  lines.forEach((line, i) => ctx.fillText(line, 96, y + 16 + i * 22));
-  const pulse = 0.72 + Math.sin(state.time * 3.2) * 0.28;
-  ctx.save();
-  ctx.globalAlpha = pulse;
+  ctx.beginPath(); ctx.moveTo(88, 172); ctx.lineTo(470, 172); ctx.stroke();
+  // gold seal
   ctx.fillStyle = PALETTE.amber;
-  ctx.font = `bold 23px ${FONT_TITLE}`;
-  ctx.fillText('Press ENTER or click to begin the survey', 96, 664);
+  ctx.beginPath(); ctx.roundRect(500, 104, 52, 52, 8); ctx.fill();
+  ctx.fillStyle = PALETTE.ink;
+  ctx.font = `bold 32px ${FONT_TITLE}`;
+  ctx.textAlign = 'center';
+  ctx.fillText('盐', 526, 141);
+  ctx.textAlign = 'left';
+
+  ctx.font = `16px ${FONT_BODY}`;
+  ctx.fillStyle = PALETTE.cream;
+  let y = 204;
+  const intro = [
+    'The tide withdrew, leaving white salt on the flats like tear-tracks the earth had not yet dried. Deep in the pines, five high towers went dark, one after another.',
+    'Every ninety-five breaths a squall slows every road. Light the five towers, join their beams, and put the continent back on its own map.',
+    'Ride Bramble the land-beast, sail the Mirror Lake skiff, and meet the twenty townsfolk still waiting for the lights.',
+  ];
+  for (const para of intro) y = wrapText(ctx, para, 88, y, 468, 23) + 30;
+
+  // Menu: Start / Continue / Settings, keyboard + mouse.
+  const items = menuItems(state);
+  const menuY = 468;
+  state.title.menuRects = items.map((item, i) => {
+    const bx = 88, by = menuY + i * 66, bw = 468, bh = 54;
+    const selected = i === state.title.menuIndex && item.enabled;
+    if (selected) {
+      ctx.fillStyle = PALETTE.amber;
+      ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 13); ctx.fill();
+    } else {
+      ctx.fillStyle = item.enabled ? 'rgba(244,238,220,0.09)' : 'rgba(244,238,220,0.04)';
+      ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 13); ctx.fill();
+      ctx.strokeStyle = item.enabled ? 'rgba(216,169,78,0.55)' : 'rgba(203,191,163,0.28)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 13); ctx.stroke();
+    }
+    ctx.fillStyle = selected ? PALETTE.ink : item.enabled ? PALETTE.cream : 'rgba(203,191,163,0.55)';
+    ctx.font = `bold 21px ${FONT_TITLE}`;
+    ctx.fillText(`${selected ? '◆ ' : ''}${item.label}`, bx + 24, by + 36);
+    if (!item.enabled) {
+      ctx.font = `13px ${FONT_BODY}`;
+      ctx.textAlign = 'right';
+      ctx.fillText('no survey in progress', bx + bw - 20, by + 34);
+      ctx.textAlign = 'left';
+    }
+    return { x: bx, y: by, w: bw, h: bh };
+  });
+  ctx.fillStyle = PALETTE.muted;
+  ctx.font = `bold 13px ${FONT_BODY}`;
+  ctx.fillText('↑↓ select · Enter confirm · Esc pauses back to this menu', 88, 664);
+
+  // ---- Top-right: opening-tour caption for the tower in frame ----
+  const { tower, index } = tourTower(state);
+  panel(ctx, viewW - 372, 40, 324, 92, 16);
+  ctx.fillStyle = PALETTE.muted;
+  ctx.font = `bold 12px ${FONT_BODY}`;
+  ctx.fillText('OPENING TOUR — THE FIVE TOWERS', viewW - 344, 70);
+  ctx.fillStyle = PALETTE.cream;
+  ctx.font = `bold 24px ${FONT_TITLE}`;
+  ctx.fillText(tower.name, viewW - 344, 102);
+  for (let i = 0; i < 5; i++) {
+    ctx.fillStyle = i === index ? PALETTE.amber : 'rgba(244,238,220,0.35)';
+    ctx.beginPath(); ctx.arc(viewW - 96 + i * 20, 94, i === index ? 6 : 4, 0, 6.29); ctx.fill();
+  }
+
+  // ---- Bottom-right: townsfolk carousel ----
+  const { npc, index: npcIndex, phase } = carouselNpc(state);
+  const fade = clamp(Math.min(phase / 0.09, (1 - phase) / 0.09), 0, 1);
+  const slide = (1 - fade) * 26;
+  ctx.save();
+  ctx.globalAlpha = 0.25 + fade * 0.75;
+  const cardW = 452, cardH = 196;
+  const cardX = viewW - 48 - cardW + slide, cardY = viewH - 40 - cardH;
+  panel(ctx, cardX, cardY, cardW, cardH, 18);
+  portraitCard(ctx, cardX + 18, cardY + 18, 128, cardH - 36, npc.color);
+  drawPortrait(ctx, {
+    x: cardX + 82, y: cardY + cardH - 36, scale: 1.55, facing: 1,
+    coat: npc.color, hat: npc.look ? npc.look.hat : 'hair', look: npc.look || {},
+  });
+  const tx = cardX + 166;
+  ctx.fillStyle = PALETTE.muted;
+  ctx.font = `bold 11px ${FONT_BODY}`;
+  ctx.fillText(`MEET THE TOWNSFOLK · ${npcIndex + 1} / ${state.world.npcs.length}`, tx, cardY + 40);
+  ctx.fillStyle = PALETTE.cream;
+  ctx.font = `bold 25px ${FONT_TITLE}`;
+  ctx.fillText(npc.elder ? `Elder ${npc.name}` : npc.name, tx, cardY + 72);
+  ctx.fillStyle = PALETTE.amber;
+  ctx.font = `bold 14px ${FONT_BODY}`;
+  ctx.fillText(npc.town || '', tx, cardY + 94);
+  ctx.fillStyle = PALETTE.cream;
+  ctx.font = `15px ${FONT_BODY}`;
+  wrapText(ctx, `“${npc.line}”`, tx, cardY + 120, cardW - 190, 21);
+  // carousel progress
+  ctx.fillStyle = 'rgba(244,238,220,0.22)';
+  ctx.beginPath(); ctx.roundRect(tx, cardY + cardH - 24, cardW - 190, 5, 3); ctx.fill();
+  ctx.fillStyle = PALETTE.amber;
+  ctx.beginPath(); ctx.roundRect(tx, cardY + cardH - 24, (cardW - 190) * phase, 5, 3); ctx.fill();
   ctx.restore();
+
+  // ---- Settings overlay ----
+  if (state.title.settingsOpen) {
+    ctx.fillStyle = 'rgba(8,26,24,0.55)';
+    ctx.fillRect(0, 0, viewW, viewH);
+    const sw = 460, sh = 330, sx = (viewW - sw) / 2, sy = (viewH - sh) / 2;
+    panel(ctx, sx, sy, sw, sh, 20);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = PALETTE.cream;
+    ctx.font = `bold 34px ${FONT_TITLE}`;
+    ctx.fillText('Settings', viewW / 2, sy + 58);
+    ctx.textAlign = 'left';
+    const sItems = settingsItems(state);
+    state.title.settingsRects = sItems.map((item, i) => {
+      const bx = sx + 36, by = sy + 92 + i * 64, bw = sw - 72, bh = 52;
+      const selected = i === state.title.settingsIndex;
+      if (selected) {
+        ctx.fillStyle = PALETTE.amber;
+        ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 12); ctx.fill();
+      } else {
+        ctx.fillStyle = 'rgba(244,238,220,0.09)';
+        ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 12); ctx.fill();
+        ctx.strokeStyle = 'rgba(216,169,78,0.55)'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 12); ctx.stroke();
+      }
+      ctx.fillStyle = selected ? PALETTE.ink : PALETTE.cream;
+      ctx.font = `bold 19px ${FONT_BODY}`;
+      ctx.fillText(item.label, bx + 22, by + 34);
+      if (item.value) {
+        ctx.textAlign = 'right';
+        ctx.fillText(item.value, bx + bw - 22, by + 34);
+        ctx.textAlign = 'left';
+      }
+      return { x: bx, y: by, w: bw, h: bh };
+    });
+    ctx.fillStyle = PALETTE.muted;
+    ctx.font = `bold 13px ${FONT_BODY}`;
+    ctx.textAlign = 'center';
+    ctx.fillText('↑↓ select · Enter change · Esc back', viewW / 2, sy + sh - 24);
+    ctx.textAlign = 'left';
+  }
 }
 
 export function drawEndingScreen(ctx, state, viewW, viewH) {

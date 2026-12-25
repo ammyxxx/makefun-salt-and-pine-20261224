@@ -13,6 +13,9 @@ import { performInteraction } from './player.js';
 import { fastTravel, chooseDialogue, moveDialogueChoice } from './quests.js';
 import { createAudio } from './audio.js';
 import { applyShotScenario } from './shots.js';
+import {
+  moveTitleMenu, confirmTitleMenu, closeTitleSettings, menuItems,
+} from './title.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -29,16 +32,73 @@ const input = createInput();
 const audio = createAudio();
 let chirpTimer = 4;
 
+function enterPlay() {
+  state.screen = 'play';
+  state.title.started = true;
+  state.title.settingsOpen = false;
+  state.camera.focusX = null;
+  state.camera.focusY = null;
+  state.camera.pitchDeg = undefined;
+  state.camera.frameX = undefined;
+  state.camera.frameY = undefined;
+  state.camera.zoom = 1.65;
+  state.camera.yaw = -Math.PI / 2;
+  state.camera.angle = 0;
+  state.camera.x = state.player.x;
+  state.camera.y = state.player.y;
+  if (state.title.sound) audio.ensureStarted();
+  audio.setEnabled(state.title.sound);
+}
+function titleAction(action) {
+  if (action === 'start') {
+    if (state.title.started) {
+      const keep = { ...state.title };
+      Object.assign(state, resetGame(state));
+      state.title = keep;
+      window.__saltAndPine = state;
+    }
+    enterPlay();
+  } else if (action === 'continue') {
+    enterPlay();
+  } else if (action === 'settings-change') {
+    audio.setEnabled(state.title.sound);
+    if (state.title.sound) audio.ensureStarted();
+  }
+}
+const hitRect = (rects, x, y) => (rects || []).findIndex(
+  (r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h);
+
 attachInput(canvas, state, input, {
-  onFirstGesture: () => audio.ensureStarted(),
+  onFirstGesture: () => { if (state.title.sound) audio.ensureStarted(); },
+  onTitleMove: (dir) => moveTitleMenu(state, dir),
+  onTitleConfirm: () => titleAction(confirmTitleMenu(state)),
+  onTitleClick: (x, y) => {
+    if (state.title.settingsOpen) {
+      const hit = hitRect(state.title.settingsRects, x, y);
+      if (hit >= 0) { state.title.settingsIndex = hit; titleAction(confirmTitleMenu(state)); }
+      return;
+    }
+    const hit = hitRect(state.title.menuRects, x, y);
+    if (hit >= 0 && menuItems(state)[hit].enabled) {
+      state.title.menuIndex = hit;
+      titleAction(confirmTitleMenu(state));
+    }
+  },
+  onTitleHover: (x, y) => {
+    if (state.title.settingsOpen) {
+      const hit = hitRect(state.title.settingsRects, x, y);
+      if (hit >= 0) state.title.settingsIndex = hit;
+      return;
+    }
+    const hit = hitRect(state.title.menuRects, x, y);
+    if (hit >= 0 && menuItems(state)[hit].enabled) state.title.menuIndex = hit;
+  },
   onEnter: () => {
-    audio.ensureStarted();
-    if (state.screen === 'title') state.screen = 'play';
-    else if (state.screen === 'ending') state.screen = 'play';
+    if (state.title.sound) audio.ensureStarted();
+    if (state.screen === 'ending') state.screen = 'play';
   },
   onInteract: () => {
-    audio.ensureStarted();
-    if (state.screen === 'title') { state.screen = 'play'; return; }
+    if (state.title.sound) audio.ensureStarted();
     if (state.screen === 'play' && !state.mapOpen) performInteraction(state);
   },
   onDialogueChoice: (idx) => {
@@ -58,10 +118,21 @@ attachInput(canvas, state, input, {
   onToggleMap: () => {
     if (state.screen === 'play') state.mapOpen = !state.mapOpen;
   },
-  onEscape: () => { state.mapOpen = false; },
+  onEscape: () => {
+    if (state.screen === 'title') { closeTitleSettings(state); return; }
+    if (state.mapOpen) { state.mapOpen = false; return; }
+    if (state.screen === 'play' && !state.quest.dialogue) {
+      // Pause back to the start menu; Continue resumes this survey.
+      state.screen = 'title';
+      state.title.menuIndex = 1;
+      state.title.settingsOpen = false;
+    }
+  },
   onRestart: () => {
     if (state.screen === 'ending' || state.screen === 'play') {
+      const keep = { ...state.title, started: true };
       Object.assign(state, resetGame(state));
+      state.title = keep;
       window.__saltAndPine = state;
     }
   },

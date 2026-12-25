@@ -8,6 +8,7 @@ import { createQuestState, checkDiscoveries } from './quests.js';
 import { TUNING, CAMERA, VIEW_W, VIEW_H } from './config.js';
 import { clamp, lerp, makeRng } from './random.js';
 import { BANNER_LINES } from './story.js';
+import { createTitleState, updateTitle, cameraSpeed } from './title.js';
 
 export function createGameState(seed = 20261224) {
   return {
@@ -20,6 +21,7 @@ export function createGameState(seed = 20261224) {
     time: 0,
     dayT: 0.34,              // 0 dawn, 0.5 noon, 1 dusk, wraps through night
     screen: 'title',         // title | play | ending
+    title: createTitleState(),
     mapOpen: false,
     bursts: [],
     events: [],
@@ -69,6 +71,19 @@ function wander(state, actor, dt, radius, speed) {
 export function updateGame(state, input, dt) {
   state.time += dt;
   state.dayT = (state.dayT + dt / TUNING.dayLengthSeconds) % 1;
+
+  // Start screen: opening cinematic orbits the five towers; the
+  // surveyor and gameplay wait behind the menu.
+  if (state.screen === 'title') {
+    updateTitle(state, dt);
+    for (const cloud of state.clouds) {
+      cloud.x += cloud.speed * dt;
+      if (cloud.x > WORLD.w + 300) cloud.x = -300;
+    }
+    state.bursts = state.bursts.filter((b) => (b.t += dt) < 1.6);
+    state.player.moving = false;
+    return;
+  }
 
   if (state.screen === 'play' && !state.mapOpen && !state.quest.dialogue) {
     updatePlayer(state, input, dt);
@@ -125,7 +140,7 @@ export function updateGame(state, input, dt) {
     state.camera.hold = 2.2;
   }
   if (input.rotate) {
-    state.camera.yaw += input.rotate * CAMERA.rotateSpeed * dt;
+    state.camera.yaw += input.rotate * CAMERA.rotateSpeed * cameraSpeed(state) * dt;
     state.camera.hold = 2.2;
   } else if (p.moving && !(state.camera.hold > 0)) {
     const heading = Math.atan2(p.vy, p.vx);

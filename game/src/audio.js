@@ -59,7 +59,7 @@ export function createAudio() {
   }
 
   function playEvent(name) {
-    if (!ctx) return;
+    if (!ctx || !enabled) return;
     if (name === 'tower') {
       [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, i * 0.13, 0.9, 'triangle', 0.2));
     } else if (name === 'crystal') {
@@ -78,11 +78,17 @@ export function createAudio() {
   }
 
   function chirp() {
-    if (!ctx) return;
+    if (!ctx || !enabled) return;
     const base = 2200 + Math.random() * 900;
     tone(base, 0, 0.12, 'sine', 0.035);
     tone(base * 1.18, 0.14, 0.1, 'sine', 0.03);
   }
 
-  return { ensureStarted, playEvent, chirp };
+  let enabled = true;
+  function setEnabled(on) {
+    enabled = on;
+    if (master) master.gain.value = on ? 0.5 : 0;
+  }
+
+  return { ensureStarted, playEvent, chirp, setEnabled, isEnabled: () => enabled };
 }

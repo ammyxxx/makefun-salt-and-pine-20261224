@@ -417,7 +417,7 @@ export function buildWorld(seed = 20261224) {
   for (const [name, townId, color, line, look] of NPC_DEFS) {
     const town = TOWNS.find((t) => t.id === townId);
     world.npcs.push({
-      name, color, line, look, homeX: town.x, homeY: town.y,
+      name, color, line, look, town: town.name, homeX: town.x, homeY: town.y,
       x: town.x + (rng() - 0.5) * 150, y: town.y + (rng() - 0.5) * 110,
       tx: 0, ty: 0, wait: rng() * 3, facing: 1, phase: rng() * 9, elder: name === 'Maren',
     });

@@ -4,6 +4,7 @@
 // Seventh pass: close camera (zoom ~1.6, one road + both verges in
 // frame) on the doubled continent, cover shot with the view turned.
 import { TOWERS } from './world-gen.js';
+import { updateTitle } from './title.js';
 
 function setQuestProgress(state, litIds, crystals, landmarkIds) {
   state.quest.stage = 'light-towers';
@@ -93,10 +94,14 @@ export function applyShotScenario(state, name) {
     state.time = 30;
     state.weather.kind = 'motes';
   } else if (name === 'title') {
+    // Conventional start screen mid-cinematic: orbiting the second
+    // tower, townsfolk carousel on its third card, Start selected.
     state.screen = 'title';
     placePlayer(state, 2470, 1930, 'foot', 1, 0, 0);
-    state.camera = { x: 2470, y: 1930, zoom: 1.65, angle: 0, yaw: -Math.PI / 2, pitchDeg: 8 };
-    state.dayT = 0.38;
+    state.camera = { x: 2470, y: 1930, zoom: 1.65, angle: 0, yaw: -Math.PI / 2 };
+    state.title.orbitT = 9.6;
+    state.title.menuIndex = 0;
+    updateTitle(state, 0);
   }
   return state;
 }

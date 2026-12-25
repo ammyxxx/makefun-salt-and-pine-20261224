@@ -25,6 +25,14 @@ export function attachInput(canvas, state, input, hooks) {
     if (event.repeat) return;
     input.keys.add(key);
     recompute();
+    // Start screen menu owns the keyboard: navigate + confirm.
+    if (state.screen === 'title') {
+      if (key === 'arrowup' || key === 'w') hooks.onTitleMove(-1);
+      else if (key === 'arrowdown' || key === 's') hooks.onTitleMove(1);
+      else if (key === 'enter' || key === 'e' || key === ' ') hooks.onTitleConfirm();
+      else if (key === 'escape') hooks.onEscape();
+      return;
+    }
     if (key === 'enter') hooks.onEnter();
     else if (key === 'e' || key === ' ') hooks.onInteract();
     else if (['1', '2', '3'].includes(key) && hooks.onDialogueChoice) hooks.onDialogueChoice(Number(key) - 1);
@@ -48,12 +56,28 @@ export function attachInput(canvas, state, input, hooks) {
   // click without drag still sets a travel target, un-rotated into
   // world space so the surveyor walks where you clicked.
   let drag = null;
+  const canvasPoint = (event) => {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: (event.clientX - rect.left) / rect.width * VIEW_W,
+      y: (event.clientY - rect.top) / rect.height * VIEW_H,
+    };
+  };
   canvas.addEventListener('pointerdown', (event) => {
     hooks.onFirstGesture();
-    if (state.screen === 'title') { hooks.onEnter(); return; }
+    if (state.screen === 'title') {
+      const pt = canvasPoint(event);
+      hooks.onTitleClick(pt.x, pt.y);
+      return;
+    }
     drag = { x: event.clientX, y: event.clientY, moved: 0 };
   });
   canvas.addEventListener('pointermove', (event) => {
+    if (state.screen === 'title') {
+      const pt = canvasPoint(event);
+      hooks.onTitleHover(pt.x, pt.y);
+      return;
+    }
     if (!drag || state.mapOpen || state.screen === 'ending') return;
     const dx = event.clientX - drag.x;
     drag.moved += Math.abs(dx);
@@ -89,6 +113,7 @@ export function attachInput(canvas, state, input, hooks) {
 
   canvas.addEventListener('wheel', (event) => {
     event.preventDefault();
+    if (state.screen === 'title') return;
     state.camera.zoom = clamp(
       state.camera.zoom * (event.deltaY < 0 ? 1.09 : 0.92),
       CAMERA.minZoom, CAMERA.maxZoom,

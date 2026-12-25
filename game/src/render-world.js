@@ -64,15 +64,22 @@ function cameraPose(state) {
   const zoom = state.camera.zoom || 1.65;
   const pitchDeg = state.camera.pitchDeg != null ? state.camera.pitchDeg : 10;
   const pitch = pitchDeg * Math.PI / 180;
-  const rig = p.mode === 'beast'
-    ? { dist: 9.4, target: 1.55 }
-    : p.mode === 'boat'
-      ? { dist: 11.4, target: 1.7 }
-      : { dist: 5.5, target: 0.95 };
+  // Title screen: the opening cinematic orbits a tower instead of
+  // riding behind the surveyor (focus set by title.js).
+  const cinematic = state.screen === 'title' && state.camera.focusX != null;
+  const rig = cinematic
+    ? { dist: state.camera.distM || 16.5, target: 3.1 }
+    : p.mode === 'beast'
+      ? { dist: 9.4, target: 1.55 }
+      : p.mode === 'boat'
+        ? { dist: 11.4, target: 1.7 }
+        : { dist: 5.5, target: 0.95 };
   const k = 1.65 / zoom;
   const back = rig.dist * M * k;
-  const ground = heightAt(p.x, p.y);
-  const tx = p.x, ty = p.y, tz = ground + rig.target * M;
+  const tx = cinematic ? state.camera.focusX : p.x;
+  const ty = cinematic ? state.camera.focusY : p.y;
+  const ground = heightAt(tx, ty);
+  const tz = ground + rig.target * M;
   const cx = tx - Math.cos(yaw) * back;
   const cy = ty - Math.sin(yaw) * back;
   // No house-lift: occluders fade instead, so the back view and
@@ -86,7 +93,7 @@ function cameraPose(state) {
     ? state.camera.frameY
     : VIEW_H * 0.278 + focal * Math.tan(pitch);
   const horizonY = frameY - focal * Math.tan(pitch);
-  return { yaw, tx, ty, tz, cx, cy, cz, pitchDeg, frameY, horizonY };
+  return { yaw, tx, ty, tz, cx, cy, cz, pitchDeg, frameY, horizonY, frameX: state.camera.frameX };
 }
 
 function segDist(px, py, ax, ay, bx, by) {
@@ -126,7 +133,7 @@ function makeProjector(pose) {
       ];
     },
     toScreen(c) {
-      return [VIEW_W / 2 + (c[0] / c[2]) * focal, (pose.frameY != null ? pose.frameY : VIEW_H / 2) - (c[1] / c[2]) * focal, c[2]];
+      return [(pose.frameX != null ? pose.frameX : VIEW_W / 2) + (c[0] / c[2]) * focal, (pose.frameY != null ? pose.frameY : VIEW_H / 2) - (c[1] / c[2]) * focal, c[2]];
     },
   };
 }
@@ -893,7 +900,9 @@ export function renderScene(ctx, state) {
   const proj = makeProjector(pose);
   const scene = new Scene(state, proj);
   const p = state.player;
-  const near = (x, y, r) => dist(p.x, p.y, x, y) < r;
+  const focusX = state.screen === 'title' && state.camera.focusX != null ? state.camera.focusX : p.x;
+  const focusY = state.screen === 'title' && state.camera.focusY != null ? state.camera.focusY : p.y;
+  const near = (x, y, r) => dist(focusX, focusY, x, y) < r;
 
   drawSky(ctx, state, proj);
   buildTerrain(scene, state);
@@ -901,19 +910,29 @@ export function renderScene(ctx, state) {
 
   for (const m of state.world.mountains) {
     if (!near(m.x, m.y, 4600)) continue;
+    // Opening cinematic: no mountain face filling the frame edge.
+    if (state.screen === 'title' && (dist(pose.cx, pose.cy, m.x, m.y) < 1150 || dist(focusX, focusY, m.x, m.y) < 1700)) continue;
     const z = heightAt(m.x, m.y);
     scene.cone(m.x, m.y, z - 16, m.s * 2.6, m.s * 3.4, m.snow ? '#8A9AAD' : '#6E7E72', 7, m.x * 0.01);
     if (m.snow) scene.cone(m.x, m.y, z + m.s * 2.2, m.s * 1.05, m.s * 1.25, '#F4FAFE', 7, m.x * 0.01);
   }
   for (const lm of LANDMARKS) {
     if (lm.kind === 'lake') continue;
+    // Opening cinematic: a peak landmark must not swallow the tower.
+    if (state.screen === 'title' && dist(focusX, focusY, lm.x, lm.y) < 900) continue;
     if (near(lm.x, lm.y, lm.kind === 'peak' ? 4200 : 2400)) buildLandmark(scene, lm, state.time);
   }
   for (const tower of TOWERS) {
     if (near(tower.x, tower.y, 4200)) buildTower(scene, tower, state.quest.litTowers.has(tower.id), state.time);
   }
-  for (const house of state.world.houses) if (near(house.x, house.y, 1900)) buildHouse(scene, house);
-  for (const tree of state.world.trees) if (near(tree.x, tree.y, 1400)) buildTree(scene, tree, state.time);
+  for (const house of state.world.houses) {
+    if (state.screen === 'title' && dist(pose.cx, pose.cy, house.x, house.y) < 300) continue;
+    if (near(house.x, house.y, 1900)) buildHouse(scene, house);
+  }
+  for (const tree of state.world.trees) {
+    if (state.screen === 'title' && dist(pose.cx, pose.cy, tree.x, tree.y) < 240) continue;
+    if (near(tree.x, tree.y, 1400)) buildTree(scene, tree, state.time);
+  }
   for (const rock of state.world.rocks) {
     if (!near(rock.x, rock.y, 1500)) continue;
     scene.sphere(rock.x, rock.y, heightAt(rock.x, rock.y) + 3.5 * rock.s, 10.5 * rock.s, rock.snow ? '#C9D6DE' : '#8A8D90', occluderAlpha(scene, rock.x, rock.y, 44, 0.25), 7 * rock.s);
@@ -951,13 +970,15 @@ export function renderScene(ctx, state) {
       phase: npc.phase, moving: npc.moving, yaw: npc.facing > 0 ? Math.PI / 2 : -Math.PI / 2,
     });
   }
-  if (p.mode !== 'beast' && near(state.vehicles.beast.x, state.vehicles.beast.y, 1600)) {
+  if (state.screen !== 'title' && p.mode !== 'beast' && near(state.vehicles.beast.x, state.vehicles.beast.y, 1600)) {
     buildBeast(scene, state.vehicles.beast, false, state);
   }
-  if (p.mode !== 'boat' && near(state.vehicles.boat.x, state.vehicles.boat.y, 1600)) {
+  if (state.screen !== 'title' && p.mode !== 'boat' && near(state.vehicles.boat.x, state.vehicles.boat.y, 1600)) {
     buildBoat(scene, state.vehicles.boat, false, state);
   }
-  if (p.mode === 'beast') buildBeast(scene, state.vehicles.beast, true, state);
+  if (state.screen === 'title') {
+    // Opening cinematic: no surveyor in frame, just the isle.
+  } else if (p.mode === 'beast') buildBeast(scene, state.vehicles.beast, true, state);
   else if (p.mode === 'boat') buildBoat(scene, state.vehicles.boat, true, state);
   else {
     const yaw = p.moving ? Math.atan2(p.vy, p.vx) + Math.PI / 2 : pose.yaw + Math.PI / 2;

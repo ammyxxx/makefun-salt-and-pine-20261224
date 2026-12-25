@@ -127,9 +127,12 @@ headscarf, guide with straw hat and scroll.
   beast, cylinder towers with light pillars, a back-view camera
   that fades foreground roofs instead of breaking its pitch, per-face sun lighting,
   a six-colour HUD (deep-sea green, pine green, salt-paper white, dim
-  salt paper, salt-crystal gold, tide teal) and a Salt Isle title
-  screen with 盐屿 as the main title and SALT & PINE as subtitle
-  (no HUD on the title screen), a gold seal and five tower lights,
+  salt paper, salt-crystal gold, tide teal) and a conventional start
+  screen — 盐屿 / SALT & PINE, English introduction, Start / Continue /
+  Settings menu (sound + camera speed; Esc pauses back to it, Continue
+  resumes) — over an opening cinematic that orbits the five towers in
+  turn while a townsfolk carousel introduces all 20 NPCs by portrait,
+  name, town and one line (no gameplay HUD on the title screen),
   distance fog and a dusk sky — same renderer in the browser and in
   the screenshots, gameplay untouched.
 
@@ -157,6 +160,6 @@ via the kit library in `vendor/makefun-game.ts`.
 `terrain` (tile/road/river painting), `entities` (labels), `render-world` (the 3D renderer),
 `player` (movement + interaction), `vehicle` (beast + skiff), `quests`
 (the survey chain), `state` (one update loop), `render-world` /
-`render-hud` / `minimap` (scene, HUD, charts), `input`, `audio`, `shots`.
+`render-hud` / `minimap` (scene, HUD, charts), `input`, `audio`, `shots`, `title` (start menu + opening tour).
 
 MIT licensed. Original art, names and sounds; no external assets.
