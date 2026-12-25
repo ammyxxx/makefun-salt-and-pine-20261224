@@ -127,7 +127,12 @@ with satchel and scales, star watcher with a telescope.
   townsfolk and animals, and synthesized WebAudio wind and chimes.
 - True 3D presentation at one honest scale (24 units = 1 m, entities
   scaled 0.70: surveyor 1.26 m, pines 5.29 m, houses 2.71 m to the roof
-  ridge, towers 7.06 m): pines are built, not coned — a 6-segment bent
+  ridge, towers 7.06 m): every person — the surveyor (all six
+  selectable designs) and all 20 townsfolk — is built Minecraft-style
+  at the classic 32-pixel proportions (head 8×8×8, torso 8×12×4,
+  arms and legs 4×12×4) with pixel faces, pixel clothing and a
+  hair/hat/jacket overlay layer, in the 3D world and in the
+  visual-novel portraits alike; pines are built, not coned — a 6-segment bent
   trunk, 24 branches and 25 flattened needle pads — over jittered
   non-uniform triangle terrain and water, prism-roof houses, lofted
   beast, cylinder towers with light pillars, a back-view camera

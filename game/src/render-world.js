@@ -629,106 +629,268 @@ function buildLandmark(scene, lm, time) {
   }
 }
 
+// Minecraft-style blocky person (zhi: reference Minecraft character
+// modelling). Classic 32-pixel-unit proportions, exactly:
+// head 8x8x8, torso 8 wide x 12 tall x 4 deep, arms and legs
+// 4x12x4 — pixel face, pixel clothing and a slightly oversized
+// hair/hat/jacket overlay layer, all sharp boxes, no spheres.
+// Local axes: lx = character's right, ly = forward (face side).
+// Callers pass yaw = heading - PI/2 so +ly faces the heading and
+// the back (backpack, hair back panel) faces the chase camera.
+function mixHex(hex, other, t) {
+  const a = hexRgb(hex), b = hexRgb(other);
+  const m = (i) => Math.round(a[i] + (b[i] - a[i]) * t).toString(16).padStart(2, '0');
+  return `#${m(0)}${m(1)}${m(2)}`;
+}
+
 function buildPerson(scene, x, y, opts) {
   const { coat, skin, hair, hat, scale = 1, phase = 0, moving = false, yaw = 0, trim, zOff = 0, seated = false, hairStyle, prop, look = {} } = opts;
   const z = heightAt(x, y) + zOff;
   const sc = scale * (PERSON_M * M / 90.5); // authored 90.5u tall -> 1.26 m
-  const bob = moving ? Math.abs(Math.sin(phase)) * 4 : Math.sin(phase * 0.4) * 1.2;
-  const swing = moving ? Math.sin(phase) * 13 : 0;
+  const U = 90.5 / 32;                     // one Minecraft pixel, authored units
+  const bob = moving ? Math.abs(Math.sin(phase)) * 2.2 : 0;
+  const swing = moving ? Math.sin(phase) * 0.5 : Math.sin(phase * 0.4) * 0.03;
   const c = Math.cos(yaw), s = Math.sin(yaw);
+  const R = [c, s, 0];                     // character right
+  const F = [-s, c, 0];                    // character forward
   const P = (lx, ly) => [x + lx * c - ly * s, y + lx * s + ly * c];
-  if (seated) {
-    // Legs along the beast's flanks, never through its body.
-    for (const side of [1, -1]) {
-      const pos = P(side * 30 * sc, 16 * sc);
-      scene.box(pos[0], pos[1], z + 8 * sc, 15 * sc, 46 * sc, 15 * sc, '#4A4238', yaw);
-    }
-  } else {
-    for (const side of [1, -1]) {
-      const pos = P(side * 8 * sc, (side > 0 ? swing : -swing) * sc);
-      scene.box(pos[0], pos[1], z, 11 * sc, 11 * sc, 30 * sc, '#4A4238', yaw);
-    }
+  const hairCol = hair || '#3A2A1E';
+  const trimCol = trim || '#D8A94E';
+  const pants = look.pants || mixHex(coat, '#2E3440', 0.55);
+  const boots = '#3A2C22';
+  const coatDark = mixHex(coat, '#000000', 0.22);
+
+  // Axis-aligned (yaw only) box in authored pixel units:
+  // centre lx/ly, base height lz, size w/d/h — all in pixels.
+  const boxPx = (lx, ly, lz, w, d, h, col) => {
+    const q = P(lx * U * sc, ly * U * sc);
+    scene.box(q[0], q[1], z + (lz * U + bob) * sc, w * U * sc, d * U * sc, h * U * sc, col, yaw);
+  };
+  // Pitched limb segment: pivot (lx, lz px), swings forward by
+  // `angle` around the right axis; segment spans [from, to] pixels
+  // down the limb from the pivot. 4x4 cross-section, sharp box.
+  const limb = (lx, lz, angle, from, to, col, w = 4, d = 4) => {
+    const up = [F[0] * -Math.sin(angle), F[1] * -Math.sin(angle), Math.cos(angle)];
+    const fwd = [F[0] * Math.cos(angle), F[1] * Math.cos(angle), Math.sin(angle)];
+    const mid = (from + to) / 2;
+    const base = P(lx * U * sc, 0);
+    const ctr = [
+      base[0] - up[0] * mid * U * sc,
+      base[1] - up[1] * mid * U * sc,
+      z + (lz * U + bob) * sc - up[2] * mid * U * sc,
+    ];
+    const corner = (a, b, cc) => [
+      ctr[0] + (R[0] * a + fwd[0] * b + up[0] * cc) * U * sc,
+      ctr[1] + (R[1] * a + fwd[1] * b + up[1] * cc) * U * sc,
+      ctr[2] + (R[2] * a + fwd[2] * b + up[2] * cc) * U * sc,
+    ];
+    const hw = w / 2, hd = d / 2, hh = (to - from) / 2;
+    const Q = (a, b, cc, e, f, g, h2, i, j, k, l, m) => scene.quad(
+      corner(a, b, cc), corner(e, f, g), corner(h2, i, j), corner(k, l, m), col);
+    Q(-hw, -hd, hh, hw, -hd, hh, hw, hd, hh, -hw, hd, hh);       // top
+    Q(-hw, hd, -hh, hw, hd, -hh, hw, hd, hh, -hw, hd, hh);       // front
+    Q(hw, -hd, -hh, -hw, -hd, -hh, -hw, -hd, hh, hw, -hd, hh);   // back
+    Q(hw, hd, -hh, hw, -hd, -hh, hw, -hd, hh, hw, hd, hh);       // right
+    Q(-hw, -hd, -hh, -hw, hd, -hh, -hw, hd, hh, -hw, -hd, hh);   // left
+    Q(-hw, hd, -hh, hw, hd, -hh, hw, -hd, -hh, -hw, -hd, -hh);   // bottom
+  };
+
+  // ---- Legs 4x12x4 (pants 9px + boots 3px), hip pivot at 12px.
+  for (const side of [1, -1]) {
+    const a = seated ? 1.35 : (side > 0 ? swing : -swing);
+    const lx = seated ? side * 3.4 : side * 2;
+    limb(lx, 12, a, 0, 9, pants);
+    limb(lx, 12, a, 9, 12, boots);
+    // boot toe pixel row at the front of the foot
+    if (!seated) limb(lx, 12, a, 10.6, 12, mixHex(boots, '#000000', 0.3), 4, 4.6);
   }
-  // Job silhouette (GPT NPC pass): robe/dress flare, broad/parka
-  // puff, slim narrow, cloak panel behind, vest/wrap front colour.
+  // ---- Torso 8x12x4 (12..24px) + jacket overlay + pixel clothing.
+  boxPx(0, 0, 12, 8, 4, 12, coat);
   const sil = look.silhouette;
-  const cw = sil === 'broad' || sil === 'parka' ? 38 : sil === 'slim' ? 25 : 30;
   if (sil === 'robe' || sil === 'dress') {
-    scene.cylinder(x, y, z + 4 * sc + bob * sc, 21 * sc, 14 * sc, 34 * sc, coat, 8);
+    // Long overlay skirt over the hips, hem trim row.
+    boxPx(0, 0, 7.5, 9.6, 5.6, 7.5, coat);
+    boxPx(0, 0, 7.5, 9.8, 5.8, 1, trimCol);
+  } else if (sil === 'cloak') {
+    boxPx(0, -2.6, 6, 8.6, 1.2, 17, coatDark);          // back panel
+    boxPx(0, 0, 21.5, 8.8, 4.8, 2.5, coatDark);         // shoulder cape
+  } else if (sil === 'parka' || sil === 'broad') {
+    boxPx(0, 0, 12.5, 9.2, 5.2, 11, coat);              // puffy overlay
+    if (sil === 'parka') boxPx(0, 0, 12.5, 9.4, 5.4, 1.4, '#FFFFFF');
+  } else {
+    boxPx(0, 0, 12.5, 8.7, 4.7, 7, coatDark);           // jacket overlay, lower torso
   }
-  if (sil === 'cloak') {
-    const cp = P(0, -15 * sc);
-    scene.box(cp[0], cp[1], z + 6 * sc + bob * sc, 30 * sc, 5 * sc, 52 * sc, coat, yaw);
-  }
-  scene.box(x, y, z + 28 * sc + bob * sc, cw * sc, 19 * sc, 36 * sc, coat, yaw);
-  if (trim) scene.box(x, y, z + 28 * sc + bob * sc, (cw + 2) * sc, 21 * sc, 7 * sc, trim, yaw);
-  if (sil === 'vest' && trim) {
-    for (const side of [1, -1]) {
-      const vp = P(side * 9 * sc, 10.5 * sc);
-      scene.box(vp[0], vp[1], z + 26 * sc + bob * sc, 9 * sc, 3 * sc, 34 * sc, trim, yaw);
-    }
-  }
-  if (sil === 'wrap' && trim) {
-    const wp = P(0, 10.5 * sc);
-    scene.box(wp[0], wp[1], z + 38 * sc + bob * sc, 34 * sc, 3 * sc, 8 * sc, trim, yaw + 0.5);
-  }
-  if (sil === 'parka') scene.cylinder(x, y, z + 24 * sc + bob * sc, 20 * sc, 20 * sc, 6 * sc, '#FFFFFF', 8);
+  // Pixel clothing on the chest front (ly = +2 face).
+  const pxF = (lx, lz, w, h, col) => boxPx(lx, 2.12, lz, w, 0.35, h, col);
+  pxF(0, 22.8, 8, 1.2, trimCol);                        // collar row
+  pxF(0, 21.4, 2, 1.4, skin);                           // neckline
+  pxF(0, 14.5, 1, 6.5, coatDark);                       // placket
+  for (const bz of [19.5, 17.5, 15.5]) pxF(0, bz, 1, 1, trimCol); // buttons
+  pxF(0, 12.6, 8, 1.6, '#3A2C22');                      // belt
+  pxF(0, 12.6, 2, 1.6, '#F2B33D');                      // buckle
+  if (sil === 'vest') { pxF(-2.6, 14.5, 2.4, 8.5, trimCol); pxF(2.6, 14.5, 2.4, 8.5, trimCol); }
+  if (sil === 'wrap') for (let i = 0; i < 6; i++) pxF(-3 + i * 1.2, 20.5 - i * 1.1, 1.6, 1.6, trimCol);
   if (look.apron) {
-    const ap = P(0, 11 * sc);
-    scene.box(ap[0], ap[1], z + 18 * sc + bob * sc, 22 * sc, 3.5 * sc, 40 * sc, look.apron, yaw);
-    const pocket = P(0, 13 * sc);
-    scene.box(pocket[0], pocket[1], z + 26 * sc + bob * sc, 13 * sc, 2 * sc, 10 * sc, trim || '#F1EBDD', yaw);
+    pxF(0, 13, 5.6, 9, look.apron);
+    pxF(0, 15, 3.4, 2.4, mixHex(look.apron, '#FFFFFF', 0.25)); // pocket
+    pxF(0, 21.6, 5.6, 1, mixHex(look.apron, '#000000', 0.2));  // bib strap row
   }
+  // Back pixel detail: jacket back stripe (what the camera sees).
+  boxPx(0, -2.12, 20.5, 6, 0.35, 1.2, trimCol);
+  boxPx(0, -2.12, 14, 1.2, 0.35, 5.5, coatDark);
+  // Scarf overlay ring + tail down the back.
+  boxPx(0, 0, 23.2, 8.8, 4.8, 1.6, trimCol);
+  boxPx(1.6, -2.7, 16.5, 2.4, 0.7, 6.5, trimCol);
+
+  // ---- Arms 4x12x4 at lx=+-6, shoulder pivot 24px:
+  // sleeve 8px, cuff 1px, hand 3px skin.
   for (const side of [1, -1]) {
-    const pos = P(side * 20 * sc, (side > 0 ? -swing : swing) * 0.7 * sc);
-    scene.box(pos[0], pos[1], z + 30 * sc + bob * sc, 9 * sc, 9 * sc, 32 * sc, coat, yaw);
+    const a = seated ? 0.5 : (side > 0 ? -swing : swing);
+    limb(side * 6, 24, a, 0, 8, coat);
+    limb(side * 6, 24, a, 8, 9, trimCol);
+    limb(side * 6, 24, a, 9, 12, skin);
   }
-  // Backpack behind the torso: body, flap, straps, rolled map.
-  const pack = P(0, -15 * sc);
-  scene.box(pack[0], pack[1], z + 30 * sc + bob * sc, 24 * sc, 11 * sc, 32 * sc, '#7A4A2A', yaw);
-  const flap = P(0, -20.5 * sc);
-  scene.box(flap[0], flap[1], z + 50 * sc + bob * sc, 25 * sc, 3 * sc, 13 * sc, '#96603A', yaw);
+
+  // ---- Backpack overlay (protagonist): box pack + flap + roll.
+  if (opts.backpack) {
+    boxPx(0, -3.6, 14, 7, 3, 9, '#7A4A2A');
+    boxPx(0, -5.2, 19.5, 7.2, 0.5, 3.5, '#96603A');
+    boxPx(-2.4, 2.15, 15, 1.4, 0.4, 7.5, '#5A3A20');    // straps
+    boxPx(2.4, 2.15, 15, 1.4, 0.4, 7.5, '#5A3A20');
+    boxPx(1.8, -3.6, 23, 5.5, 2.2, 2.2, '#F1EBDD');     // rolled map
+  }
+
+  // ---- Head 8x8x8 (24..32px) + pixel face on the front.
+  boxPx(0, 0, 24, 8, 8, 8, skin);
+  const facePx = (lx, lz, w, h, col) => boxPx(lx, 4.12, lz, w, 0.35, h, col);
+  // Eyes: white + iris, two pixels each (classic skin layout).
   for (const side of [1, -1]) {
-    const strap = P(side * 9 * sc, 10.5 * sc);
-    scene.box(strap[0], strap[1], z + 34 * sc + bob * sc, 5 * sc, 3 * sc, 26 * sc, '#5A3A20', yaw);
+    facePx(side * 2.5, 27.6, 1, 1.4, '#FFFFFF');
+    facePx(side * 1.5, 27.6, 1, 1.4, look.eye || '#3B2A1E');
+    facePx(side * 2, 29.3, 2.2, 0.8, hairCol);          // brows
+    facePx(side * 3.4, 26.2, 1.1, 1.1, 'rgba(220,120,90,0.55)'); // cheek
   }
-  const roll = P(6 * sc, -17 * sc);
-  scene.cylinder(roll[0], roll[1], z + 58 * sc + bob * sc, 4.4 * sc, 4.4 * sc, 22 * sc, '#F1EBDD', 7);
-  scene.sphere(x, y, z + 76 * sc + bob * sc, 13.5 * sc, skin, 1, 13.5 * sc, 9);
-  // Facial geometry: nose, eyes, brows, ears — a face, not a ball.
-  const nose = P(0, 13 * sc);
-  scene.box(nose[0], nose[1], z + 72 * sc + bob * sc, 4.6 * sc, 4.6 * sc, 6 * sc, skin, yaw);
-  for (const side of [1, -1]) {
-    const eye = P(side * 5.6 * sc, 11.8 * sc);
-    scene.sphere(eye[0], eye[1], z + 78 * sc + bob * sc, 1.9 * sc, '#241A12', 1, 1.9 * sc, 6);
-    const brow = P(side * 5.6 * sc, 12.2 * sc);
-    scene.box(brow[0], brow[1], z + 82.5 * sc + bob * sc, 6.4 * sc, 2.2 * sc, 2.2 * sc, hair || '#3A2A1E', yaw);
-    const ear = P(side * 13 * sc, 0);
-    scene.sphere(ear[0], ear[1], z + 75 * sc + bob * sc, 3.6 * sc, skin, 1, 4.4 * sc, 6);
-  }
+  facePx(0, 26.3, 1.2, 1.3, mixHex(skin, '#B97A4E', 0.45)); // nose
+  facePx(0, 25.1, 2.2, 0.9, '#9A5A48');                 // mouth
   if (look.beard) {
-    const bp = P(0, 10 * sc);
-    scene.sphere(bp[0], bp[1], z + 66 * sc + bob * sc, 10 * sc, look.beard, 1, 13 * sc, 8);
+    facePx(0, 24, 7.6, 1.6, look.beard);                // jaw beard
+    facePx(-3.3, 25.4, 1.4, 2.6, look.beard);
+    facePx(3.3, 25.4, 1.4, 2.6, look.beard);
+    facePx(0, 25.9, 3.4, 0.8, look.beard);              // moustache
+    boxPx(0, -4.05, 24, 7.6, 0.3, 1.6, look.beard);
   }
   if (look.glasses) {
     for (const side of [1, -1]) {
-      const gp = P(side * 6 * sc, 13.5 * sc);
-      scene.sphere(gp[0], gp[1], z + 78 * sc + bob * sc, 4.6 * sc, '#7FE3DC', 0.55, 4.6 * sc, 8);
+      facePx(side * 2, 29.2, 3.2, 0.55, '#241A12');
+      facePx(side * 2, 27.1, 3.2, 0.55, '#241A12');
+      facePx(side * 3.45, 27.1, 0.55, 2.6, '#241A12');
+      facePx(side * 0.55, 27.1, 0.55, 2.6, '#241A12');
     }
-    const bridge = P(0, 13.5 * sc);
-    scene.box(bridge[0], bridge[1], z + 79 * sc + bob * sc, 13 * sc, 2 * sc, 2 * sc, '#241A12', yaw);
+    facePx(0, 28.4, 1.4, 0.55, '#241A12');              // bridge
   }
-  // Scarf: neck wrap plus a fluttering tail behind.
-  const scarfCol = trim || '#E07840';
-  scene.cylinder(x, y, z + 62 * sc + bob * sc, 13.5 * sc, 12 * sc, 7 * sc, scarfCol, 8);
-  const flutter = Math.sin(phase * 1.6) * 4 * sc;
-  const tail = P(flutter, -17 * sc);
-  scene.box(tail[0], tail[1], z + 42 * sc + bob * sc, 10 * sc, 3.4 * sc, 22 * sc, scarfCol, yaw + flutter * 0.02);
+
+  // ---- Hair overlay: cap + back/side panels per style, all
+  // slightly larger than the head box (Minecraft hat layer).
+  const hairBack = (lz, h) => {
+    boxPx(0, -4.05, lz, 8.7, 0.7, h, hairCol);           // back panel
+    for (const lx of [-3, -1, 1, 3])                     // pixel strands
+      boxPx(lx, -4.45, lz + 0.4, 1.1, 0.25, h - 0.8, mixHex(hairCol, '#FFFFFF', 0.16));
+  };
+  const hairCap = (drop = 2.4) => {
+    boxPx(0, 0, 32 - drop, 8.7, 8.7, drop + 0.35, hairCol);
+    hairBack(24.6, 7.4 - drop);
+  };
+  const fringe = (rows) => { for (const [lx, w] of rows) facePx(lx, 30.2, w, 1.8, hairCol); };
+  if (hairStyle === 'bald') {
+    facePx(-1.6, 30.6, 2.4, 1, mixHex(skin, '#FFFFFF', 0.35)); // shine
+  } else if (hairStyle === 'mohawk') {
+    boxPx(0, 0, 31.4, 2.2, 8.7, 2.6, hairCol);
+    boxPx(0, -4.05, 27, 2.2, 0.7, 4.6, hairCol);
+  } else if (hairStyle === 'curly') {
+    hairCap(2.8);
+    for (const [lx, ly] of [[-3, 3], [0, 3.6], [3, 3], [-3.6, 0], [3.6, 0], [-2, -3.4], [2.4, -3.4]])
+      boxPx(lx, ly, 31.6, 2.6, 2.6, 1.8, hairCol);      // blocky curls
+    fringe([[-3, 2], [0.4, 2.4], [3.2, 1.8]]);
+  } else if (hairStyle === 'bob' || hairStyle === 'long') {
+    hairCap(2.2);
+    const len = hairStyle === 'long' ? 11 : 7.5;
+    boxPx(-4.05, 0.6, 32 - len, 0.7, 7.4, len, hairCol); // side panels
+    boxPx(4.05, 0.6, 32 - len, 0.7, 7.4, len, hairCol);
+    hairBack(32 - len, len);
+    fringe([[-2.6, 3.2], [1.8, 3.6]]);
+  } else if (hairStyle === 'ponytail') {
+    hairCap(2.4);
+    boxPx(0, -5.2, 21.5, 3, 1.6, 10.5, hairCol);        // tail down the back
+    boxPx(0, -4.6, 31.2, 3.4, 2.4, 2.2, trimCol);       // tie
+    fringe([[-2.8, 2.6], [2.2, 3]]);
+  } else if (hairStyle === 'braid') {
+    hairCap(2.4);
+    for (let i = 0; i < 4; i++)                          // segmented side braid
+      boxPx(-4.7, 2.6, 28.6 - i * 2.6, 1.9, 1.9, 2.7, i % 2 ? mixHex(hairCol, '#FFFFFF', 0.14) : hairCol);
+    boxPx(-4.7, 2.6, 17.6, 2.1, 2.1, 1.4, trimCol);
+    fringe([[-2.4, 3.4], [2.4, 2.8]]);
+  } else if (hairStyle === 'bun') {
+    hairCap(2.4);
+    boxPx(0, -3.4, 32.2, 4.2, 4.2, 3.4, hairCol);       // topknot cube
+    boxPx(0, -3.4, 32.2, 4.5, 4.5, 1, trimCol);
+    fringe([[-2.8, 2.8], [2.4, 3.2]]);
+  } else { // short / default
+    hairCap(2.6);
+    boxPx(-4.05, -0.6, 27.4, 0.7, 6.4, 2.2, hairCol);
+    boxPx(4.05, -0.6, 27.4, 0.7, 6.4, 2.2, hairCol);
+    fringe([[-2.7, 3], [2.3, 3.4]]);
+  }
+
+  // ---- Hat overlay, blocky per job (over the hair layer).
+  if (hat === 'knit') {
+    boxPx(0, 0, 30.2, 8.9, 8.9, 2.4, trimCol);
+    boxPx(0, 0, 29.6, 9.3, 9.3, 1.1, mixHex(trimCol, '#000000', 0.18)); // brim
+    boxPx(0, 0, 32.6, 3, 3, 2.4, '#F1EBDD');            // pompom cube
+  } else if (hat === 'hood' || hat === 'furhood') {
+    const hoodCol = hat === 'furhood' ? coat : coatDark;
+    boxPx(0, -0.7, 30.4, 9.6, 8.2, 2.6, hoodCol);       // hood top
+    boxPx(-4.55, -0.4, 23.6, 1.1, 8.6, 7.4, hoodCol);   // hood sides
+    boxPx(4.55, -0.4, 23.6, 1.1, 8.6, 7.4, hoodCol);
+    boxPx(0, -4.55, 23.6, 9.6, 1.1, 7.4, hoodCol);      // hood back
+    if (hat === 'furhood') {                             // white fur frame
+      boxPx(-4.55, 3.9, 23.6, 1.3, 0.8, 7.4, '#FFFFFF');
+      boxPx(4.55, 3.9, 23.6, 1.3, 0.8, 7.4, '#FFFFFF');
+      boxPx(0, 3.9, 30.2, 9.6, 0.8, 1.4, '#FFFFFF');
+    }
+  } else if (hat === 'straw' || hat === 'souwester') {
+    const hatCol = hat === 'straw' ? '#E3C878' : '#F2B33D';
+    boxPx(0, hat === 'souwester' ? -0.8 : 0, 30.3, 13.5, 13.5, 0.8, hatCol); // flat brim
+    boxPx(0, 0, 31.1, 8.6, 8.6, 2.6, hatCol);           // crown
+    boxPx(0, 0, 31.1, 8.9, 8.9, 1, trimCol);            // band
+  } else if (hat === 'scarf') {
+    boxPx(0, 0, 29.9, 8.9, 8.9, 2.8, trimCol);
+    boxPx(-4.7, -1.5, 22.5, 1.6, 4.5, 8, trimCol);      // scarf tail
+    boxPx(4.35, 2.5, 25.6, 0.7, 1.6, 1.6, '#F2B33D');   // earring pixel
+  } else if (hat === 'mushroom') {
+    boxPx(0, 0, 30.4, 12.5, 12.5, 2.2, '#D94F3D');      // cap slab
+    boxPx(0, 0, 32.6, 8.5, 8.5, 1.8, '#C23E2E');
+    for (const [lx, ly] of [[-3.4, 3.4], [1.5, 4.6], [4.2, -1], [-1, -4.2], [3.8, 3.8]])
+      boxPx(lx, ly, 32.45, 2, 2, 0.5, '#FFFFFF');       // spots
+  } else if (hat === 'flatcap') {
+    boxPx(0, -0.4, 30.6, 9.2, 9.2, 2, '#6D4A2A');
+    boxPx(0, 5.6, 30.2, 7, 3.4, 0.8, '#5A3A20');        // peak
+  } else if (hat === 'sailor') {
+    boxPx(0, 0, 30.8, 9.2, 9.2, 2.2, '#F4F7F5');
+    boxPx(0, 0, 30.2, 9.4, 9.4, 1.1, trimCol);
+  } else if (hat === 'headlamp') {
+    boxPx(0, 0, 29.9, 8.9, 8.9, 1.7, '#4A4A52');        // band
+    boxPx(0, 4.7, 29.7, 3, 1.2, 2.6, '#FFE27A');        // lamp cube
+  } else if (hat === 'surveyor') {
+    boxPx(0, 0, 30.3, 13, 13, 0.8, '#8A5A33');
+    boxPx(0, 0, 31.1, 8.6, 8.6, 3, '#8A5A33');
+    boxPx(0, 0, 31.1, 8.9, 8.9, 1.1, '#EF6F53');
+  }
+
   // Job prop in the right hand, oversized x1.45 (GPT NPC pass)
   // so each trade reads at gameplay distance. All 20 NPC props
   // plus the six protagonist props are modelled, none skipped.
   if (prop) {
-    const hand = P(26 * sc, (moving ? -swing : 0) * 0.7 * sc);
+    const hand = P(24 * sc, (moving ? -swing : 0) * 0.7 * sc);
     const hx = hand[0], hy = hand[1], hz = z + bob * sc;
     const B = (lx, ly, lz, w, d, h, col, yw = yaw) => {
       const q = P(lx * sc, ly * sc);
@@ -739,10 +901,11 @@ function buildPerson(scene, x, y, opts) {
       scene.sphere(q[0], q[1], hz + lz * sc, r * sc, col, 1, rz * sc, 8);
     };
     if (prop === 'shovel') {
-      B(26, 0, 8, 6, 6, 52, '#6D4A2A'); S(26, 0, 4, 12, '#8D99A4', 15);
+      B(26, 0, 10, 6, 6, 50, '#6D4A2A'); B(26, 0, -2, 20, 5, 24, '#8D99A4'); B(26, 3, 2, 14, 2, 16, '#A9B6C0');
     } else if (prop === 'watch' || prop === 'key') {
-      S(26, 2, 26, 9, trim || '#D3A34F');
-      B(26, 2, 34, 4, 4, 12, '#AD8951');
+      B(26, 2, 18, 17, 6, 17, trim || '#D3A34F');
+      B(26, 5.5, 21, 12, 2, 12, '#F4EEDC');
+      B(26, 2, 35, 4, 4, 12, '#AD8951');
     } else if (prop === 'wrench' || prop === 'hammer') {
       B(27, 0, 18, 6, 6, 38, '#6D4A2A'); B(27, 0, 48, 26, 11, 13, '#8D99A4');
     } else if (prop === 'satchel') {
@@ -823,55 +986,13 @@ function buildPerson(scene, x, y, opts) {
     }
     void hx; void hy;
   }
-  if (hairStyle === 'ponytail') {
-    const tail = P(0, -15 * sc);
-    scene.box(tail[0], tail[1], z + 62 * sc + bob * sc, 9 * sc, 7 * sc, 34 * sc, hair || '#171D1B', yaw);
-  } else if (hairStyle === 'braid') {
-    const braid = P(-15 * sc, 4 * sc);
-    scene.box(braid[0], braid[1], z + 58 * sc + bob * sc, 8 * sc, 8 * sc, 36 * sc, hair || '#211E20', yaw);
-  } else if (hairStyle === 'bun') {
-    scene.sphere(x, y, z + 93 * sc + bob * sc, 7 * sc, hair || '#29231F');
-  }
-  if (hat === 'knit') {
-    scene.sphere(x, y, z + 84 * sc + bob * sc, 14.5 * sc, trim || '#B75F48', 1, 10 * sc, 9);
-    scene.cylinder(x, y, z + 79 * sc + bob * sc, 14.5 * sc, 14.5 * sc, 6 * sc, trim || '#B75F48', 9);
-    scene.sphere(x, y, z + 95 * sc + bob * sc, 5 * sc, trim || '#B75F48');
-  } else if (hat === 'hood') scene.cone(x, y, z + 78 * sc + bob * sc, 17 * sc, 26 * sc, coat, 7);
-  else if (hat === 'straw' || hat === 'souwester') {
-    scene.cylinder(x, y, z + 86 * sc + bob * sc, 23 * sc, 23 * sc, 4 * sc, hat === 'straw' ? '#E3C878' : '#F2B33D', 8);
-    scene.sphere(x, y, z + 90 * sc + bob * sc, 12 * sc, hat === 'straw' ? '#E3C878' : '#F2B33D');
-  } else if (hat === 'furhood') {
-    scene.sphere(x, y, z + 78 * sc + bob * sc, 17 * sc, coat, 1, 16 * sc, 9);
-    scene.cylinder(x, y, z + 74 * sc + bob * sc, 15 * sc, 15 * sc, 6 * sc, '#FFFFFF', 9);
-  }
-  else if (hat === 'scarf') scene.sphere(x, y, z + 79 * sc + bob * sc, 15 * sc, trim || '#C9452C');
-  else if (hat === 'mushroom') {
-    scene.cone(x, y, z + 82 * sc + bob * sc, 23 * sc, 16 * sc, '#D94F3D', 8);
-    for (const [sx, sy] of [[-9, 4], [2, 10], [10, -3]]) {
-      const sp = P(sx * sc, sy * sc);
-      scene.sphere(sp[0], sp[1], z + 90 * sc + bob * sc, 3.4 * sc, '#FFFFFF');
-    }
-  } else if (hat === 'flatcap') {
-    scene.sphere(x, y, z + 84 * sc + bob * sc, 15 * sc, '#6D4A2A', 1, 8 * sc, 9);
-    const peak = P(0, 17 * sc);
-    scene.box(peak[0], peak[1], z + 80 * sc + bob * sc, 18 * sc, 13 * sc, 3.5 * sc, '#5A3A20', yaw);
-  } else if (hat === 'sailor') {
-    scene.cylinder(x, y, z + 83 * sc + bob * sc, 15 * sc, 15 * sc, 6 * sc, '#F4F7F5', 9);
-    scene.cylinder(x, y, z + 82 * sc + bob * sc, 15.5 * sc, 15.5 * sc, 4 * sc, trim || '#33597E', 9);
-  } else if (hat === 'headlamp') {
-    scene.cylinder(x, y, z + 80 * sc + bob * sc, 14.5 * sc, 14.5 * sc, 7 * sc, '#4A4A52', 9);
-    const lamp = P(0, 14 * sc);
-    scene.sphere(lamp[0], lamp[1], z + 84 * sc + bob * sc, 6 * sc, '#FFE27A');
-  }
-  else if (hairStyle === 'bob') scene.sphere(x, y, z + 79 * sc + bob * sc, 14.5 * sc, hair || '#292F32', 1, 15 * sc, 9);
-  else scene.sphere(x, y, z + 81 * sc + bob * sc, 13 * sc, hair || '#3A2A1E', 1, 11 * sc, 9);
 }
 
 function heroLook(state) {
   const ch = selectedCharacter(state);
   return {
     coat: ch.coat, skin: ch.skin, hair: ch.hair, hat: ch.hat,
-    trim: ch.trim, hairStyle: ch.hairStyle, prop: ch.prop,
+    trim: ch.trim, hairStyle: ch.hairStyle, prop: ch.prop, backpack: true,
   };
 }
 
@@ -964,7 +1085,7 @@ function buildBeast(scene, beast, rider, state) {
   if (rider) {
     buildPerson(scene, x, y, {
       ...heroLook(state),
-      phase: p.phase, moving: false, yaw: yaw + Math.PI / 2,
+      phase: p.phase, moving: false, yaw: yaw - Math.PI / 2,
       zOff: 17.5, seated: true,
     });
   }
@@ -1005,7 +1126,7 @@ function buildBoat(scene, boat, rider, state) {
   if (rider) {
     buildPerson(scene, x - 28, y + 8, {
       ...heroLook(state),
-      phase: p.phase, moving: false, yaw: yaw + Math.PI / 2, zOff: 23,
+      phase: p.phase, moving: false, yaw: yaw - Math.PI / 2, zOff: 23,
     });
   }
 }
@@ -1263,7 +1384,7 @@ export function renderScene(ctx, state) {
       coat: npc.color, skin: npc.look.skin, hair: npc.look.hair,
       hat: npc.look.hat, trim: npc.look.trim, scale: npc.look.build,
       hairStyle: npc.look.hairStyle, prop: npc.look.prop, look: npc.look,
-      phase: npc.phase, moving: npc.moving, yaw: npc.facing > 0 ? Math.PI / 2 : -Math.PI / 2,
+      phase: npc.phase, moving: npc.moving, yaw: npc.facing > 0 ? -Math.PI / 2 : Math.PI / 2,
     });
   }
   if (state.screen !== 'title' && p.mode !== 'beast' && near(state.vehicles.beast.x, state.vehicles.beast.y, 1600)) {
@@ -1277,7 +1398,7 @@ export function renderScene(ctx, state) {
   } else if (p.mode === 'beast') buildBeast(scene, state.vehicles.beast, true, state);
   else if (p.mode === 'boat') buildBoat(scene, state.vehicles.boat, true, state);
   else {
-    const yaw = p.moving ? Math.atan2(p.vy, p.vx) + Math.PI / 2 : pose.yaw + Math.PI / 2;
+    const yaw = (p.moving ? Math.atan2(p.vy, p.vx) : pose.yaw) - Math.PI / 2;
     buildPerson(scene, p.x, p.y, {
       ...heroLook(state),
       phase: p.phase, moving: p.moving, yaw,
