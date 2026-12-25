@@ -17,7 +17,7 @@ export const CRYSTAL_TOTAL = 48;
 // north and facing south, and Xinjiang ayiwang earthen flat-roof
 // blocks on narrow alleys. Roof, wall and plaza colours never repeat.
 export const TOWNS = [
-  { id: 'brinehaven', name: 'Brinehaven', x: 960, y: 2360, houses: 22, biome: 'beach',
+  { id: 'brinehaven', name: 'Brinehaven', x: 960, y: 2360, houses: 6, biome: 'beach',
     roof: '#6B6B3F', roofs: ['#6B6B3F', '#5D6338', '#7A7A48'],
     walls: ['#9A8F7D', '#8A7E6B', '#A79B86'], plaza: ['#E8DCC0', '#D8C69C'], plazaRing: '#1F7A8C' },
   { id: 'saltmere', name: 'Saltmere', x: 2560, y: 1840, houses: 14, biome: 'meadow',
@@ -42,27 +42,17 @@ export const TOWNS = [
 // blocks — around a shared well / market ground.
 const S = 0, E = -Math.PI / 2, W = Math.PI / 2, N = Math.PI;
 export const TOWN_PLANS = {
-  // Brinehaven enlarged (zhi: 盐海岸地图做大,房子分布重新设计):
-  // a long shore strip three rows deep, ~1120 long (dy -560..+520)
-  // by ~560 wide, zoned north to south — fishing harbour and pier,
-  // market plaza with the well at the centre, salt pans and
-  // storehouses in the south. West row follows the curving coast
-  // (doors east, away from the sea wind), middle row staggers
-  // either side of the lanes with a gap for the market ground,
-  // east row faces back west; yaw jitter keeps it hand-built.
+  // Brinehaven is a small thatched fishing village spread over a
+  // big salt-coast region (zhi: 渔村五六个房子就行,盐海岸占地真
+  // 加大,房屋不要跑水里): just six Jiaodong sea-grass stone
+  // cottages scattered ~950 north-south by ~450 east-west, every
+  // footprint well inland of coastX(y), round a market plaza and
+  // well with the pier south-west and salt pans far south. No
+  // house, yard or roof edge touches the water.
   brinehaven: [
-    [-235, -520, E + 0.10, 92, 60], [-255, -405, E - 0.08, 96, 62],
-    [-270, -290, E + 0.12, 92, 60], [-260, -175, E - 0.10, 96, 62],
-    [-245, -60, E + 0.06, 92, 60], [-230, 55, E - 0.12, 96, 62],
-    [-205, 170, E + 0.10, 92, 60], [-175, 285, E - 0.06, 96, 62],
-    [-25, -465, W + 0.10, 92, 60], [15, -350, E - 0.12, 96, 62],
-    [-30, -235, W - 0.08, 92, 60], [90, 350, W + 0.08, 104, 66],
-    [90, 465, N - 0.06, 108, 68],
-    [260, -520, W - 0.10, 94, 60], [285, -405, W + 0.08, 96, 62],
-    [255, -290, W + 0.12, 92, 60], [280, -175, W - 0.08, 96, 62],
-    [250, -10, W + 0.06, 92, 60], [275, 95, W - 0.10, 96, 62],
-    [255, 190, W + 0.10, 92, 60], [360, 460, W - 0.06, 100, 64],
-    [120, -560, S + 0.08, 100, 64],
+    [40, -520, S + 0.08, 96, 62], [-40, -300, E - 0.06, 92, 60],
+    [-70, -40, E + 0.08, 96, 62], [300, 60, W - 0.08, 94, 60],
+    [-20, 300, E + 0.10, 92, 60], [340, 430, W + 0.06, 96, 62],
   ],
   // Mongolian ger camp: two rings round the central well and market,
   // every door due south whatever side of the ring the ger stands on.
@@ -103,12 +93,12 @@ export const TOWN_PLANS = {
 // shore lane, ger ring, forest side lanes, compound rows, alley grid.
 export const TOWN_LANES = {
   brinehaven: [
-    [[-150, -580], [-160, -360], [-150, -120], [-135, 120], [-105, 360], [-80, 520]],
-    [[105, -580], [110, -360], [100, -120], [105, 120], [120, 360], [150, 520]],
-    [[-470, -300], [-160, -300], [105, -300], [200, -300]],
-    [[-150, -120], [0, -105], [105, -120], [195, -120]],
-    [[-135, 120], [0, 135], [105, 120], [195, 120]],
-    [[-105, 360], [0, 375], [120, 360], [210, 360]],
+    [[-190, -560], [-180, -300], [-165, -40], [-150, 300], [-135, 560]],
+    [[120, -560], [115, -300], [110, 0], [120, 300], [140, 560]],
+    [[-180, -300], [0, -290], [115, -300], [200, -295]],
+    [[-165, -40], [0, -30], [110, 0], [220, 30]],
+    [[-400, 300], [-150, 300], [120, 300], [240, 320]],
+    [[-135, 560], [0, 570], [140, 560], [260, 520]],
   ],
   saltmere: [
     Array.from({ length: 17 }, (_, i) => {
@@ -136,14 +126,13 @@ export const TOWN_LANES = {
 // is planned around, plus each tradition's working clutter.
 export const TOWN_PROPS = {
   brinehaven: [
-    ['well', 55, 95, 0], ['stall', 105, 130, -0.4], ['stall', 150, 75, 0.3],
-    ['stall', 15, 150, -0.2], ['stall', -60, -60, 0.25], ['cart', 30, 155, 0.7],
-    ['rack', -190, -330, 0.2], ['rack', -185, -275, -0.15],
-    ['crates', -230, -385, 0.4], ['crates', -120, -395, -0.3],
-    ['stall', -60, -330, -0.2], ['stall', 45, -320, 0.35],
-    ['rack', -95, 75, 0.2], ['rack', -100, 135, -0.15],
-    ['cart', 165, 405, 0.9], ['crates', 175, 320, 0.5],
-    ['crates', -40, 430, -0.4], ['cart', -55, -455, 1.2],
+    ['well', 55, 55, 0], ['stall', 105, 95, -0.4], ['stall', 140, 20, 0.3],
+    ['stall', 10, 120, -0.2], ['cart', 35, 150, 0.7],
+    ['rack', -175, -210, 0.2], ['rack', -160, 120, -0.15],
+    ['rack', -170, 390, 0.1], ['crates', -130, -430, 0.4],
+    ['crates', -115, 480, -0.3], ['stall', -20, -430, -0.2],
+    ['crates', 240, 480, 0.5], ['cart', -35, -500, 1.2],
+    ['rack', 210, -180, 0.3], ['crates', 260, 180, -0.4],
   ],
   saltmere: [
     ['well', -15, 70, 0], ['stall', 65, 85, -0.5], ['stall', -80, 95, 0.4],
@@ -241,7 +230,12 @@ export const START = { x: 2470, y: 1930 };
 export const ELDER = { x: 2590, y: 1776, name: 'Elder Maren' };
 
 export function coastX(y) {
-  return 610 + 150 * Math.sin(y * 0.0021 + 1.2) + 60 * Math.sin(y * 0.0055);
+  // Brinehaven reach (y 1600-3200) gets extra coves and headlands
+  // so the salt coast shoreline runs long and broken, not a smooth
+  // arc — the fishing village spreads along a real coast.
+  const brineReach = Math.exp(-(((y - 2400) / 850) ** 2));
+  return 610 + 150 * Math.sin(y * 0.0021 + 1.2) + 60 * Math.sin(y * 0.0055)
+    + 70 * Math.sin((y - 1700) * 0.0075) * brineReach;
 }
 
 function segmentDistance(px, py, ax, ay, bx, by) {
@@ -315,7 +309,7 @@ export function terrainAt(x, y) {
 export function isWalkable(x, y) {
   if (x < 24 || y < 24 || x > WORLD.w - 24 || y > WORLD.h - 24) return false;
   if (dist(x, y, DOCK.x, DOCK.y) < 95) return true; // the dock pier
-  if (x > 470 && x < 835 && Math.abs(y - 2060) < 27) return true; // Brinehaven harbour pier
+  if (x > 545 && x < 945 && Math.abs(y - 2660) < 27) return true; // Brinehaven harbour pier
   const t = terrainAt(x, y);
   return !t.water || t.onBridge;
 }
@@ -335,10 +329,10 @@ export function isOnRoute(x, y) {
   if (roadDistance(x, y) < CORRIDOR.road) return true;
   for (const town of TOWNS) {
     if (town.id === 'brinehaven') {
-      if (Math.hypot((x - town.x) / 440, (y - town.y) / 650) < 1) return true;
+      if (Math.hypot((x - town.x) / 560, (y - town.y) / 840) < 1) return true;
     } else if (dist(x, y, town.x, town.y) < CORRIDOR.town) return true;
   }
-  if (x > 470 && x < 835 && Math.abs(y - 2060) < 34) return true; // harbour pier
+  if (x > 545 && x < 945 && Math.abs(y - 2660) < 34) return true; // harbour pier
   for (const tower of TOWERS) if (dist(x, y, tower.x, tower.y) < CORRIDOR.tower) return true;
   if (dist(x, y, DOCK.x, DOCK.y) < CORRIDOR.dock) return true;
   if (dist(x, y, STABLE.x, STABLE.y) < CORRIDOR.stable) return true;
@@ -504,7 +498,7 @@ export function buildWorld(seed = 20261224) {
       if ((town.id === 'saltmere' || town.id === 'frostcamp' || town.id === 'dunecamp')
         && Math.hypot(dx, dy) < 325) inTown = true;
       if (town.id === 'pinehollow' && Math.abs(dx) < 118 && Math.abs(dy) < 335) inTown = true;
-      if (town.id === 'brinehaven' && Math.hypot(dx / 400, dy / 620) < 1) inTown = true;
+      if (town.id === 'brinehaven' && Math.hypot(dx / 620, dy / 920) < 1) inTown = true;
     }
     if (inTown) continue;
     // Town-edge vegetation follows the town's biome (matches the

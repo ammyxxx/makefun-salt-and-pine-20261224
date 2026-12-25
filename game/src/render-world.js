@@ -381,7 +381,7 @@ function heightAt(x, y) {
   let flat = clamp((rd - 30) / 130, 0, 1);
   for (const t of TOWNS) {
     if (t.id === 'brinehaven') { // long shore strip: elliptical flat
-      const e = Math.hypot((x - t.x) / 440, (y - t.y) / 650);
+      const e = Math.hypot((x - t.x) / 620, (y - t.y) / 920);
       flat = Math.min(flat, clamp((e - 0.78) / 0.45, 0, 1));
     } else flat = Math.min(flat, clamp((dist(x, y, t.x, t.y) - 250) / 260, 0, 1));
   }
@@ -1020,18 +1020,20 @@ function buildShrub(scene, x, y, seed, time) {
 }
 
 
-// Brinehaven fishing harbour (enlarged salt coast): a timber pier
-// reaching west into the sea at the north cross lane, moored
-// fishing boats, breakwater rocks and harbour lanterns.
+// Brinehaven fishing harbour: a timber pier reaching west from the
+// shore lane into real sea water (coastX(2660) ~ 786, pier tip at
+// x=560), moored fishing boats west of the coastline, breakwater
+// rocks and harbour lanterns. Houses stay inland; only the pier
+// and boats touch the water.
 function buildHarbour(scene, state) {
-  const py = 2060;
-  scene.box(652, py, 4, 372, 46, 9, '#8A6238', 0, '#A87C4A', 1, { bias: -60, tex: 'wood' });
-  for (let x = 486; x <= 820; x += 42) for (const sy of [-19, 19]) {
+  const py = 2660;
+  scene.box(740, py, 4, 360, 46, 9, '#8A6238', 0, '#A87C4A', 1, { bias: -60, tex: 'wood' });
+  for (let x = 580; x <= 880; x += 42) for (const sy of [-19, 19]) {
     scene.cylinder(x, py + sy, -8, 3.2, 3.2, 26, '#5A3E22', 6, true, 1, 'wood');
   }
-  for (const sy of [-21, 21]) scene.box(652, py + sy, 15, 372, 4, 4, '#6D4A2A', 0, null, 1, { tex: 'wood' });
+  for (const sy of [-21, 21]) scene.box(740, py + sy, 15, 360, 4, 4, '#6D4A2A', 0, null, 1, { tex: 'wood' });
   // Moored fishing boats: lofted hull, mast, furled sail, crates.
-  const boats = [[545, 1992, 0.25, '#1F7A8C'], [640, 2132, -0.18, '#C9452C'], [760, 1998, 0.12, '#33597E']];
+  const boats = [[605, 2592, 0.25, '#1F7A8C'], [640, 2732, -0.18, '#C9452C'], [560, 2668, 0.12, '#33597E']];
   for (const [bx, by, yaw, col] of boats) {
     const c = Math.cos(yaw), sn = Math.sin(yaw);
     const P = (lx, ly, lz) => [bx + lx * c - ly * sn, by + lx * sn + ly * c, lz];
@@ -1047,10 +1049,10 @@ function buildHarbour(scene, state) {
   // Breakwater rocks arcing round the harbour mouth.
   for (let i = 0; i < 9; i++) {
     const a = -0.9 + i * 0.22;
-    const rx = 470 + Math.cos(a) * 55, ry = py + Math.sin(a) * 150;
+    const rx = 535 + Math.cos(a) * 55, ry = py + Math.sin(a) * 150;
     scene.sphere(rx, ry, -2, 17 + (i % 3) * 5, '#7E858C', 1, 13, 6, 'stone');
   }
-  for (const lx of [500, 650, 800]) {
+  for (const lx of [590, 740, 900]) {
     scene.cylinder(lx, py - 17, 10, 1.8, 1.5, 42, '#3A3428', 5, true, 1);
     scene.sphere(lx, py - 17, 56, 5.3, scene.day < 0.55 ? '#FFD98A' : '#E8DCC2', 1);
     if (scene.day < 0.62) scene.glowDisc(lx, py - 17, 12, 42, '#FFC978', 0.13);
@@ -1064,8 +1066,8 @@ function buildSaltPans(scene, state) {
   const brine = ['#6FB7B0', '#57A8B8', '#FFFFFF', '#8FC8BE', '#4E9CA8', '#F7F3E6'];
   let idx = 0;
   for (let row = 0; row < 4; row++) for (let col = 0; col < 2; col++, idx++) {
-    const cx = 800 + col * 118, cy = 2600 + row * 112;
-    const w = 104, d = 92, z = heightAt(cx, cy) + 5.5;
+    const cx = 980 + col * 112, cy = 2920 + row * 88;
+    const w = 96, d = 78, z = heightAt(cx, cy) + 5.5;
     // Levee frame.
     scene.box(cx, cy - d / 2, z - 2, w + 10, 9, 8, '#A98A5E', 0, null, 1, { tex: 'dirt' });
     scene.box(cx, cy + d / 2, z - 2, w + 10, 9, 8, '#A98A5E', 0, null, 1, { tex: 'dirt' });
@@ -1085,7 +1087,7 @@ function buildSaltPans(scene, state) {
   }
   // Extra drying piles along the shore path to the pans.
   for (let i = 0; i < 5; i++) {
-    scene.cone(975 + (i % 2) * 34, 2500 + i * 62, 3, 14 + (i % 3) * 3, 19 + (i % 3) * 4,
+    scene.cone(1165 + (i % 2) * 30, 2860 + i * 68, 3, 14 + (i % 3) * 3, 19 + (i % 3) * 4,
       '#FFFFFF', 9, i * 1.3, 1, 'salt');
   }
 }
@@ -1377,6 +1379,20 @@ function buildHouse(scene, house) {
     }
     const pile = P(-w * 0.42, d / 2 + 14, 0);
     scene.cone(pile[0], pile[1], z, 14, 17, '#FFFFFF', 8, house.seed, alpha, 'salt');
+    // Fishing net hung to dry on the stone front wall, cork buoys
+    // along its top rope — the cottage reads as a fisher's home.
+    for (let i = 0; i <= 4; i++) {
+      const nx = -w * 0.44 + i * w * 0.11;
+      scene.beam(P(nx, d / 2 + 3.2, h * 0.88), P(nx + 3, d / 2 + 3.2, h * 0.30), 0.55, '#3E5A4A', alpha * 0.9);
+    }
+    for (let i = 0; i <= 3; i++) {
+      const nz = h * (0.34 + i * 0.18);
+      scene.beam(P(-w * 0.44, d / 2 + 3.2, nz), P(0, d / 2 + 3.2, nz - 2), 0.55, '#3E5A4A', alpha * 0.9);
+    }
+    for (let i = 0; i < 4; i++) {
+      const q = P(-w * 0.42 + i * w * 0.13, d / 2 + 5, 0);
+      scene.sphere(q[0], q[1], z + h * 0.92, 3.2, i % 2 ? '#C9452C' : '#F2EAD8', alpha);
+    }
     if (house.chimney) chimneyAt(w * 0.3, 0, rh - 14, rh + 12, false);
   } else {
     // Mukeleng: whole logs stacked well-log style — horizontal log
@@ -2588,8 +2604,8 @@ export function renderScene(ctx, state) {
   for (const tower of TOWERS) {
     if (near(tower.x, tower.y, 4200)) buildTower(scene, tower, state.quest.litTowers.has(tower.id), state.time);
   }
-  if (near(860, 2770, 2100)) buildSaltPans(scene, state);
-  if (near(700, 2060, 2100)) buildHarbour(scene, state);
+  if (near(1040, 3050, 2100)) buildSaltPans(scene, state);
+  if (near(740, 2660, 2100)) buildHarbour(scene, state);
   for (const house of state.world.houses) {
     if (state.screen === 'title' && dist(pose.cx, pose.cy, house.x, house.y) < 300) continue;
     if (near(house.x, house.y, 1650)) buildHouse(scene, house);

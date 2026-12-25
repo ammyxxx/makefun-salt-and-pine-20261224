@@ -31,6 +31,14 @@ export function paintBiomeAt(x, y) {
   const base = biomeAt(x, y);
   if (base === 'ocean' || base === 'lake' || base === 'river') return base;
   for (const town of TOWNS) {
+    if (town.id === 'brinehaven') {
+      // The salt coast region is genuinely big: a long beach ellipse
+      // ~1560 x 2040 round the scattered fishing village.
+      const e = Math.hypot((x - town.x) / 780, (y - town.y) / 1020);
+      const edge = 1 + Math.sin(Math.atan2(y - town.y, x - town.x) * 5 + town.x) * 0.07;
+      if (e < edge) return town.biome;
+      continue;
+    }
     const d = Math.hypot(x - town.x, (y - town.y) * 1.25);
     const edge = 440 + Math.sin(Math.atan2(y - town.y, x - town.x) * 5 + town.x) * 52;
     if (d < edge) return town.biome;
