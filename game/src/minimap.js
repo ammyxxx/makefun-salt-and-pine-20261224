@@ -3,36 +3,136 @@
 import { WORLD, TOWNS, TOWERS, LANDMARKS, ROADS, RIVERS, CRYSTAL_TOTAL, biomeAt } from './world-gen.js';
 import { currentObjective, surveyPercent } from './quests.js';
 import { FONT_TITLE, FONT_BODY, PALETTE } from './config.js';
+import { hash2 } from './random.js';
 
-const MAP_COLORS = {
-  ocean: '#1B7F96', lake: '#2E8AA8', river: '#2E8AA8', beach: '#F7EFDB',
-  shore: '#EFE0BC', grass: '#6FA84A', meadow: '#D9C84E', forest: '#173D28',
-  desert: '#E89B4A', snow: '#EAF4FA',
+// Richer chart palette: three deterministic shades per biome give
+// the parchment map hillshade-like texture instead of flat blocks.
+const MAP_SHADES = {
+  ocean: ['#166B82', '#1B7F96', '#228CA3'], lake: ['#2A7FA3', '#3593B5', '#43A3C2'],
+  river: ['#2A7FA3', '#3593B5', '#43A3C2'], beach: ['#F3E6C8', '#F7EFDB', '#FBF5E4'],
+  shore: ['#E8D6AC', '#EFE0BC', '#F4E8C8'], grass: ['#639A42', '#6FA84A', '#7DB657'],
+  meadow: ['#CFBB42', '#DCC94F', '#E8D86A'], forest: ['#123322', '#173D28', '#1F4D33'],
+  desert: ['#DE8F3E', '#E89B4A', '#F2AC5E'], snow: ['#DCECF5', '#EAF4FA', '#F6FBFE'],
 };
+const WATER = new Set(['ocean', 'lake', 'river']);
 
-function paintContinent(ctx, x, y, w, h, step) {
-  const sx = w / WORLD.w, sy = h / WORLD.h;
-  for (let wy = 0; wy < WORLD.h; wy += step) {
-    for (let wx = 0; wx < WORLD.w; wx += step) {
-      ctx.fillStyle = MAP_COLORS[biomeAt(wx + step / 2, wy + step / 2)] || '#79b657';
-      ctx.fillRect(x + wx * sx, y + wy * sy, step * sx + 1, step * sy + 1);
+// The continent never changes, so its biome grid is sampled once
+// (finer than before: step 30 big map / 52 minimap) and, in the
+// browser, painted once into an offscreen canvas. Per frame the
+// minimap is then a single drawImage plus markers — the old code
+// repainted ~3,800 biome rects every frame.
+const gridCache = new Map();
+function continentGrid(step) {
+  if (gridCache.has(step)) return gridCache.get(step);
+  const cols = Math.ceil(WORLD.w / step), rows = Math.ceil(WORLD.h / step);
+  const cells = new Array(cols * rows);
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < cols; i++) {
+      cells[j * cols + i] = biomeAt(i * step + step / 2, j * step + step / 2);
     }
   }
-  const line = (pts, width, style) => {
+  const grid = { step, cols, rows, cells };
+  gridCache.set(step, grid);
+  return grid;
+}
+
+function paintContinentRaw(ctx, x, y, w, h, step) {
+  const sx = w / WORLD.w, sy = h / WORLD.h;
+  const { cols, rows, cells } = continentGrid(step);
+  const cw = step * sx + 1, ch = step * sy + 1;
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < cols; i++) {
+      const biome = cells[j * cols + i];
+      const shades = MAP_SHADES[biome] || MAP_SHADES.grass;
+      // Deterministic shade + a soft north-west light falloff.
+      const k = Math.min(2, Math.floor(hash2(i, j, 41) * 2.4 + (i / cols) * 0.35));
+      ctx.fillStyle = shades[k];
+      ctx.fillRect(x + i * step * sx, y + j * step * sy, cw, ch);
+    }
+  }
+  // Coastline: pale surf edge wherever land meets water.
+  ctx.strokeStyle = 'rgba(255,250,232,0.85)';
+  ctx.lineWidth = Math.max(1.2, w * 0.0022);
+  ctx.beginPath();
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < cols; i++) {
+      if (WATER.has(cells[j * cols + i])) continue;
+      const px = x + i * step * sx, py = y + j * step * sy;
+      if (i > 0 && WATER.has(cells[j * cols + i - 1])) { ctx.moveTo(px, py); ctx.lineTo(px, py + ch); }
+      if (j > 0 && WATER.has(cells[(j - 1) * cols + i])) { ctx.moveTo(px, py); ctx.lineTo(px + cw, py); }
+      if (i < cols - 1 && WATER.has(cells[j * cols + i + 1])) { ctx.moveTo(px + cw, py); ctx.lineTo(px + cw, py + ch); }
+      if (j < rows - 1 && WATER.has(cells[(j + 1) * cols + i])) { ctx.moveTo(px, py + ch); ctx.lineTo(px + cw, py + ch); }
+    }
+  }
+  ctx.stroke();
+  // Faint graticule every 650 world units, like a survey chart.
+  ctx.strokeStyle = 'rgba(255,252,240,0.16)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let gx = 650; gx < WORLD.w; gx += 650) { ctx.moveTo(x + gx * sx, y); ctx.lineTo(x + gx * sx, y + h); }
+  for (let gy = 650; gy < WORLD.h; gy += 650) { ctx.moveTo(x, y + gy * sy); ctx.lineTo(x + w, y + gy * sy); }
+  ctx.stroke();
+  const line = (pts, width, style, dash) => {
     ctx.strokeStyle = style; ctx.lineWidth = width; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.setLineDash(dash || []);
     ctx.beginPath();
     pts.forEach(([px, py], i) => {
       const cx = x + px * sx, cy = y + py * sy;
       if (i === 0) ctx.moveTo(cx, cy); else ctx.lineTo(cx, cy);
     });
-    ctx.stroke();
+    ctx.stroke(); ctx.setLineDash([]);
   };
-  for (const river of RIVERS) line(river, Math.max(3, w * 0.012), '#3d9db8');
-  for (const road of ROADS) line(road, Math.max(2, w * 0.007), '#dec084');
+  // Rivers: deep channel under a bright surface line.
+  for (const river of RIVERS) line(river, Math.max(4, w * 0.016), '#1E6E8C');
+  for (const river of RIVERS) line(river, Math.max(2.4, w * 0.009), '#4FB0CC');
+  // Roads: dark casing, pale metalled surface, dashed centre line —
+  // the route network now reads at a glance over every biome.
+  for (const road of ROADS) line(road, Math.max(3.4, w * 0.0105), '#8A6238');
+  for (const road of ROADS) line(road, Math.max(2.4, w * 0.0075), '#EAD9A8');
+  if (w > 420) for (const road of ROADS) line(road, 1.4, 'rgba(138,98,56,0.75)', [6, 7]);
+  // Parchment vignette so the chart edges settle into the panel.
+  const vg = ctx.createRadialGradient(x + w / 2, y + h / 2, Math.min(w, h) * 0.42,
+    x + w / 2, y + h / 2, Math.max(w, h) * 0.72);
+  vg.addColorStop(0, 'rgba(90,60,20,0)');
+  vg.addColorStop(1, 'rgba(90,60,20,0.20)');
+  ctx.fillStyle = vg; ctx.fillRect(x, y, w, h);
   return { sx, sy };
 }
 
+const chartCache = new Map();
+function makeChartCanvas(w, h) {
+  try {
+    if (typeof document !== 'undefined' && document.createElement) {
+      const c = document.createElement('canvas'); c.width = w; c.height = h; return c;
+    }
+    if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h);
+  } catch { /* headless screenshot path paints directly */ }
+  return null;
+}
+
+function paintContinent(ctx, x, y, w, h, step) {
+  const key = `${w}x${h}x${step}`;
+  let chart = chartCache.get(key);
+  if (chart === undefined) {
+    chart = makeChartCanvas(w, h);
+    if (chart) paintContinentRaw(chart.getContext('2d'), 0, 0, w, h, step);
+    chartCache.set(key, chart);
+  }
+  if (chart) {
+    ctx.drawImage(chart, x, y);
+    return { sx: w / WORLD.w, sy: h / WORLD.h };
+  }
+  return paintContinentRaw(ctx, x, y, w, h, step);
+}
+
 function towerMarker(ctx, cx, cy, lit, r) {
+  if (lit) {
+    const glow = ctx.createRadialGradient(cx, cy, 1, cx, cy, r * 3.2);
+    glow.addColorStop(0, 'rgba(255,205,110,0.55)');
+    glow.addColorStop(1, 'rgba(255,205,110,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(cx, cy, r * 3.2, 0, 6.29); ctx.fill();
+  }
   ctx.fillStyle = lit ? '#f2b33d' : '#5d6b72';
   ctx.strokeStyle = '#17323b'; ctx.lineWidth = 1.6;
   ctx.beginPath();
@@ -79,7 +179,7 @@ export function drawMinimap(ctx, state, x, y, w, h) {
   ctx.lineWidth = 3;
   ctx.beginPath(); ctx.roundRect(x - 6, y - 6, w + 12, h + 12, 14); ctx.fill(); ctx.stroke();
   ctx.beginPath(); ctx.roundRect(x, y, w, h, 9); ctx.clip();
-  const { sx, sy } = paintContinent(ctx, x, y, w, h, 68);
+  const { sx, sy } = paintContinent(ctx, x, y, w, h, 52);
   // route to the current objective
   const obj = currentObjective(state);
   ctx.strokeStyle = '#f2b33d'; ctx.lineWidth = 3; ctx.setLineDash([7, 6]);
@@ -127,7 +227,7 @@ export function drawBigMap(ctx, state, viewW, viewH) {
   ctx.fillText(`Surveyed ${surveyPercent(state)}%  ·  Towers lit ${lit2}/05  ·  Landmarks ${state.quest.discovered.size}/${LANDMARKS.length}  ·  Crystals ${state.quest.crystals}/${CRYSTAL_TOTAL}  ·  Beam network (T) joins lit towers`, x, y + mh + 32);
 
   ctx.beginPath(); ctx.roundRect(x, y, mw, mh, 10); ctx.clip();
-  const { sx, sy } = paintContinent(ctx, x, y, mw, mh, 44);
+  const { sx, sy } = paintContinent(ctx, x, y, mw, mh, 30);
   const obj = currentObjective(state);
   ctx.strokeStyle = '#c8452c'; ctx.lineWidth = 4; ctx.setLineDash([11, 9]);
   ctx.beginPath();
@@ -151,6 +251,30 @@ export function drawBigMap(ctx, state, viewW, viewH) {
     }
   }
   ctx.setLineDash([]);
+  // Region names in faded chart lettering, under the markers.
+  ctx.textAlign = 'center';
+  ctx.font = `italic bold 19px ${FONT_TITLE}`;
+  const regions = [
+    ['THE SALT COAST', 330, 1500, -Math.PI / 2, 'rgba(240,250,252,0.55)'],
+    ['PINE FOREST', 1520, 430, 0, 'rgba(240,250,240,0.5)'],
+    ['SNOWFIELDS', 4200, 430, 0, 'rgba(23,50,59,0.42)'],
+    ['THE DUNES', 4520, 3220, 0, 'rgba(90,50,16,0.45)'],
+    ['Mirror Lake', 3920, 2080, 0, 'rgba(240,250,252,0.6)'],
+    ['Reed Pond', 1750, 2620, 0, 'rgba(240,250,252,0.6)'],
+  ];
+  for (const [label, wx, wy, rot, color] of regions) {
+    ctx.save();
+    ctx.fillStyle = color;
+    ctx.translate(x + wx * sx, y + wy * sy); ctx.rotate(rot);
+    ctx.fillText(label, 0, 0);
+    ctx.restore();
+  }
+  // Objective beacon: pulsing ring so the goal is unmissable.
+  const pulse = 13 + Math.sin(state.time * 4) * 3.5;
+  ctx.strokeStyle = 'rgba(200,69,44,0.9)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(x + obj.x * sx, y + obj.y * sy, pulse, 0, 6.29); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,243,176,0.85)'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.arc(x + obj.x * sx, y + obj.y * sy, pulse + 6, 0, 6.29); ctx.stroke();
   ctx.restore();
 
   ctx.save();
@@ -158,8 +282,16 @@ export function drawBigMap(ctx, state, viewW, viewH) {
   ctx.textAlign = 'center';
   for (const town of TOWNS) {
     const cx = x + town.x * sx + (town.id === 'dunecamp' ? -34 : 0), cy = y + town.y * sy;
-    ctx.fillStyle = '#fff7e6'; ctx.strokeStyle = '#17323b'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(cx, cy, 6, 0, 6.29); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff7e6'; ctx.strokeStyle = '#17323b'; ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(cx - 7, cy + 6); ctx.lineTo(cx - 7, cy - 1); ctx.lineTo(cx, cy - 8);
+    ctx.lineTo(cx + 7, cy - 1); ctx.lineTo(cx + 7, cy + 6); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = town.roof;
+    ctx.beginPath();
+    ctx.moveTo(cx - 8, cy - 1); ctx.lineTo(cx, cy - 9); ctx.lineTo(cx + 8, cy - 1);
+    ctx.lineTo(cx + 5.5, cy - 1); ctx.lineTo(cx, cy - 6.4); ctx.lineTo(cx - 5.5, cy - 1);
+    ctx.closePath(); ctx.fill();
     ctx.fillStyle = 'rgba(246,234,210,0.92)';
     const labelW = ctx.measureText(town.name).width + 12;
     ctx.beginPath(); ctx.roundRect(cx - labelW / 2, cy + 9, labelW, 22, 6); ctx.fill();
@@ -204,12 +336,64 @@ export function drawBigMap(ctx, state, viewW, viewH) {
   ];
   rows.forEach(([color, label], i) => {
     const ry = y + 52 + i * 34;
-    ctx.fillStyle = color;
+    const ix = lx + 11, iy = ry - 5;
     ctx.strokeStyle = '#8a6238'; ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.roundRect(lx, ry - 14, 22, 18, 4); ctx.fill(); ctx.stroke();
+    if (label.startsWith('Tower')) {
+      towerMarker(ctx, ix, iy + 3, label === 'Tower lit', 7);
+    } else if (label.startsWith('Beam')) {
+      ctx.strokeStyle = '#d99a26'; ctx.lineWidth = 3; ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.moveTo(lx, iy + 4);
+      ctx.quadraticCurveTo(ix, iy - 9, lx + 22, iy + 4); ctx.stroke(); ctx.setLineDash([]);
+    } else if (label === 'Town') {
+      ctx.fillStyle = '#fff7e6'; ctx.strokeStyle = '#17323b';
+      ctx.beginPath();
+      ctx.moveTo(ix - 7, iy + 7); ctx.lineTo(ix - 7, iy); ctx.lineTo(ix, iy - 7);
+      ctx.lineTo(ix + 7, iy); ctx.lineTo(ix + 7, iy + 7); ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else if (label === 'Landmark found') {
+      ctx.fillStyle = color;
+      ctx.save(); ctx.translate(ix, iy); ctx.rotate(Math.PI / 4);
+      ctx.fillRect(-5.5, -5.5, 11, 11); ctx.restore();
+    } else if (label === 'You') {
+      ctx.fillStyle = color; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(ix + 8, iy); ctx.lineTo(ix - 6, iy - 6); ctx.lineTo(ix - 6, iy + 6);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else {
+      ctx.fillStyle = color;
+      ctx.beginPath(); ctx.roundRect(lx, ry - 14, 22, 18, 4); ctx.fill(); ctx.stroke();
+    }
     ctx.fillStyle = PALETTE.ink;
     ctx.fillText(label, lx + 32, ry);
   });
+  // Compass rose + scale bar in the legend column's free space.
+  const compX = lx + 52, compY = y + mh - 92;
+  ctx.save();
+  ctx.translate(compX, compY);
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const len = i % 2 === 0 ? 34 : 20;
+    ctx.fillStyle = i === 0 ? '#c8452c' : (i % 2 === 0 ? '#8a6238' : '#c9a86a');
+    ctx.beginPath();
+    ctx.moveTo(Math.sin(a) * len, -Math.cos(a) * len);
+    ctx.lineTo(Math.sin(a + 0.32) * 7, -Math.cos(a + 0.32) * 7);
+    ctx.lineTo(Math.sin(a - 0.32) * 7, -Math.cos(a - 0.32) * 7);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.fillStyle = PALETTE.ink;
+  ctx.font = `bold 17px ${FONT_TITLE}`;
+  ctx.textAlign = 'center';
+  ctx.fillText('N', 0, -42);
+  ctx.restore();
+  const scaleW = 500 * sx; // 500 world units = 100 m (5 units = 1 m)
+  ctx.fillStyle = PALETTE.ink;
+  ctx.fillRect(lx + 108, compY + 22, scaleW / 2, 6);
+  ctx.strokeStyle = PALETTE.ink; ctx.lineWidth = 1.4;
+  ctx.strokeRect(lx + 108, compY + 22, scaleW, 6);
+  ctx.font = `12px ${FONT_BODY}`;
+  ctx.textAlign = 'left';
+  ctx.fillText('0', lx + 106, compY + 44);
+  ctx.fillText('50 m', lx + 104 + scaleW / 2, compY + 44);
+  ctx.fillText('100 m', lx + 102 + scaleW, compY + 44);
   ctx.font = `bold 16px ${FONT_BODY}`;
   ctx.fillStyle = '#7a5a30';
   ctx.fillText('M / Esc — close map', lx, y + mh - 8);

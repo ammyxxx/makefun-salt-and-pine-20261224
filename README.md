@@ -107,8 +107,12 @@ with satchel and scales, star watcher with a telescope.
   every other HUD element hidden while you talk. **↑/↓** or **1/2/3**
   to choose, **E** or click to confirm; asking about the road opens
   the route panel, or open the map straight from the conversation.
-- **M** opens the parchment map; the corner minimap, compass and dashed
-  route always point at the current objective.
+- **M** opens the parchment map — hillshaded biome chart with surf-edged
+  coastlines, cased roads with dashed centrelines, region lettering,
+  house/tower/landmark glyphs, a pulsing objective beacon, compass rose
+  and scale bar; the corner minimap (painted once to an offscreen
+  chart, then blitted), compass and dashed route always point at the
+  current objective.
 - **T** rides the beam network: lit towers throw rotating survey beams
   and are joined by pulsing gold arcs — stand at a lit tower and press
   T to travel to the next one for 30 stamina. The network grows with
@@ -150,8 +154,10 @@ with satchel and scales, star watcher with a telescope.
   from the five towns take turns telling the Salt Isle story in
   English — NPC portrait top-left, surveyor on the right,
   Continue / Skip intro — before play begins,
-  distance fog and a dusk sky — same renderer in the browser and in
-  the screenshots, gameplay untouched.
+  exponential aerial-perspective fog, parallax far-ridge silhouettes,
+  contact shadows, two-ring terrain LOD and distance LOD on pines and
+  canopy clusters — same renderer in the browser and in the
+  screenshots, gameplay untouched.
 
 ![Lighting Pinewatch](screenshots/3-quest.jpg)
 ![Sailing Mirror Lake](screenshots/4-vehicle.jpg)
