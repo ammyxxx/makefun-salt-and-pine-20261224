@@ -33,7 +33,7 @@ export const TUNING = {
   staminaDrain: 26,
   staminaRegen: 20,
   interactRadius: 92,
-  discoverRadius: 190,
+  discoverRadius: 300,
   dayLengthSeconds: 420,
 };
 
@@ -46,6 +46,11 @@ export const HORIZON = {
   foreground: true, // corner framing, kept under ~8% of the frame
   pseudoHeight: true, // bright tops, dark sides, contact shadows
 };
+
+// Close camera (zhi): default zoom frames the road and the scenery
+// on both sides only (~776px of world across), wheel zooms 1.0-2.6,
+// Z/X or mouse-drag rotates the view to look left and right.
+export const CAMERA = { zoom: 1.65, minZoom: 1.0, maxZoom: 2.6, rotateSpeed: 1.7 };
 
 export const MODE_LABELS = {
   foot: 'ON FOOT',

@@ -1,11 +1,11 @@
 // One game state, advanced by one update function. The browser loop,
 // the screenshot scenarios and the headless completion test all drive
 // the game through here, so they can never drift apart.
-import { buildWorld, START, biomeAt } from './world-gen.js';
+import { buildWorld, START, WORLD, biomeAt } from './world-gen.js';
 import { createPlayer, updatePlayer } from './player.js';
 import { createVehicles } from './vehicle.js';
 import { createQuestState, checkDiscoveries } from './quests.js';
-import { TUNING, VIEW_W, VIEW_H } from './config.js';
+import { TUNING, CAMERA, VIEW_W, VIEW_H } from './config.js';
 import { clamp, lerp, makeRng } from './random.js';
 
 export function createGameState(seed = 20261224) {
@@ -15,7 +15,7 @@ export function createGameState(seed = 20261224) {
     player: createPlayer(START.x, START.y),
     vehicles: createVehicles(),
     quest: createQuestState(),
-    camera: { x: START.x, y: START.y, zoom: 0.86 },
+    camera: { x: START.x, y: START.y, zoom: CAMERA.zoom, angle: 0 },
     time: 0,
     dayT: 0.34,              // 0 dawn, 0.5 noon, 1 dusk, wraps through night
     screen: 'title',         // title | play | ending
@@ -39,7 +39,7 @@ function makeClouds(seed) {
   const rng = makeRng(seed ^ 0x77cd);
   const clouds = [];
   for (let i = 0; i < 16; i++) {
-    clouds.push({ x: rng() * 3000 - 200, y: rng() * 1900 - 100, s: 0.7 + rng() * 1.3, speed: 6 + rng() * 9 });
+    clouds.push({ x: rng() * 5600 - 200, y: rng() * 3600 - 100, s: 0.7 + rng() * 1.3, speed: 6 + rng() * 9 });
   }
   return clouds;
 }
@@ -76,15 +76,21 @@ export function updateGame(state, input, dt) {
     state.player.moving = false;
   }
 
+  // Off-screen is scenery, not simulation (zhi): townsfolk and animals
+  // only wander near the surveyor; far away they are texture, not entities.
   for (const npc of state.world.npcs) {
-    if (!npc.elder) wander(state, npc, dt, 95, 52);
+    if (!npc.elder && Math.hypot(npc.x - state.player.x, npc.y - state.player.y) < 1100) {
+      wander(state, npc, dt, 95, 52);
+    }
   }
   for (const animal of state.world.animals) {
-    wander(state, animal, dt, animal.kind === 'gull' ? 170 : 120, animal.kind === 'gull' ? 95 : 46);
+    if (Math.hypot(animal.x - state.player.x, animal.y - state.player.y) < 1100) {
+      wander(state, animal, dt, animal.kind === 'gull' ? 170 : 120, animal.kind === 'gull' ? 95 : 46);
+    }
   }
   for (const cloud of state.clouds) {
     cloud.x += cloud.speed * dt;
-    if (cloud.x > 2900) cloud.x = -300;
+    if (cloud.x > WORLD.w + 300) cloud.x = -300;
   }
   state.bursts = state.bursts.filter((b) => (b.t += dt) < 1.6);
 
@@ -104,7 +110,10 @@ export function updateGame(state, input, dt) {
     : biome === 'beach' || biome === 'shore' || biome === 'ocean' ? 'salt' : 'motes';
 
   // Camera leads the surveyor a little so the road ahead is framed.
+  // Z/X (or ,/. and mouse-drag) rotates the view to look left/right;
+  // movement keys stay screen-relative (see player.js).
   const p = state.player;
+  if (input.rotate) state.camera.angle = (state.camera.angle || 0) + input.rotate * CAMERA.rotateSpeed * dt;
   const leadX = clamp(p.vx * 0.32, -130, 130);
   const leadY = clamp(p.vy * 0.32, -90, 90);
   const blend = 1 - Math.exp(-4.2 * dt);
@@ -112,8 +121,12 @@ export function updateGame(state, input, dt) {
   state.camera.y = lerp(state.camera.y, p.y + leadY, blend);
   const halfW = VIEW_W / state.camera.zoom / 2;
   const halfH = VIEW_H / state.camera.zoom / 2;
-  state.camera.x = clamp(state.camera.x, halfW - 160, 2600 - halfW + 160);
-  state.camera.y = clamp(state.camera.y, halfH - 120, 1700 - halfH + 120);
+  const cos = Math.abs(Math.cos(state.camera.angle || 0));
+  const sin = Math.abs(Math.sin(state.camera.angle || 0));
+  const extX = cos * halfW + sin * halfH;
+  const extY = sin * halfW + cos * halfH;
+  state.camera.x = clamp(state.camera.x, extX - 220, WORLD.w - extX + 220);
+  state.camera.y = clamp(state.camera.y, extY - 180, WORLD.h - extY + 180);
 }
 
 export function daylight(dayT) {

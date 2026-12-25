@@ -21,8 +21,11 @@ export function drawShadow(ctx, x, y, rx, ry) {
   ctx.restore();
 }
 
-export function drawLabel(ctx, x, y, text, accent = '#D1A45F', scale = 1) {
+export function drawLabel(ctx, x, y, text, accent = '#D1A45F', scale = 1, counterAngle = 0) {
   ctx.save();
+  // Counter-rotate so labels stay readable however the camera turns.
+  ctx.translate(x, y);
+  ctx.rotate(counterAngle);
   ctx.font = `bold ${Math.round(17 * scale)}px ${FONT_BODY}`;
   const w = ctx.measureText(text).width + 22 * scale;
   const h = 28 * scale;
@@ -33,13 +36,13 @@ export function drawLabel(ctx, x, y, text, accent = '#D1A45F', scale = 1) {
   ctx.strokeStyle = accent;
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.roundRect(x - w / 2, y - h / 2, w, h, 9 * scale);
+  ctx.roundRect(-w / 2, -h / 2, w, h, 9 * scale);
   ctx.fill(); ctx.stroke();
   ctx.shadowBlur = 0;
   ctx.fillStyle = '#F1EBDD';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(text, x, y + 1);
+  ctx.fillText(text, 0, 1);
   ctx.restore();
 }
 

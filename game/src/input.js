@@ -1,10 +1,13 @@
-// Keyboard and mouse: WASD/arrows to move, Shift to sprint, E to
-// interact, M for the parchment map, click-to-travel, wheel to zoom.
-import { VIEW_W, VIEW_H } from './config.js';
+// Keyboard and mouse: WASD/arrows to move (screen-relative), Shift to
+// sprint, E to interact, M for the parchment map, T beam travel,
+// Q route panel, Z/X or ,/. to rotate the camera and look left/right,
+// mouse-drag to rotate, click to travel, wheel to zoom.
+import { VIEW_W, VIEW_H, CAMERA } from './config.js';
+import { WORLD } from './world-gen.js';
 import { clamp } from './random.js';
 
 export function createInput() {
-  return { x: 0, y: 0, sprint: false, keys: new Set() };
+  return { x: 0, y: 0, sprint: false, rotate: 0, keys: new Set() };
 }
 
 export function attachInput(canvas, state, input, hooks) {
@@ -13,6 +16,7 @@ export function attachInput(canvas, state, input, hooks) {
     input.x = (k.has('d') || k.has('arrowright') ? 1 : 0) - (k.has('a') || k.has('arrowleft') ? 1 : 0);
     input.y = (k.has('s') || k.has('arrowdown') ? 1 : 0) - (k.has('w') || k.has('arrowup') ? 1 : 0);
     input.sprint = k.has('shift');
+    input.rotate = (k.has('x') || k.has('.') ? 1 : 0) - (k.has('z') || k.has(',') ? 1 : 0);
   };
 
   window.addEventListener('keydown', (event) => {
@@ -26,6 +30,7 @@ export function attachInput(canvas, state, input, hooks) {
     else if (key === 'm') hooks.onToggleMap();
     else if (key === 't') hooks.onBeamTravel();
     else if (key === 'q') hooks.onRouteChoice();
+    else if (key === 'c') state.camera.angle = 0; // C recentres the view north-up
     else if (key === 'escape') hooks.onEscape();
     else if (key === 'r') hooks.onRestart();
   });
@@ -35,20 +40,45 @@ export function attachInput(canvas, state, input, hooks) {
   });
   window.addEventListener('blur', () => { input.keys.clear(); recompute(); });
 
+  // Drag rotates the camera (look left/right along the road); a plain
+  // click without drag still sets a travel target, un-rotated into
+  // world space so the surveyor walks where you clicked.
+  let drag = null;
   canvas.addEventListener('pointerdown', (event) => {
     hooks.onFirstGesture();
     if (state.screen === 'title') { hooks.onEnter(); return; }
-    if (state.mapOpen || state.screen === 'ending') return;
+    drag = { x: event.clientX, y: event.clientY, moved: 0 };
+  });
+  canvas.addEventListener('pointermove', (event) => {
+    if (!drag || state.mapOpen || state.screen === 'ending') return;
+    const dx = event.clientX - drag.x;
+    drag.moved += Math.abs(dx);
+    if (drag.moved > 6) {
+      state.camera.angle = (state.camera.angle || 0) - dx * 0.005;
+      drag.x = event.clientX;
+      drag.y = event.clientY;
+    }
+  });
+  canvas.addEventListener('pointerup', (event) => {
+    const wasDrag = drag && drag.moved > 6;
+    drag = null;
+    if (wasDrag || state.mapOpen || state.screen === 'ending' || state.screen === 'title') return;
     const rect = canvas.getBoundingClientRect();
     const sx = (event.clientX - rect.left) / rect.width * VIEW_W;
     const sy = (event.clientY - rect.top) / rect.height * VIEW_H;
-    const wx = state.camera.x + (sx - VIEW_W / 2) / state.camera.zoom;
-    const wy = state.camera.y + (sy - VIEW_H / 2) / state.camera.zoom;
-    state.player.moveTarget = { x: clamp(wx, 30, 2570), y: clamp(wy, 30, 1670) };
+    const lx = (sx - VIEW_W / 2) / state.camera.zoom;
+    const ly = (sy - VIEW_H / 2) / state.camera.zoom;
+    const a = state.camera.angle || 0;
+    const wx = state.camera.x + lx * Math.cos(a) - ly * Math.sin(a);
+    const wy = state.camera.y + lx * Math.sin(a) + ly * Math.cos(a);
+    state.player.moveTarget = { x: clamp(wx, 30, WORLD.w - 30), y: clamp(wy, 30, WORLD.h - 30) };
   });
 
   canvas.addEventListener('wheel', (event) => {
     event.preventDefault();
-    state.camera.zoom = clamp(state.camera.zoom * (event.deltaY < 0 ? 1.09 : 0.92), 0.62, 1.25);
+    state.camera.zoom = clamp(
+      state.camera.zoom * (event.deltaY < 0 ? 1.09 : 0.92),
+      CAMERA.minZoom, CAMERA.maxZoom,
+    );
   }, { passive: false });
 }

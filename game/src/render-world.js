@@ -3,7 +3,7 @@
 // Pure Canvas2D with no DOM access, so Node can render the very same
 // frames for screenshots.
 import { VIEW_W, VIEW_H, HORIZON } from './config.js';
-import { TOWNS, TOWERS, LANDMARKS, DOCK, biomeAt } from './world-gen.js';
+import { TOWNS, TOWERS, LANDMARKS, DOCK, ELDER, WORLD, LAKES, coastX, biomeAt } from './world-gen.js';
 import { drawTerrain, drawRiver, drawRoads, drawBridges, drawDock } from './terrain.js';
 import {
   drawTree, drawRock, drawMountain, drawHouse, drawTower, drawLandmarkProp,
@@ -16,11 +16,13 @@ import { daylight } from './state.js';
 import { clamp, dist, hash2 } from './random.js';
 
 function viewRect(state) {
+  // Bounding circle of the (possibly rotated) frame: everything
+  // outside it is off-screen scenery and is never drawn as entities.
   const zoom = state.camera.zoom;
-  const halfW = VIEW_W / zoom / 2, halfH = VIEW_H / zoom / 2;
+  const r = Math.hypot(VIEW_W / zoom / 2, VIEW_H / zoom / 2);
   return {
-    x0: state.camera.x - halfW, x1: state.camera.x + halfW,
-    y0: state.camera.y - halfH, y1: state.camera.y + halfH,
+    x0: state.camera.x - r, x1: state.camera.x + r,
+    y0: state.camera.y - r, y1: state.camera.y + r,
   };
 }
 
@@ -227,33 +229,35 @@ function drawDecor(ctx, state, view) {
 }
 
 function drawLabels(ctx, state, view) {
+  const counter = state.camera.angle || 0; // labels counter-rotate, stay readable
+  const ls = clamp(0.92 / state.camera.zoom, 0.5, 1.05); // constant screen size at close zoom
   for (const town of TOWNS) {
     if (inView(view, town.x, town.y, 60)) {
-      drawLabel(ctx, town.x, town.y - 128, town.name, '#f2b33d', 1.12);
+      drawLabel(ctx, town.x, town.y - 128, town.name, '#f2b33d', 1.12 * ls, counter);
     }
   }
   for (const tower of TOWERS) {
     if (inView(view, tower.x, tower.y, 60)) {
       const lit = state.quest.litTowers.has(tower.id);
-      drawLabel(ctx, tower.x, tower.y - 228, `${tower.short}${lit ? ' ✦ LIT' : ''}`, tower.banner, 1.05);
+      drawLabel(ctx, tower.x, tower.y - 228, `${tower.short}${lit ? ' ✦ LIT' : ''}`, tower.banner, 1.05 * ls, counter);
     }
   }
   for (const lm of LANDMARKS) {
-    const near = dist(state.player.x, state.player.y, lm.x, lm.y) < 620;
+    const near = dist(state.player.x, state.player.y, lm.x, lm.y) < 900;
     if (near && inView(view, lm.x, lm.y, 60)) {
-      drawLabel(ctx, lm.x, lm.y - (lm.kind === 'lighthouse' ? 196 : lm.kind === 'peak' ? 210 : 132), lm.name, '#7fe3dc', 0.95);
+      drawLabel(ctx, lm.x, lm.y - (lm.kind === 'lighthouse' ? 196 : lm.kind === 'peak' ? 210 : 132), lm.name, '#7fe3dc', 0.95 * ls, counter);
     }
   }
   for (const npc of state.world.npcs) {
     if (dist(state.player.x, state.player.y, npc.x, npc.y) < 360 && inView(view, npc.x, npc.y, 40)) {
-      drawLabel(ctx, npc.x, npc.y - 104, npc.name, npc.elder ? '#c39bd3' : '#b9cdc9', 0.82);
+      drawLabel(ctx, npc.x, npc.y - 104, npc.name, npc.elder ? '#c39bd3' : '#b9cdc9', 0.82 * ls, counter);
     }
   }
   // Speech bubble over whoever is talking: name + line, in-world.
   const dlg = state.quest.dialogue;
   if (dlg) {
     const speaker = state.world.npcs.find((n) => n.name === dlg.speaker)
-      || (dlg.speaker === 'Elder Maren' ? { x: 1295, y: 888 } : null);
+      || (dlg.speaker === 'Elder Maren' ? { x: ELDER.x, y: ELDER.y } : null);
     if (speaker && inView(view, speaker.x, speaker.y, 320)) {
       const line = dlg.lines[dlg.index] || '';
       const short = line.length > 64 ? `${line.slice(0, 64)}…` : line;
@@ -261,6 +265,8 @@ function drawLabels(ctx, state, view) {
       ctx.font = 'bold 17px system-ui, sans-serif';
       const w = Math.max(ctx.measureText(short).width, ctx.measureText(dlg.speaker).width) + 36;
       const bx = speaker.x - w / 2, by = speaker.y - 196;
+      ctx.translate(speaker.x, speaker.y - 120); ctx.rotate(counter); ctx.scale(ls, ls);
+      ctx.translate(-speaker.x, -(speaker.y - 120));
       ctx.shadowColor = 'rgba(10,24,23,0.45)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 4;
       ctx.fillStyle = 'rgba(241,235,221,0.96)';
       ctx.beginPath(); ctx.roundRect(bx, by, w, 62, 14); ctx.fill();
@@ -280,11 +286,11 @@ function drawLabels(ctx, state, view) {
   }
   const beast = state.vehicles.beast;
   if (state.player.mode !== 'beast' && dist(state.player.x, state.player.y, beast.x, beast.y) < 420) {
-    drawLabel(ctx, beast.x, beast.y - 128, 'Bramble', '#c8452c', 0.9);
+    drawLabel(ctx, beast.x, beast.y - 128, 'Bramble', '#c8452c', 0.9 * ls, counter);
   }
   const boat = state.vehicles.boat;
   if (state.player.mode !== 'boat' && dist(state.player.x, state.player.y, boat.x, boat.y) < 460) {
-    drawLabel(ctx, boat.x, boat.y - 148, 'Survey Skiff', '#5aa7d6', 0.9);
+    drawLabel(ctx, boat.x, boat.y - 148, 'Survey Skiff', '#5aa7d6', 0.9 * ls, counter);
   }
 }
 
@@ -349,8 +355,8 @@ function drawBirdsAndFireflies(ctx, state) {
   ctx.save();
   const dark = 1 - daylight(state.dayT);
   for (let flock = 0; flock < 2; flock++) {
-    const t = (state.time * (26 + flock * 9) + flock * 1500) % 3400 - 400;
-    const baseY = 240 + flock * 620 + Math.sin(state.time * 0.4 + flock * 2) * 60;
+    const t = (state.time * (26 + flock * 9) + flock * 1500) % 6200 - 400;
+    const baseY = 480 + flock * 1240 + Math.sin(state.time * 0.4 + flock * 2) * 60;
     ctx.strokeStyle = 'rgba(23,50,59,0.72)';
     ctx.lineWidth = 3;
     ctx.lineCap = 'round';
@@ -366,7 +372,7 @@ function drawBirdsAndFireflies(ctx, state) {
   if (dark > 0.25) {
     ctx.globalCompositeOperation = 'lighter';
     for (let i = 0; i < 36; i++) { // ambient particle budget: ≤36
-      const hx = hash2(i, 7) * 2600, hy = hash2(i, 13) * 1700;
+      const hx = hash2(i, 7) * WORLD.w, hy = hash2(i, 13) * WORLD.h;
       const x = hx + Math.sin(state.time * 0.9 + i * 2.1) * 26;
       const y = hy + Math.cos(state.time * 0.7 + i * 1.7) * 18;
       const a = (0.25 + 0.75 * Math.abs(Math.sin(state.time * 1.6 + i))) * dark;
@@ -418,11 +424,11 @@ function drawWaterGlitter(ctx, state, view) {
   ctx.globalCompositeOperation = 'lighter';
   ctx.lineCap = 'round';
   for (let i = 0; i < 90; i++) {
-    const hx = hash2(i, 31) * 2600, hy = hash2(i, 47) * 1700;
+    const hx = hash2(i, 31) * WORLD.w, hy = hash2(i, 47) * WORLD.h;
     if (!inView(view, hx, hy, 20)) continue;
-    // only where the continent is water: west sea + Mirror Lake
-    const inSea = hx < 300 + 75 * Math.sin(hy * 0.0042 + 1.2);
-    const inLake = ((hx - 1960) / 305) ** 2 + ((hy - 1040) / 195) ** 2 < 0.92;
+    // only where the continent is water: west sea + both lakes
+    const inSea = hx < coastX(hy);
+    const inLake = LAKES.some((lake) => ((hx - lake.x) / lake.rx) ** 2 + ((hy - lake.y) / lake.ry) ** 2 < 0.92);
     if (!inSea && !inLake) continue;
     const tw = 0.5 + 0.5 * Math.sin(state.time * 2.6 + i * 1.7);
     ctx.strokeStyle = `rgba(255,196,96,${0.5 * g * tw})`;
@@ -610,7 +616,7 @@ function ridgePath(ctx, offset, baseY, amp, seedRow, step) {
 function drawHorizon(ctx, state) {
   if (!HORIZON.enabled || state.mapOpen) return;
   const dark = 1 - daylight(state.dayT);
-  const southShrink = clamp((state.camera.y - 850) * 0.02, -14, 20);
+  const southShrink = clamp((state.camera.y - 1700) * 0.01, -14, 20);
   const layers = [
     { f: HORIZON.parallax[0], base: 150 - southShrink, amp: 92, step: 190, seed: 71,
       top: `rgba(104,138,158,${0.8 - dark * 0.25})` },
@@ -620,8 +626,12 @@ function drawHorizon(ctx, state) {
       top: `rgba(24,53,47,${0.9 - dark * 0.28})` },
   ];
   ctx.save();
+  // Far scenery is a texture layer, not entities: it scrolls by the
+  // camera's projected position so rotating the view pans the horizon.
+  const proj = state.camera.x * Math.cos(state.camera.angle || 0)
+    + state.camera.y * Math.sin(state.camera.angle || 0);
   layers.forEach((layer, li) => {
-    const offset = state.camera.x * layer.f;
+    const offset = proj * layer.f;
     const grad = ctx.createLinearGradient(0, layer.base - layer.amp, 0, layer.base + 58);
     grad.addColorStop(0, layer.top);
     grad.addColorStop(1, 'rgba(24,53,47,0)');
@@ -682,6 +692,7 @@ export function renderScene(ctx, state) {
   ctx.fillStyle = '#2e7fa8';
   ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   ctx.translate(VIEW_W / 2, VIEW_H / 2);
+  ctx.rotate(-(state.camera.angle || 0)); // look left/right; HUD stays unrotated
   ctx.scale(state.camera.zoom, state.camera.zoom);
   ctx.translate(-state.camera.x, -state.camera.y);
 

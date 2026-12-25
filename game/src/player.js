@@ -32,7 +32,11 @@ function collides(state, x, y) {
 
 export function updatePlayer(state, input, dt) {
   const p = state.player;
-  let ix = input.x, iy = input.y;
+  // Movement keys are screen-relative: with the camera rotated, W
+  // still walks toward the top of the screen (down the road ahead).
+  const a = state.camera.angle || 0;
+  let ix = input.x * Math.cos(a) - input.y * Math.sin(a);
+  let iy = input.x * Math.sin(a) + input.y * Math.cos(a);
   if ((ix === 0 && iy === 0) && p.moveTarget) {
     const dx = p.moveTarget.x - p.x, dy = p.moveTarget.y - p.y;
     const d = Math.hypot(dx, dy);

@@ -1,7 +1,7 @@
 // Terrain painting: biome tiles with seeded texture, animated water,
 // dirt roads with wheel ruts, the river, plank bridges and town plazas.
 import { TILE } from './config.js';
-import { ROADS, RIVER, TOWNS, LAKE, biomeAt, coastX, lakeFactor, riverDistance } from './world-gen.js';
+import { ROADS, RIVERS, TOWNS, LAKES, WORLD, biomeAt, coastX, lakeFactor, riverDistance } from './world-gen.js';
 import { hash2, clamp } from './random.js';
 
 // World palette anchored on deep sea #233F4B, pine forest #18352F
@@ -230,8 +230,8 @@ export function drawTerrain(ctx, view, time) {
 // Smooth water shapes over the tile grid: the ocean follows the curved
 // coastline and Mirror Lake is a true ellipse, so shores never stair-step.
 export function drawWaterBodies(ctx, view, time) {
-  if (view.x0 < 560) {
-    const sea = ctx.createLinearGradient(view.x0, 0, 560, 0);
+  if (view.x0 < 1120) {
+    const sea = ctx.createLinearGradient(view.x0, 0, 1120, 0);
     sea.addColorStop(0, '#0F5E78');
     sea.addColorStop(0.75, '#1B7F96');
     sea.addColorStop(1, '#35A8BC');
@@ -253,31 +253,32 @@ export function drawWaterBodies(ctx, view, time) {
       ctx.stroke();
     }
   }
-  if (view.x1 > LAKE.x - LAKE.rx - 80 && view.x0 < LAKE.x + LAKE.rx + 80 &&
-      view.y1 > LAKE.y - LAKE.ry - 80 && view.y0 < LAKE.y + LAKE.ry + 80) {
+  for (const lake of LAKES) {
+    if (!(view.x1 > lake.x - lake.rx - 80 && view.x0 < lake.x + lake.rx + 80 &&
+        view.y1 > lake.y - lake.ry - 80 && view.y0 < lake.y + lake.ry + 80)) continue;
     ctx.fillStyle = '#e3d29b';
-    ctx.beginPath(); ctx.ellipse(LAKE.x, LAKE.y, LAKE.rx + 26, LAKE.ry + 20, 0, 0, 6.29); ctx.fill();
-    const grad = ctx.createRadialGradient(LAKE.x - 60, LAKE.y - 40, 40, LAKE.x, LAKE.y, LAKE.rx);
+    ctx.beginPath(); ctx.ellipse(lake.x, lake.y, lake.rx + 26, lake.ry + 20, 0, 0, 6.29); ctx.fill();
+    const grad = ctx.createRadialGradient(lake.x - 60, lake.y - 40, 40, lake.x, lake.y, lake.rx);
     grad.addColorStop(0, '#4A8A9C');
     grad.addColorStop(0.55, '#2E6B7E');
     grad.addColorStop(1, '#233F4B');
     ctx.fillStyle = grad;
-    ctx.beginPath(); ctx.ellipse(LAKE.x, LAKE.y, LAKE.rx, LAKE.ry, 0, 0, 6.29); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(lake.x, lake.y, lake.rx, lake.ry, 0, 0, 6.29); ctx.fill();
     // sun glitter path: short amber dashes drifting on the surface
     ctx.strokeStyle = 'rgba(209,164,95,0.55)';
     ctx.lineWidth = 3;
     ctx.lineCap = 'round';
     for (let i = 0; i < 14; i++) {
-      const gx = LAKE.x - 190 + (i % 5) * 62 + Math.sin(time * 1.4 + i * 2.3) * 9;
-      const gy = LAKE.y - 92 + Math.floor(i / 5) * 64 + (i % 3) * 13;
+      const gx = lake.x - lake.rx * 0.62 + (i % 5) * lake.rx * 0.3 + Math.sin(time * 1.4 + i * 2.3) * 9;
+      const gy = lake.y - lake.ry * 0.47 + Math.floor(i / 5) * lake.ry * 0.33 + (i % 3) * 13;
       ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx + 24 + (i % 3) * 8, gy); ctx.stroke();
     }
     ctx.strokeStyle = 'rgba(241,235,221,0.5)';
     ctx.lineWidth = 3;
     for (let i = 0; i < 6; i++) {
       const a = i * 1.13 + 0.4;
-      const wx = LAKE.x + Math.cos(a) * LAKE.rx * 0.55;
-      const wy = LAKE.y + Math.sin(a) * LAKE.ry * 0.55;
+      const wx = lake.x + Math.cos(a) * lake.rx * 0.55;
+      const wy = lake.y + Math.sin(a) * lake.ry * 0.55;
       const wave = Math.sin(time * 1.9 + i * 1.8) * 7;
       ctx.beginPath();
       ctx.arc(wx + wave, wy, 26, Math.PI * 1.1, Math.PI * 1.9);
@@ -290,7 +291,7 @@ function drawShorelineFoam(ctx, view, time) {
   ctx.strokeStyle = 'rgba(255,255,255,0.75)';
   ctx.lineWidth = 5;
   ctx.beginPath();
-  for (let y = Math.max(0, view.y0 - 40); y <= Math.min(1700, view.y1 + 40); y += 26) {
+  for (let y = Math.max(0, view.y0 - 40); y <= Math.min(WORLD.h, view.y1 + 40); y += 26) {
     const x = coastX(y) + Math.sin(time * 1.4 + y * 0.02) * 5;
     if (y === Math.max(0, view.y0 - 40)) ctx.moveTo(x, y); else ctx.lineTo(x, y);
   }
@@ -310,14 +311,16 @@ function strokePolyline(ctx, line, width, style, dash) {
 }
 
 export function drawRiver(ctx, time) {
-  strokePolyline(ctx, RIVER, 86, '#d9c48d');
-  strokePolyline(ctx, RIVER, 72, '#3793ae');
-  strokePolyline(ctx, RIVER, 46, '#45a6c0');
-  ctx.save();
-  ctx.globalAlpha = 0.5;
-  const flow = RIVER.map(([x, y], i) => [x + Math.sin(time * 2 + i * 1.7) * 9, y]);
-  strokePolyline(ctx, flow, 5, '#dff6fb', [26, 34]);
-  ctx.restore();
+  for (const river of RIVERS) {
+    strokePolyline(ctx, river, 86, '#d9c48d');
+    strokePolyline(ctx, river, 72, '#3793ae');
+    strokePolyline(ctx, river, 46, '#45a6c0');
+    ctx.save();
+    ctx.globalAlpha = 0.5;
+    const flow = river.map(([x, y], i) => [x + Math.sin(time * 2 + i * 1.7) * 9, y]);
+    strokePolyline(ctx, flow, 5, '#dff6fb', [26, 34]);
+    ctx.restore();
+  }
 }
 
 export function drawRoads(ctx) {

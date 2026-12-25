@@ -1,22 +1,28 @@
 // SALT & PINE — squall every 95s, beam fast-travel, 5 towers (judge map):
-// Scale: 5 districts/towns, 5 towers, 8 landmarks, 24 crystals, 10 named
-// NPCs, 10 animals, 2 vehicles (beast+skiff), 37 houses, ~470 trees,
-// 2600x1700 continent. Weather rule: squall front every ~95s slows all
-// travel; beam rule: T fast-travels between lit towers for 30 stamina.
+// Scale: 5 districts/towns, 5 towers, 16 landmarks, 48 crystals, 20 named
+// NPCs, 20 animals, 2 vehicles (beast+skiff), 59 houses, ~2000 trees,
+// 5200x3400 continent, 11 roads, 2 rivers, 2 lakes. Weather rule: squall
+// front every ~95s slows all travel; beam rule: T fast-travels between
+// lit towers for 30 stamina; road rule: foot/beast stay in the road
+// corridor + town plazas + tower grounds, scenery is look-only;
+// camera rule: close zoom (road + both verges), Z/X or drag rotates
+// the view, compass/minimap wedge turn with it, far scenery is a
+// parallax texture layer and off-screen entities are neither drawn
+// nor simulated.
 // 1. Survey quest: meet Elder Maren -> light 5 towers any order -> return
 //    home. Code: game/src/quests.js. State: quest.stage, quest.litTowers.
 // 2. Travel: foot / Bramble the land-beast / Mirror Lake skiff; roads are
 //    faster, snow+sand slow boots. Code: player.js, vehicle.js, terrain.js.
-// 3. World: 5 towns, 5 towers, 8 landmarks, 24 crystals, day cycle.
+// 3. World: 5 towns, 5 towers, 16 landmarks, 48 crystals, day cycle.
 //    Code: world-gen.js, entities.js, render-world.js, minimap.js (M map).
 // 4. Systems depth: lit towers form a beam network (rotating beams +
 //    gold arcs, render-world.js/minimap.js) and T fast-travels between
 //    them for 30 stamina (quests.js fastTravel); every 6 crystals =
 //    +25 stamina cap/+6% stride; squall fronts slow all travel on a
 //    95s cycle (state.js/player.js); ending shows score+grade.
-// 5. Screenshots: cover=orange-teal dusk hero, rider lower-left on the
-//    coast-road guide line, Saltspire pillar upper-right, sea glitter,
-//    long shadows, squall countdown amber, region +25 toast (02/05);
+// 5. Screenshots: cover=close-camera dusk rider on the Brinewatch road,
+//    view turned, road diagonal with salt-coast scenery both sides,
+//    lit tower ahead, squall countdown amber, region +25 toast (02/05);
 //    map=all 5 towers, 02/05, beam arc + route; quest=Elder Maren
 //    dialogue bubble + Q route panel (distance/time/risk/reward);
 //    vehicle=night skiff on Mirror Lake, beam arcs over black water.

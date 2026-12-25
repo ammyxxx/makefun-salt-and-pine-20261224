@@ -1,7 +1,7 @@
 // Two ways to cross the continent besides boots: Bramble the shaggy
 // land-beast (fast on roads, refuses water) and the Mirror Lake skiff
 // (sails ocean, lake and river, needs a shore to step off).
-import { DOCK, STABLE, isWalkable, isSailable, terrainAt } from './world-gen.js';
+import { DOCK, STABLE, isWalkable, isSailable, isOnRoute, terrainAt } from './world-gen.js';
 import { TUNING } from './config.js';
 import { dist } from './random.js';
 
@@ -20,7 +20,9 @@ export function vehicleSpeed(mode) {
 
 export function canEnter(mode, x, y) {
   if (mode === 'boat') return isSailable(x, y);
-  return isWalkable(x, y);
+  // Road corridor: foot and beast stay on roads / town plazas /
+  // tower grounds; the scenery on both sides is look-only.
+  return isWalkable(x, y) && isOnRoute(x, y);
 }
 
 export function nearBeast(state) {
@@ -39,7 +41,7 @@ export function findLanding(state) {
   for (let r = 46; r <= 130; r += 14) {
     for (let a = 0; a < Math.PI * 2; a += Math.PI / 10) {
       const x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r;
-      if (isWalkable(x, y) && !terrainAt(x, y).water) return { x, y };
+      if (isWalkable(x, y) && isOnRoute(x, y)) return { x, y }; // shore, bridge or dock pier
     }
   }
   return null;
@@ -58,7 +60,8 @@ export function dismountBeast(state) {
   state.vehicles.beast.facing = state.player.facing;
   state.player.mode = 'foot';
   state.player.x += 34 * state.player.facing;
-  if (!isWalkable(state.player.x, state.player.y)) state.player.x -= 68 * state.player.facing;
+  if (!canEnter('foot', state.player.x, state.player.y)) state.player.x -= 68 * state.player.facing;
+  if (!canEnter('foot', state.player.x, state.player.y)) state.player.x += 34 * state.player.facing;
   state.events.push('dismount');
 }
 

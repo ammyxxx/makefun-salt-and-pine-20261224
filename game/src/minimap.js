@@ -1,6 +1,6 @@
 // The surveyor's chart: a corner minimap that always matches the world
 // (same biome function, same roads) and the full parchment map on M.
-import { WORLD, TOWNS, TOWERS, LANDMARKS, ROADS, RIVER, biomeAt } from './world-gen.js';
+import { WORLD, TOWNS, TOWERS, LANDMARKS, ROADS, RIVERS, CRYSTAL_TOTAL, biomeAt } from './world-gen.js';
 import { currentObjective, surveyPercent } from './quests.js';
 import { FONT_TITLE, FONT_BODY, PALETTE } from './config.js';
 
@@ -27,7 +27,7 @@ function paintContinent(ctx, x, y, w, h, step) {
     });
     ctx.stroke();
   };
-  line(RIVER, Math.max(3, w * 0.012), '#3d9db8');
+  for (const river of RIVERS) line(river, Math.max(3, w * 0.012), '#3d9db8');
   for (const road of ROADS) line(road, Math.max(2, w * 0.007), '#dec084');
   return { sx, sy };
 }
@@ -46,15 +46,28 @@ function towerMarker(ctx, cx, cy, lit, r) {
   }
 }
 
-function playerArrow(ctx, cx, cy, facing, r) {
+function playerArrow(ctx, cx, cy, facing, r, state) {
+  // Arrow + view wedge rotate with the camera: the minimap always
+  // shows which way the surveyor is looking (screen-up direction).
+  const camAngle = state?.camera?.angle || 0;
+  const look = camAngle - Math.PI / 2; // world direction of screen-up
   ctx.save();
   ctx.translate(cx, cy);
+  ctx.fillStyle = 'rgba(242,179,61,0.35)';
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.arc(0, 0, r * 3.1, look - 0.62, look + 0.62);
+  ctx.closePath(); ctx.fill();
+  const heading = state?.player?.moving
+    ? Math.atan2(state.player.vy, state.player.vx)
+    : (facing > 0 ? 0 : Math.PI);
+  ctx.rotate(heading);
   ctx.fillStyle = '#ef6f53';
   ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(r * facing, 0);
-  ctx.lineTo(-r * 0.8 * facing, -r * 0.75);
-  ctx.lineTo(-r * 0.8 * facing, r * 0.75);
+  ctx.moveTo(r, 0);
+  ctx.lineTo(-r * 0.8, -r * 0.75);
+  ctx.lineTo(-r * 0.8, r * 0.75);
   ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.restore();
 }
@@ -66,7 +79,7 @@ export function drawMinimap(ctx, state, x, y, w, h) {
   ctx.lineWidth = 3;
   ctx.beginPath(); ctx.roundRect(x - 6, y - 6, w + 12, h + 12, 14); ctx.fill(); ctx.stroke();
   ctx.beginPath(); ctx.roundRect(x, y, w, h, 9); ctx.clip();
-  const { sx, sy } = paintContinent(ctx, x, y, w, h, 34);
+  const { sx, sy } = paintContinent(ctx, x, y, w, h, 68);
   // route to the current objective
   const obj = currentObjective(state);
   ctx.strokeStyle = '#f2b33d'; ctx.lineWidth = 3; ctx.setLineDash([7, 6]);
@@ -82,7 +95,7 @@ export function drawMinimap(ctx, state, x, y, w, h) {
   for (const tower of TOWERS) {
     towerMarker(ctx, x + tower.x * sx, y + tower.y * sy, state.quest.litTowers.has(tower.id), 6.5);
   }
-  playerArrow(ctx, x + state.player.x * sx, y + state.player.y * sy, state.player.facing, 9);
+  playerArrow(ctx, x + state.player.x * sx, y + state.player.y * sy, state.player.facing, 9, state);
   ctx.restore();
   ctx.font = `bold 14px ${FONT_BODY}`;
   const surveyed = `SURVEYED ${surveyPercent(state)}%`;
@@ -111,10 +124,10 @@ export function drawBigMap(ctx, state, viewW, viewH) {
   ctx.font = `bold 17px ${FONT_BODY}`;
   ctx.fillStyle = '#7a5a30';
   const lit2 = String(state.quest.litTowers.size).padStart(2, '0');
-  ctx.fillText(`Surveyed ${surveyPercent(state)}%  ·  Towers lit ${lit2}/05  ·  Landmarks ${state.quest.discovered.size}/8  ·  Crystals ${state.quest.crystals}/24  ·  Beam network (T) joins lit towers`, x, y + mh + 32);
+  ctx.fillText(`Surveyed ${surveyPercent(state)}%  ·  Towers lit ${lit2}/05  ·  Landmarks ${state.quest.discovered.size}/${LANDMARKS.length}  ·  Crystals ${state.quest.crystals}/${CRYSTAL_TOTAL}  ·  Beam network (T) joins lit towers`, x, y + mh + 32);
 
   ctx.beginPath(); ctx.roundRect(x, y, mw, mh, 10); ctx.clip();
-  const { sx, sy } = paintContinent(ctx, x, y, mw, mh, 22);
+  const { sx, sy } = paintContinent(ctx, x, y, mw, mh, 44);
   const obj = currentObjective(state);
   ctx.strokeStyle = '#c8452c'; ctx.lineWidth = 4; ctx.setLineDash([11, 9]);
   ctx.beginPath();
@@ -169,7 +182,7 @@ export function drawBigMap(ctx, state, viewW, viewH) {
     ctx.save(); ctx.translate(cx, cy); ctx.rotate(Math.PI / 4);
     ctx.fillRect(-5, -5, 10, 10); ctx.restore();
   }
-  playerArrow(ctx, x + state.player.x * sx, y + state.player.y * sy, state.player.facing, 13);
+  playerArrow(ctx, x + state.player.x * sx, y + state.player.y * sy, state.player.facing, 13, state);
   ctx.fillStyle = '#c8452c';
   ctx.font = `bold 15px ${FONT_BODY}`;
   ctx.fillText('YOU', x + state.player.x * sx, y + state.player.y * sy - 18);

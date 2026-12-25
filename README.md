@@ -6,15 +6,16 @@ is a timing decision. Lit towers join a beam network: press **T** to
 ride the light between them for 30 stamina. Press **Q** to compare
 routes by distance, time, risk and reward before you commit.
 
-**Scale, up front:** 5 districts (towns) · 5 survey towers · 8 landmarks ·
-24 salt crystals · 10 named NPCs · 10 wild animals · 2 vehicles (Bramble
-the land-beast + the Mirror Lake skiff) · 37 houses · ~470 trees · one
-2600×1700 continent. **World rules:** lit towers join a beam network —
+**Scale, up front:** 5 districts (towns) · 5 survey towers · 16 landmarks ·
+48 salt crystals · 20 named NPCs · 20 wild animals · 2 vehicles (Bramble
+the land-beast + the Mirror Lake skiff) · 59 houses · ~2000 trees · one
+5200×3400 continent. **World rules:** lit towers join a beam network —
 press **T** at a lit tower to fast-travel the beam for 30 stamina; a
 squall front rolls in every ~95 s and slows every travel mode (skiff
-most); roads are faster than fields, snow and sand slow boots; every 6
-crystals permanently upgrade stamina + stride. Event banners state the
-rule they announce (beam network, squall front, crystal upgrade).
+most); you travel the roads — town plazas and tower grounds are open,
+the scenery on both sides is for looking at; every 6 crystals
+permanently upgrade stamina + stride. Event banners state the rule
+they announce (beam network, squall front, crystal upgrade).
 
 [![make.fun](https://make.fun/badge/best-open-world-game-20261224-0000.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000)
 [![rank](https://make.fun/badge/best-open-world-game-20261224-0000/ammyxxx/makefun-salt-and-pine-20261224/rank.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000/leaderboard)
@@ -30,11 +31,15 @@ Bramble the shaggy land-beast, or sailing the skiff from Mirror Lake dock.
 
 ## The world
 
-One hand-placed continent, 2600 × 1700, with five towns (Brinehaven,
-Saltmere, Pine Hollow, Frostcamp, Dunecamp), five survey towers, eight
-landmarks (a lighthouse, a windmill, a whalebone arch, a crystal cave,
-Crown Peak…), a river with plank bridges, Mirror Lake, and roads that are
-genuinely faster than cutting across fields. Five biomes, five identities
+One hand-placed continent, 5200 × 3400, with five towns (Brinehaven,
+Saltmere, Pine Hollow, Frostcamp, Dunecamp) pulled far apart with real
+wilderness between them, five survey towers, sixteen landmarks (two
+lighthouses, windmills, a whalebone arch, crystal caves, Crown Peak…),
+two rivers with plank bridges, Mirror Lake and Reed Pond, and eleven
+lamp-lit roads. The camera sits close — one road and the scenery on
+both sides fills the frame — and turns with **Z/X** or a mouse drag so
+you can look left and right as you travel. Far scenery is a parallax
+texture layer; only what is on screen is drawn as entities. Five biomes, five identities
 you can name from one frame: white salt flat and turquoise sea at
 Brinehaven (shells, starfish, palms, whitewash and teal shutters),
 golden flower meadow at Saltmere (blossom trees, wheat, flower boxes),
@@ -43,8 +48,9 @@ moss roofs), blue-white snowfield at Frostcamp (ice cracks, snow-loaded
 pines, icicle eaves) and orange dunes at Dunecamp (ripples, cacti,
 bones, adobe and turquoise doors). Ground texture, vegetation,
 architecture, weather particles and light colour all change with the
-region; snow and sand slow your boots, so choosing a route — road,
-shore, river, open water — is the game. All ten townsfolk read by
+region; snow and sand slow your boots, so choosing a route — which
+road, which bridge, road or beam or open water — is the game. All
+twenty townsfolk read by
 trade: fisher with rod and sou'wester, hunter with bow, forager with
 mushroom cap and basket, smiths with hammers and aprons, merchant in a
 headscarf, guide with straw hat and scroll.
@@ -53,8 +59,13 @@ headscarf, guide with straw hat and scroll.
 
 ## How to play
 
-- **WASD / arrow keys** move, **Shift** sprints (stamina), **mouse click**
-  sets a travel target, **wheel** zooms.
+- **WASD / arrow keys** move (screen-relative), **Shift** sprints
+  (stamina), **mouse click** sets a travel target, **wheel** zooms.
+- **Z/X**, **,/.** or **mouse-drag** turns the camera to look left and
+  right along the road; **C** faces north again. The compass and the
+  minimap view wedge turn with you. You stay on the roads, town plazas
+  and tower grounds — the fields, forests and dunes beside the road are
+  scenery, not walkable ground.
 - **E** interacts: talk to townsfolk, light a tower, mount Bramble, board
   or leave the skiff, read road signs.
 - **M** opens the parchment map; the corner minimap, compass and dashed
@@ -69,7 +80,8 @@ headscarf, guide with straw hat and scroll.
   choice too. Finishing earns a quantified survey score and grade.
 - Speak with Elder Maren in Saltmere, light Brinewatch, Pinewatch,
   Saltspire, Frostwatch and Dunewatch in any order, then bring the finished
-  map home. Twenty-four salt crystals and eight landmarks reward wandering.
+  map home. Forty-eight roadside salt crystals and sixteen landmarks
+  reward the long roads.
 - A full day cycle, biome weather (salt spray, forest spores, meadow
   petals, snow, sand), wandering
   townsfolk and animals, and synthesized WebAudio wind and chimes.

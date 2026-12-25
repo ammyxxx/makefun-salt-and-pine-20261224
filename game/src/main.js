@@ -1,6 +1,7 @@
 // Salt & Pine index: quest chain in quests.js (stage + litTowers 0/5),
 // travel modes in player.js/vehicle.js (foot/Bramble/skiff), continent
-// data in world-gen.js (5 towns/towers, 8 landmarks, 24 crystals),
+// data in world-gen.js (5 towns/towers, 16 landmarks, 48 crystals,
+// 5200x3400 continent, road-corridor movement, rotating close camera),
 // HUD/map in render-hud.js/minimap.js. No save, no network, static files.
 // Browser boot: canvas sizing, the game loop, event sounds, and the
 // ?shot= scenarios used for screenshots. All gameplay lives elsewhere.

@@ -1,7 +1,7 @@
 // Heads-up display: quest card, compass, stamina, travel mode,
 // interaction prompt, dialogue, banners, title and ending screens.
 import { PALETTE, FONT_TITLE, FONT_BODY, MODE_LABELS } from './config.js';
-import { TOWERS, LANDMARKS } from './world-gen.js';
+import { TOWERS, LANDMARKS, CRYSTAL_TOTAL } from './world-gen.js';
 import { currentObjective, formatClock, staminaCap, surveyScore, routeOptions } from './quests.js';
 import { findInteraction } from './player.js';
 import { drawMinimap, drawBigMap } from './minimap.js';
@@ -83,8 +83,9 @@ export function drawQuestCard(ctx, state) {
 export function drawCompass(ctx, state, viewW) {
   const cx = viewW / 2, w = 340, x = cx - w / 2, y = 16;
   panel(ctx, x, y, w, 40, 12);
-  const heading = Math.atan2(state.player.vy, state.player.vx);
-  const facingAngle = state.player.moving ? heading : (state.player.facing > 0 ? 0 : Math.PI);
+  // Compass centres on where the camera looks (screen-up), so turning
+  // the view with Z/X or drag swings the compass with it.
+  const facingAngle = (state.camera.angle || 0) - Math.PI / 2;
   const points = [['E', 0], ['S', Math.PI / 2], ['W', Math.PI], ['N', -Math.PI / 2]];
   ctx.save();
   ctx.beginPath(); ctx.roundRect(x + 6, y + 4, w - 12, 32, 9); ctx.clip();
@@ -125,7 +126,7 @@ export function drawStatusBar(ctx, state, viewH) {
   ctx.fillText(MODE_LABELS[p.mode], 36, viewH - 66);
   ctx.fillStyle = PALETTE.cream;
   ctx.font = `bold 15px ${FONT_BODY}`;
-  ctx.fillText(`◆ crystals ${q.crystals}/24    ✦ landmarks ${q.discovered.size}/${LANDMARKS.length}`, 36, viewH - 40);
+  ctx.fillText(`◆ crystals ${q.crystals}/${CRYSTAL_TOTAL}    ✦ landmarks ${q.discovered.size}/${LANDMARKS.length}`, 36, viewH - 40);
   // stamina
   ctx.fillStyle = 'rgba(255,247,230,0.22)';
   ctx.beginPath(); ctx.roundRect(210, viewH - 80, 128, 13, 6); ctx.fill();
@@ -146,11 +147,11 @@ export function drawStatusBar(ctx, state, viewH) {
 }
 
 export function drawControlsHint(ctx, viewW, viewH) {
-  panel(ctx, viewW - 408, viewH - 62, 390, 44, 12);
+  panel(ctx, viewW - 488, viewH - 62, 470, 44, 12);
   ctx.fillStyle = PALETTE.cream;
   ctx.font = `bold 14px ${FONT_BODY}`;
   ctx.textAlign = 'center';
-  ctx.fillText('WASD · E interact · T beam · Q routes · M map', viewW - 213, viewH - 34);
+  ctx.fillText('WASD · E interact · Z/X or drag — look · T beam · Q routes · M map', viewW - 253, viewH - 34);
 }
 
 export function drawInteractPrompt(ctx, state, viewW, viewH) {
@@ -305,9 +306,9 @@ export function drawTitleScreen(ctx, state, viewW, viewH) {
   const lines = [
     'WASD / arrows — move        Shift — sprint',
     'E — talk, light towers, ride, sail',
+    'Z/X or drag — turn the view        C — face north',
     'M — parchment map        T — beam travel between lit towers',
-    'Mouse — click to travel        Crystals upgrade stamina + stride',
-    'Wheel — zoom        Roads are faster than fields',
+    'Stay on the roads — the scenery is for looking at',
   ];
   lines.forEach((line, i) => ctx.fillText(line, 104, 478 + i * 30));
   const pulse = 0.72 + Math.sin(state.time * 3.2) * 0.28;
@@ -341,7 +342,7 @@ export function drawEndingScreen(ctx, state, viewW, viewH) {
   const rows = [
     ['Survey towers lit', `${q.litTowers.size} / 5`],
     ['Landmarks discovered', `${q.discovered.size} / ${LANDMARKS.length}`],
-    ['Salt crystals', `${q.crystals} / 24`],
+    ['Salt crystals', `${q.crystals} / ${CRYSTAL_TOTAL}`],
     ['Survey time', formatClock(elapsed)],
     ['Survey score', `${surveyScore(state).points} pts`],
     ['Grade', surveyScore(state).grade],

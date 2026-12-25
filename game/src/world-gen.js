@@ -3,80 +3,109 @@
 // from the functions in this file, so they can never disagree.
 import { makeRng, valueNoise, clamp, dist } from './random.js';
 
-export const WORLD = { w: 2600, h: 1700 };
+// Seventh pass (zhi: one screen showed half the map): the continent
+// doubled to 5200x3400, towns/towers/landmarks pulled apart with real
+// wilderness, extra roads, a second river and a second lake between
+// them, and content scaled with the area so density never thins.
+export const WORLD = { w: 5200, h: 3400 };
+export const CRYSTAL_TOTAL = 48;
 
 // Five towns, five unmistakable identities: whitewashed salt coast,
 // golden flower meadow, dark pine hollow, blue-white snow camp and
 // orange adobe dunes. Roof, wall and plaza colours never repeat.
 export const TOWNS = [
-  { id: 'brinehaven', name: 'Brinehaven', x: 480, y: 1180, houses: 8, biome: 'beach',
+  { id: 'brinehaven', name: 'Brinehaven', x: 960, y: 2360, houses: 14, biome: 'beach',
     roof: '#d94f3d', roofs: ['#d94f3d', '#c8452c', '#e0664a'],
     walls: ['#ffffff', '#f4f7f5', '#eaf2f0'], plaza: ['#fdf6e0', '#f2e3ba'], plazaRing: '#1f7a8c' },
-  { id: 'saltmere', name: 'Saltmere', x: 1280, y: 920, houses: 10, biome: 'meadow',
+  { id: 'saltmere', name: 'Saltmere', x: 2560, y: 1840, houses: 16, biome: 'meadow',
     roof: '#b3542e', roofs: ['#b3542e', '#c96a35', '#a8432f'],
     walls: ['#f7ecd4', '#f3e2c2', '#fbeecb'], plaza: ['#f0dcb0', '#dcc28e'], plazaRing: '#c98a3d' },
-  { id: 'pinehollow', name: 'Pine Hollow', x: 650, y: 700, houses: 7, biome: 'forest',
+  { id: 'pinehollow', name: 'Pine Hollow', x: 1300, y: 1400, houses: 12, biome: 'forest',
     roof: '#2e5c40', roofs: ['#2e5c40', '#274f37', '#356848'],
     walls: ['#8a6238', '#7a5230', '#96754e'], plaza: ['#6d5a3a', '#57462c'], plazaRing: '#18352F' },
-  { id: 'frostcamp', name: 'Frostcamp', x: 1990, y: 560, houses: 6, biome: 'snow',
+  { id: 'frostcamp', name: 'Frostcamp', x: 3980, y: 1120, houses: 10, biome: 'snow',
     roof: '#3d6b96', roofs: ['#3d6b96', '#4a7bab', '#33597e'],
     walls: ['#cfd8de', '#bcc9d2', '#dde6ea'], plaza: ['#eef6fa', '#cfe4f0'], plazaRing: '#5aa7d6' },
-  { id: 'dunecamp', name: 'Dunecamp', x: 2070, y: 1340, houses: 6, biome: 'desert',
+  { id: 'dunecamp', name: 'Dunecamp', x: 4140, y: 2680, houses: 10, biome: 'desert',
     roof: '#d97b2f', roofs: ['#d97b2f', '#c96a24', '#e88f3d'],
     walls: ['#e8c39a', '#dfb47e', '#f0d0a4'], plaza: ['#f0d49a', '#e0b978'], plazaRing: '#b3542e' },
 ];
 
 export const TOWERS = [
-  { id: 'brinewatch', name: 'Brinewatch Tower', short: 'Brinewatch', x: 380, y: 990, banner: '#ef6f53' },
-  { id: 'pinewatch', name: 'Pinewatch Tower', short: 'Pinewatch', x: 800, y: 370, banner: '#2e8b6e' },
-  { id: 'saltspire', name: 'Saltspire Tower', short: 'Saltspire', x: 1245, y: 600, banner: '#f2b33d' },
-  { id: 'frostwatch', name: 'Frostwatch Tower', short: 'Frostwatch', x: 2290, y: 330, banner: '#5aa7d6' },
-  { id: 'dunewatch', name: 'Dunewatch Tower', short: 'Dunewatch', x: 2290, y: 1470, banner: '#d97b2f' },
+  { id: 'brinewatch', name: 'Brinewatch Tower', short: 'Brinewatch', x: 760, y: 1980, banner: '#ef6f53' },
+  { id: 'pinewatch', name: 'Pinewatch Tower', short: 'Pinewatch', x: 1600, y: 740, banner: '#2e8b6e' },
+  { id: 'saltspire', name: 'Saltspire Tower', short: 'Saltspire', x: 2490, y: 1200, banner: '#f2b33d' },
+  { id: 'frostwatch', name: 'Frostwatch Tower', short: 'Frostwatch', x: 4580, y: 660, banner: '#5aa7d6' },
+  { id: 'dunewatch', name: 'Dunewatch Tower', short: 'Dunewatch', x: 4580, y: 2940, banner: '#d97b2f' },
 ];
 
+// Sixteen landmarks: the original eight pulled apart, eight more in
+// the new wilderness between the towns so no long road is empty.
 export const LANDMARKS = [
-  { id: 'lighthouse', name: 'Salt Lighthouse', x: 330, y: 1110, kind: 'lighthouse' },
-  { id: 'giantpine', name: 'The Giant Pine', x: 520, y: 440, kind: 'giantpine' },
-  { id: 'windmill', name: 'Old Windmill', x: 1040, y: 790, kind: 'windmill' },
-  { id: 'whalebone', name: 'Whalebone Arch', x: 580, y: 1450, kind: 'whalebone' },
-  { id: 'mirrorlake', name: 'Mirror Lake', x: 1960, y: 1040, kind: 'lake' },
-  { id: 'crystalcave', name: 'Crystal Cave', x: 1795, y: 765, kind: 'cave' },
-  { id: 'oasis', name: 'Oasis of Reeds', x: 2400, y: 1230, kind: 'oasis' },
-  { id: 'crownpeak', name: 'Crown Peak', x: 2450, y: 170, kind: 'peak' },
+  { id: 'lighthouse', name: 'Salt Lighthouse', x: 660, y: 2220, kind: 'lighthouse' },
+  { id: 'giantpine', name: 'The Giant Pine', x: 1040, y: 880, kind: 'giantpine' },
+  { id: 'windmill', name: 'Old Windmill', x: 2280, y: 1420, kind: 'windmill' },
+  { id: 'whalebone', name: 'Whalebone Arch', x: 1160, y: 2900, kind: 'whalebone' },
+  { id: 'mirrorlake', name: 'Mirror Lake', x: 3920, y: 2080, kind: 'lake' },
+  { id: 'crystalcave', name: 'Crystal Cave', x: 3590, y: 1530, kind: 'cave' },
+  { id: 'oasis', name: 'Oasis of Reeds', x: 4800, y: 2460, kind: 'oasis' },
+  { id: 'crownpeak', name: 'Crown Peak', x: 4900, y: 340, kind: 'peak' },
+  { id: 'harbourlight', name: 'Harbour Light', x: 820, y: 2920, kind: 'lighthouse' },
+  { id: 'motherpine', name: 'The Mother Pine', x: 880, y: 1560, kind: 'giantpine' },
+  { id: 'reedmill', name: 'Mill of Reeds', x: 3000, y: 2250, kind: 'windmill' },
+  { id: 'reedpond', name: 'Reed Pond', x: 1750, y: 2620, kind: 'lake' },
+  { id: 'frostcave', name: 'Frost Cave', x: 4350, y: 1380, kind: 'cave' },
+  { id: 'duneoasis', name: 'Dune Oasis', x: 4720, y: 2060, kind: 'oasis' },
+  { id: 'westpeak', name: 'West Peak', x: 1550, y: 420, kind: 'peak' },
+  { id: 'crystalhollow', name: 'Crystal Hollow', x: 2650, y: 880, kind: 'cave' },
 ];
 
 export const RIVER = [
-  [1630, -60], [1570, 280], [1670, 610], [1510, 900],
-  [1590, 1200], [1430, 1500], [1490, 1760],
+  [3260, -120], [3140, 560], [3340, 1220], [3020, 1800],
+  [3180, 2400], [2860, 3000], [2980, 3520],
 ];
+// A second, western river: Pinewatch meltwater running south past
+// Saltmere's west fields to Reed Pond. Roads bridge it where they cross.
+export const RIVER2 = [
+  [2150, -80], [2020, 520], [2180, 1080], [2060, 1560], [1900, 2050], [1820, 2380],
+];
+export const RIVERS = [RIVER, RIVER2];
 
 export const ROADS = [
   // Brinehaven -> Saltmere (the coast road)
-  [[480, 1180], [720, 1085], [990, 985], [1280, 920]],
+  [[960, 2360], [1440, 2170], [1980, 1970], [2560, 1840]],
   // Brinehaven -> Pine Hollow -> Pinewatch
-  [[480, 1180], [530, 940], [650, 700], [735, 520], [800, 370]],
+  [[960, 2360], [1060, 1880], [1300, 1400], [1470, 1040], [1600, 740]],
   // Saltmere -> Pinewatch (forest road)
-  [[1280, 920], [1090, 765], [920, 565], [800, 370]],
+  [[2560, 1840], [2180, 1530], [1840, 1130], [1600, 740]],
   // Saltmere -> Saltspire
-  [[1280, 920], [1265, 760], [1245, 600]],
+  [[2560, 1840], [2530, 1520], [2490, 1200]],
   // Saltmere -> Frostcamp -> Frostwatch (crosses the river on a bridge)
-  [[1280, 920], [1510, 885], [1760, 700], [1990, 560], [2160, 440], [2290, 330]],
+  [[2560, 1840], [3020, 1770], [3520, 1400], [3980, 1120], [4320, 880], [4580, 660]],
   // Saltmere -> Dunecamp -> Dunewatch (bridge, then the lake shore)
-  [[1280, 920], [1520, 1045], [1810, 1190], [2070, 1340], [2290, 1470]],
+  [[2560, 1840], [3040, 2090], [3620, 2380], [4140, 2680], [4580, 2940]],
   // spur to the Mirror Lake dock
-  [[1810, 1190], [1790, 1075]],
+  [[3620, 2380], [3580, 2150]],
   // spur to Brinewatch
-  [[480, 1180], [425, 1080], [380, 990]],
+  [[960, 2360], [850, 2160], [760, 1980]],
+  // south road: Brinehaven -> Reed Pond shore -> Dunecamp
+  [[960, 2360], [1500, 2940], [2450, 3000], [3350, 2880], [4140, 2680]],
+  // east road: Frostcamp -> Dune Oasis -> Dunecamp
+  [[3980, 1120], [4380, 1620], [4620, 1980], [4480, 2380], [4140, 2680]],
+  // north road: Pinewatch -> Saltspire -> Frostcamp
+  [[1600, 740], [2050, 640], [2490, 1200], [3100, 980], [3980, 1120]],
 ];
 
-export const LAKE = { x: 1960, y: 1040, rx: 305, ry: 195 };
-export const DOCK = { x: 1795, y: 1040 };
-export const STABLE = { x: 1375, y: 995 };
-export const START = { x: 1235, y: 965 };
-export const ELDER = { x: 1295, y: 888, name: 'Elder Maren' };
+export const LAKE = { x: 3920, y: 2080, rx: 610, ry: 390 };
+export const LAKE2 = { x: 1750, y: 2620, rx: 330, ry: 200 };
+export const LAKES = [LAKE, LAKE2];
+export const DOCK = { x: 3590, y: 2080 };
+export const STABLE = { x: 2750, y: 1990 };
+export const START = { x: 2470, y: 1930 };
+export const ELDER = { x: 2590, y: 1776, name: 'Elder Maren' };
 
 export function coastX(y) {
-  return 305 + 75 * Math.sin(y * 0.0042 + 1.2) + 30 * Math.sin(y * 0.011);
+  return 610 + 150 * Math.sin(y * 0.0021 + 1.2) + 60 * Math.sin(y * 0.0055);
 }
 
 function segmentDistance(px, py, ax, ay, bx, by) {
@@ -101,28 +130,33 @@ export function roadDistance(x, y) {
 }
 
 export function riverDistance(x, y) {
-  return polylineDistance(x, y, RIVER);
+  let best = Infinity;
+  for (const river of RIVERS) best = Math.min(best, polylineDistance(x, y, river));
+  return best;
 }
 
-export function lakeFactor(x, y) {
-  const dx = (x - LAKE.x) / LAKE.rx, dy = (y - LAKE.y) / LAKE.ry;
+export function lakeFactor(x, y, lake = LAKE) {
+  const dx = (x - lake.x) / lake.rx, dy = (y - lake.y) / lake.ry;
   return Math.sqrt(dx * dx + dy * dy);
+}
+export function nearestLakeFactor(x, y) {
+  return Math.min(...LAKES.map((lake) => lakeFactor(x, y, lake)));
 }
 
 export function biomeAt(x, y) {
   if (x < coastX(y)) return 'ocean';
-  if (lakeFactor(x, y) < 1) return 'lake';
+  if (nearestLakeFactor(x, y) < 1) return 'lake';
   if (riverDistance(x, y) < 36) return 'river';
-  const n = valueNoise(x / 260, y / 260, 11) - 0.5;
-  if (x < coastX(y) + 58) return 'beach';
-  if (lakeFactor(x, y) < 1.14 || riverDistance(x, y) < 56) return 'shore';
-  const snowScore = (x - 1720) / 520 + (740 - y) / 520 + n * 0.9;
+  const n = valueNoise(x / 520, y / 520, 11) - 0.5;
+  if (x < coastX(y) + 110) return 'beach';
+  if (nearestLakeFactor(x, y) < 1.14 || riverDistance(x, y) < 56) return 'shore';
+  const snowScore = (x - 3440) / 1040 + (1480 - y) / 1040 + n * 0.9;
   if (snowScore > 0.62) return 'snow';
-  const desertScore = (x - 1620) / 560 + (y - 1120) / 520 + n * 0.9;
+  const desertScore = (x - 3240) / 1120 + (y - 2240) / 1040 + n * 0.9;
   if (desertScore > 0.66) return 'desert';
-  const forestScore = (1180 - x) / 620 + (860 - y) / 620 + n * 1.1;
+  const forestScore = (2360 - x) / 1240 + (1720 - y) / 1240 + n * 1.1;
   if (forestScore > 0.72) return 'forest';
-  if (valueNoise(x / 340, y / 340, 23) > 0.62) return 'meadow';
+  if (valueNoise(x / 680, y / 680, 23) > 0.44) return 'meadow';
   return 'grass';
 }
 
@@ -144,6 +178,7 @@ export function terrainAt(x, y) {
 
 export function isWalkable(x, y) {
   if (x < 24 || y < 24 || x > WORLD.w - 24 || y > WORLD.h - 24) return false;
+  if (dist(x, y, DOCK.x, DOCK.y) < 95) return true; // the dock pier
   const t = terrainAt(x, y);
   return !t.water || t.onBridge;
 }
@@ -151,6 +186,21 @@ export function isWalkable(x, y) {
 export function isSailable(x, y) {
   if (x < 24 || y < 24 || x > WORLD.w - 24 || y > WORLD.h - 24) return false;
   return terrainAt(x, y).water;
+}
+
+// Road-corridor rule (zhi): the surveyor travels the roads and cannot
+// wander into the scenery. On foot or beast you may be on a road
+// (road + shoulder), in a town plaza, at a tower, or at the dock /
+// stable — everywhere else is look-only landscape (texture + culled
+// props), never enterable ground.
+export const CORRIDOR = { road: 72, town: 340, tower: 240, dock: 230, stable: 220 };
+export function isOnRoute(x, y) {
+  if (roadDistance(x, y) < CORRIDOR.road) return true;
+  for (const town of TOWNS) if (dist(x, y, town.x, town.y) < CORRIDOR.town) return true;
+  for (const tower of TOWERS) if (dist(x, y, tower.x, tower.y) < CORRIDOR.tower) return true;
+  if (dist(x, y, DOCK.x, DOCK.y) < CORRIDOR.dock) return true;
+  if (dist(x, y, STABLE.x, STABLE.y) < CORRIDOR.stable) return true;
+  return false;
 }
 
 // Bridges sit where a road crosses the river; found once, drawn as planks.
@@ -187,7 +237,7 @@ const NPC_DEFS = [
     { skin: '#f2c49b', hair: '#d8d8d8', hairStyle: 'bald', hat: 'sailor', beard: '#e8e8e8', prop: 'lantern', trim: '#d94f3d', build: 1.02 }],
   ['Ivo', 'pinehollow', '#274f37', 'Pinewatch beacon used to shine through the whole forest. Bring it back.',
     { skin: '#eebd93', hair: '#2c2c34', hairStyle: 'long', hat: 'hood', prop: 'bow', trim: '#8a6238', build: 0.96 }],
-  ['Pell', 'pinehollow', '#8a6d2e', 'Salt crystals grow off the roads. Twenty-four of them, the old count says.',
+  ['Pell', 'pinehollow', '#8a6d2e', 'Salt crystals grow by the roadsides. Forty-eight of them, the old count says.',
     { skin: '#6b4226', hair: '#1c1c22', hairStyle: 'curly', hat: 'mushroom', prop: 'basket', trim: '#d94f3d', build: 0.88 }],
   ['Runa', 'frostcamp', '#4a7bab', 'Snow slows your boots. Ride, or take the Frostcamp road.',
     { skin: '#f7d7b8', hair: '#c96a35', hairStyle: 'braid', hat: 'furhood', prop: 'pick', trim: '#ffffff', build: 0.94 }],
@@ -197,6 +247,27 @@ const NPC_DEFS = [
     { skin: '#8a5a3b', hair: '#1c1c22', hairStyle: 'long', hat: 'scarf', prop: 'satchel', trim: '#1f9e8c', build: 0.95 }],
   ['Milo', 'dunecamp', '#d97b2f', 'Dunewatch last, at dusk. Trust me, surveyor.',
     { skin: '#eebd93', hair: '#6d4a2a', hairStyle: 'short', hat: 'straw', prop: 'scroll', trim: '#1f7a8c', build: 0.9 }],
+  // Ten more townsfolk for the doubled continent (20 named NPCs).
+  ['Tamsin', 'saltmere', '#c96a35', 'The south road runs past Reed Pond now. Long, but the lamps are lit.',
+    { skin: '#f2c49b', hair: '#8a3b1e', hairStyle: 'braid', hat: 'straw', prop: 'basket', trim: '#f6d365', build: 0.93 }],
+  ['Corin', 'saltmere', '#5d7a3a', 'Stay on the road, surveyor. The fields look soft and swallow boots.',
+    { skin: '#8a5a3b', hair: '#1c1c22', hairStyle: 'short', hat: 'flatcap', prop: 'scroll', trim: '#dec084', build: 1.05 }],
+  ['Wren', 'brinehaven', '#e07856', 'Harbour Light still turns at night. Someone keeps it, nobody admits who.',
+    { skin: '#f7d7b8', hair: '#c96a35', hairStyle: 'curly', hat: 'sailor', prop: 'lantern', trim: '#1f7a8c', build: 0.89 }],
+  ['Bodhi', 'brinehaven', '#1f9e8c', 'Salt on the road, salt in the soup. Brinehaven provides.',
+    { skin: '#6b4226', hair: '#1c1c22', hairStyle: 'bald', hat: 'souwester', beard: '#2c2c34', prop: 'rod', trim: '#f2b33d', build: 1.12 }],
+  ['Alder', 'pinehollow', '#356848', 'The Mother Pine is older than the towers. Bow when you pass.',
+    { skin: '#c98a5e', hair: '#e8e2d4', hairStyle: 'long', hat: 'hood', beard: '#e8e2d4', prop: 'staff', trim: '#8a6238', build: 1.0 }],
+  ['Fenn', 'pinehollow', '#7050b5', 'North road to Saltspire, if the squall lets you. Z and X to look around.',
+    { skin: '#eebd93', hair: '#4a2e1a', hairStyle: 'short', hat: 'mushroom', prop: 'bow', trim: '#d94f3d', build: 0.91 }],
+  ['Signe', 'frostcamp', '#5aa7d6', 'Frost Cave sings when the wind is east. Pretty. Do not go in alone.',
+    { skin: '#f7d7b8', hair: '#d8d8d8', hairStyle: 'braid', hat: 'furhood', prop: 'pick', trim: '#d94f3d', build: 0.95 }],
+  ['Osk', 'frostcamp', '#48566b', 'East road to the dunes is the long way round. Worth it for the oasis.',
+    { skin: '#eebd93', hair: '#795638', hairStyle: 'short', hat: 'headlamp', beard: '#795638', prop: 'hammer', trim: '#a6a8a7', apron: '#5d4a3a', build: 1.2 }],
+  ['Layla', 'dunecamp', '#b64f82', 'Dune Oasis palms mean water. The road knows the way, follow it.',
+    { skin: '#9c6848', hair: '#34251f', hairStyle: 'long', hat: 'scarf', prop: 'satchel', trim: '#e6c58a', build: 0.94 }],
+  ['Idris', 'dunecamp', '#343b64', 'Stars over Dunewatch, every clear night. The tower counts them back.',
+    { skin: '#754d37', hair: '#b8b7b0', hairStyle: 'braid', hat: 'straw', prop: 'scroll', trim: '#c6d3d8', build: 0.9 }],
 ];
 
 export function buildWorld(seed = 20261224) {
@@ -213,25 +284,27 @@ export function buildWorld(seed = 20261224) {
 
   // Mountains: a snow range in the north-east, hills elsewhere.
   const peaks = [
-    [2380, 150, 150], [2520, 260, 130], [2240, 180, 115], [2470, 430, 120],
-    [2130, 300, 95], [2560, 560, 110], [2060, 170, 85], [2330, 560, 90],
-    [1080, 180, 80], [1420, 240, 75], [620, 150, 70],
+    [4760, 300, 150], [5040, 520, 130], [4480, 360, 115], [4940, 860, 120],
+    [4260, 600, 95], [5120, 1120, 110], [4120, 340, 85], [4660, 1120, 90],
+    [2160, 360, 80], [2840, 480, 75], [1240, 300, 70],
+    [3300, 300, 85], [1750, 240, 78], [900, 480, 72], [3700, 420, 88],
+    [4900, 1500, 96], [600, 900, 76], [3100, 3200, 82],
   ];
   for (const [x, y, s] of peaks) {
-    world.mountains.push({ x, y, s, snow: x > 1900 });
+    world.mountains.push({ x, y, s, snow: x > 3800 });
     world.blockers.push({ x, y: y + s * 0.18, r: s * 0.52 });
   }
 
   // Houses ring each town square, fronts facing the plaza.
   for (const town of TOWNS) {
     for (let i = 0; i < town.houses; i++) {
-      for (let tries = 0; tries < 24; tries++) {
+      for (let tries = 0; tries < 160; tries++) {
         const ang = (i / town.houses) * Math.PI * 2 + rng() * 0.5;
-        const rad = 105 + rng() * 95;
+        const rad = 108 + rng() * 195;
         const x = town.x + Math.cos(ang) * rad;
         const y = town.y + Math.sin(ang) * rad * 0.78;
-        if (!isWalkable(x, y) || !clearOfRoad(x, y, 62)) continue;
-        if (world.houses.some((h) => dist(x, y, h.x, h.y) < 92)) continue;
+        if (!isWalkable(x, y) || !clearOfRoad(x, y, 52)) continue;
+        if (world.houses.some((h) => dist(x, y, h.x, h.y) < 72)) continue;
         const house = {
           x, y, w: 58 + rng() * 26, h: 46 + rng() * 18,
           roof: town.roofs[Math.floor(rng() * town.roofs.length)],
@@ -247,11 +320,30 @@ export function buildWorld(seed = 20261224) {
     world.lamps.push({ x: town.x - 52, y: town.y - 30 }, { x: town.x + 52, y: town.y + 34 });
   }
 
+  // Road lamps every ~650px along every road: the corridor reads as a
+  // lit route through look-only scenery, day and night.
+  for (const road of ROADS) {
+    for (let i = 0; i < road.length - 1; i++) {
+      const [ax, ay] = road[i], [bx, by] = road[i + 1];
+      const len = dist(ax, ay, bx, by);
+      const steps = Math.floor(len / 650);
+      for (let s = 1; s <= steps; s++) {
+        const t = s / (steps + 1);
+        const side = (s + i) % 2 ? 1 : -1;
+        const dx = (bx - ax) / len, dy = (by - ay) / len;
+        world.lamps.push({
+          x: ax + (bx - ax) * t - dy * side * 52,
+          y: ay + (by - ay) * t + dx * side * 52,
+        });
+      }
+    }
+  }
+
   // Vegetation is biome-locked so a screenshot names its region:
   // dark tall pines in the forest, snow-loaded blue pines, blossom
   // trees over the meadow, palms only on the salt coast, cacti in
   // the dunes (palms survive at the oasis landmark only).
-  for (let i = 0; i < 3400 && world.trees.length < 560; i++) {
+  for (let i = 0; i < 15000 && world.trees.length < 2000; i++) {
     const x = 60 + rng() * (WORLD.w - 120);
     const y = 60 + rng() * (WORLD.h - 120);
     let biome = biomeAt(x, y);
@@ -274,7 +366,7 @@ export function buildWorld(seed = 20261224) {
     world.blockers.push({ x, y: y + 4, r: 11 });
   }
 
-  for (let i = 0; i < 700 && world.rocks.length < 130; i++) {
+  for (let i = 0; i < 2600 && world.rocks.length < 460; i++) {
     const x = 60 + rng() * (WORLD.w - 120), y = 60 + rng() * (WORLD.h - 120);
     const biome = biomeAt(x, y);
     if (WATER_BIOMES.has(biome) || !clearOfRoad(x, y, 40)) continue;
@@ -287,14 +379,14 @@ export function buildWorld(seed = 20261224) {
   // shells/starfish, flower drifts, mushrooms/ferns, ice shards,
   // bones/tumbleweed. Extra rings around each town so the plaza
   // edge already announces the region.
-  for (let i = 0; i < 2400; i++) {
+  for (let i = 0; i < 9500; i++) {
     const x = 40 + rng() * (WORLD.w - 80), y = 40 + rng() * (WORLD.h - 80);
     const biome = biomeAt(x, y);
     if (WATER_BIOMES.has(biome)) continue;
     world.decor.push({ x, y, biome, seed: rng() });
   }
   for (const town of TOWNS) {
-    for (let i = 0; i < 90; i++) {
+    for (let i = 0; i < 140; i++) {
       const ang = rng() * Math.PI * 2, rad = 120 + rng() * 260;
       const x = town.x + Math.cos(ang) * rad, y = town.y + Math.sin(ang) * rad * 0.8;
       if (!isWalkable(x, y)) continue;
@@ -302,11 +394,21 @@ export function buildWorld(seed = 20261224) {
     }
   }
 
-  // Salt crystals hide off-road to reward wandering.
-  for (let i = 0; i < 3000 && world.crystals.length < 24; i++) {
-    const x = 90 + rng() * (WORLD.w - 180), y = 90 + rng() * (WORLD.h - 180);
-    if (!isWalkable(x, y) || roadDistance(x, y) < 90) continue;
-    if (world.crystals.some((c) => dist(x, y, c.x, c.y) < 170)) continue;
+  // Salt crystals grow at the roadside (inside the corridor's edge),
+  // sampled along the roads themselves so every one is reachable
+  // without leaving the road.
+  for (let i = 0; i < 20000 && world.crystals.length < CRYSTAL_TOTAL; i++) {
+    const road = ROADS[Math.floor(rng() * ROADS.length)];
+    const seg = Math.floor(rng() * (road.length - 1));
+    const [ax, ay] = road[seg], [bx, by] = road[seg + 1];
+    const len = dist(ax, ay, bx, by) || 1;
+    const t = rng();
+    const side = rng() > 0.5 ? 1 : -1;
+    const off = (42 + rng() * 24) * side;
+    const x = ax + (bx - ax) * t - ((by - ay) / len) * off;
+    const y = ay + (by - ay) * t + ((bx - ax) / len) * off;
+    if (!isWalkable(x, y)) continue;
+    if (world.crystals.some((c) => dist(x, y, c.x, c.y) < 260)) continue;
     world.crystals.push({ id: world.crystals.length, x, y, taken: false, seed: rng() });
   }
 
@@ -322,21 +424,36 @@ export function buildWorld(seed = 20261224) {
   elder.x = ELDER.x; elder.y = ELDER.y; elder.homeX = ELDER.x; elder.homeY = ELDER.y;
 
   const animalKinds = [
-    ['deer', 520, 520], ['deer', 950, 430], ['deer', 700, 900],
-    ['goat', 2050, 420], ['goat', 2210, 500], ['sheep', 1150, 1080],
-    ['sheep', 1400, 760], ['gull', 420, 1060], ['gull', 520, 1280], ['fox', 1680, 820],
+    ['deer', 1040, 1040], ['deer', 1900, 860], ['deer', 1400, 1800],
+    ['goat', 4100, 840], ['goat', 4420, 1000], ['sheep', 2300, 2160],
+    ['sheep', 2800, 1520], ['gull', 840, 2120], ['gull', 1040, 2560], ['fox', 3360, 1640],
+    ['deer', 900, 1700], ['deer', 2300, 900], ['goat', 4600, 1500],
+    ['sheep', 1900, 2400], ['sheep', 3200, 2600], ['gull', 760, 2800],
+    ['gull', 3800, 1900], ['fox', 1500, 1200], ['fox', 4300, 2400], ['deer', 2900, 2100],
   ];
   for (const [kind, x, y] of animalKinds) {
     world.animals.push({ kind, x, y, homeX: x, homeY: y, tx: x, ty: y, wait: rng() * 2, facing: 1, phase: rng() * 9 });
   }
 
   world.signs = [
-    { x: 1215, y: 875, text: 'Saltmere crossroads — every road starts here.' },
-    { x: 560, y: 1120, text: 'Coast road north to Pine Hollow, east to Saltmere.' },
-    { x: 1545, y: 845, text: 'River bridge. Frostcamp and Frostwatch beyond.' },
-    { x: 1565, y: 1095, text: 'Mirror Lake dock south-east. The skiff is free to surveyors.' },
-    { x: 848, y: 492, text: 'Pinewatch Tower. Mind the roots.' },
+    { x: 2430, y: 1750, text: 'Saltmere crossroads — every road starts here. Stay on them.' },
+    { x: 1120, y: 2240, text: 'Coast road north to Pine Hollow, east to Saltmere.' },
+    { x: 3090, y: 1690, text: 'River bridge. Frostcamp and Frostwatch beyond.' },
+    { x: 3130, y: 2190, text: 'Mirror Lake dock south-east. The skiff is free to surveyors.' },
+    { x: 1696, y: 984, text: 'Pinewatch Tower. Mind the roots.' },
+    { x: 2050, y: 2935, text: 'South road: Reed Pond west, Dunecamp east. Lamps mark the way.' },
+    { x: 4420, y: 1760, text: 'East road: Dune Oasis south, Frostcamp north.' },
+    { x: 2200, y: 700, text: 'North road: Pinewatch west, Saltspire and Frostcamp east.' },
   ];
+
+  // Keep the stable, dock and start clear of scenery blockers so
+  // mounting / boarding / spawning can never wedge on a tree.
+  world.trees = world.trees.filter((t) =>
+    dist(t.x, t.y, STABLE.x, STABLE.y) > 80 && dist(t.x, t.y, DOCK.x, DOCK.y) > 80
+    && dist(t.x, t.y, START.x, START.y) > 80);
+  world.blockers = world.blockers.filter((b) =>
+    dist(b.x, b.y, STABLE.x, STABLE.y) > 95 && dist(b.x, b.y, DOCK.x, DOCK.y) > 95
+    && dist(b.x, b.y, START.x, START.y) > 95);
 
   for (const tower of TOWERS) world.blockers.push({ x: tower.x, y: tower.y + 8, r: 36 });
   for (const lm of LANDMARKS) {

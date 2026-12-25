@@ -1,7 +1,7 @@
 // The survey quest: meet Elder Maren, light the five towers in any
 // order you like, then bring the finished map home. Side discoveries
 // (landmarks, salt crystals) are tracked beside the main chain.
-import { TOWERS, LANDMARKS, ELDER, WORLD, TOWNS, biomeAt } from './world-gen.js';
+import { TOWERS, LANDMARKS, ELDER, WORLD, TOWNS, CRYSTAL_TOTAL, biomeAt } from './world-gen.js';
 import { TUNING } from './config.js';
 import { dist } from './random.js';
 
@@ -174,9 +174,9 @@ export function checkDiscoveries(state) {
       crystal.taken = true;
       q.crystals += 1;
       if (q.crystals % 6 === 0) {
-        showBanner(state, 'CRYSTAL UPGRADE', `${q.crystals}/24 — stamina cap +25, stride +6% (tier ${q.crystals / 6}).`, 3.2);
+        showBanner(state, 'CRYSTAL UPGRADE', `${q.crystals}/${CRYSTAL_TOTAL} — stamina cap +25, stride +6% (tier ${q.crystals / 6}).`, 3.2);
       } else {
-        showBanner(state, 'SALT CRYSTAL', `${q.crystals}/24 collected.`, 2.2);
+        showBanner(state, 'SALT CRYSTAL', `${q.crystals}/${CRYSTAL_TOTAL} collected.`, 2.2);
       }
       state.events.push('crystal');
     }
@@ -219,8 +219,8 @@ export function surveyScore(state) {
   const points = q.litTowers.size * 1000 + q.discovered.size * 250 + q.crystals * 60
     + (q.visitedRegions ? q.visitedRegions.size * 25 : 0)
     + (seconds ? Math.max(0, 1800 - Math.round(seconds)) : 0);
-  const grade = points >= 8200 ? 'S — Master Surveyor' : points >= 7000 ? 'A — Chief Cartographer'
-    : points >= 5800 ? 'B — Road Warden' : 'C — Apprentice Surveyor';
+  const grade = points >= 11800 ? 'S — Master Surveyor' : points >= 10000 ? 'A — Chief Cartographer'
+    : points >= 8200 ? 'B — Road Warden' : 'C — Apprentice Surveyor';
   return { points, grade, seconds };
 }
 
