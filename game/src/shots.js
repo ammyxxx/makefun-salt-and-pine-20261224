@@ -44,7 +44,7 @@ export function applyShotScenario(state, name) {
     setQuestProgress(state, ['brinewatch', 'pinewatch'], 7, ['lighthouse', 'windmill', 'giantpine']);
     placePlayer(state, 978, 1002, 'beast', 1, 430, -60);
     state.camera = { x: 942, y: 806, zoom: 0.72 };
-    state.dayT = 0.38;
+    state.dayT = 0.66;
     state.weather.kind = 'petals';
   } else if (name === 'map') {
     setQuestProgress(state, ['brinewatch', 'pinewatch', 'saltspire'], 11,
@@ -58,13 +58,13 @@ export function applyShotScenario(state, name) {
     setQuestProgress(state, ['brinewatch', 'pinewatch'], 5, ['giantpine', 'lighthouse']);
     placePlayer(state, 735, 430, 'foot', 1, 0, 0);
     state.camera = { x: 800, y: 362, zoom: 0.85 };
-    state.dayT = 0.33;
+    state.dayT = 0.74;
     state.weather.kind = 'petals';
     const tower = TOWERS.find((t) => t.id === 'pinewatch');
     state.bursts.push({ x: tower.x, y: tower.y - 158, t: 0.45, color: tower.banner });
     state.quest.banner = {
       title: 'PINEWATCH LIT',
-      sub: '2/5 survey towers burning — Saltspire is next.',
+      sub: '2/5 burning — beam network open (T). Saltspire is next.',
       until: state.time + 3,
     };
     const ivo = state.world.npcs.find((n) => n.name === 'Ivo');

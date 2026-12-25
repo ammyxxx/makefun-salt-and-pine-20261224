@@ -89,7 +89,13 @@ export function updateGame(state, input, dt) {
   state.bursts = state.bursts.filter((b) => (b.t += dt) < 1.6);
 
   const biome = biomeAt(state.player.x, state.player.y);
-  state.weather.kind = biome === 'snow' ? 'snow'
+  // Squall front: 18s of driving rain every 95s, announced by the HUD.
+  const squallNow = (state.time % 95) > 77;
+  if (squallNow && !state.weather.squall && state.screen === 'play') {
+    state.quest.banner = { title: 'SQUALL FRONT', sub: 'Driving rain — all travel slows. Roads and lit towers help.', until: state.time + 3 };
+  }
+  state.weather.squall = squallNow;
+  state.weather.kind = squallNow ? 'rain' : biome === 'snow' ? 'snow'
     : biome === 'forest' || biome === 'meadow' ? 'petals'
     : biome === 'desert' ? 'sand' : 'motes';
 

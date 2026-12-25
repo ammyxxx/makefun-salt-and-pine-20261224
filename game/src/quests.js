@@ -115,10 +115,54 @@ export function checkDiscoveries(state) {
     if (dist(state.player.x, state.player.y, crystal.x, crystal.y) < 44) {
       crystal.taken = true;
       q.crystals += 1;
-      showBanner(state, 'SALT CRYSTAL', `${q.crystals}/24 collected.`, 2.2);
+      if (q.crystals % 6 === 0) {
+        showBanner(state, 'CRYSTAL UPGRADE', `${q.crystals}/24 — stamina cap +25, stride +6% (tier ${q.crystals / 6}).`, 3.2);
+      } else {
+        showBanner(state, 'SALT CRYSTAL', `${q.crystals}/24 collected.`, 2.2);
+      }
       state.events.push('crystal');
     }
   }
+}
+
+// Crystal upgrades: every 6 salt crystals permanently widen the
+// surveyor's stamina and stride — wandering literally makes you faster.
+export function crystalTier(state) { return Math.floor(state.quest.crystals / 6); }
+export function staminaCap(state) { return 100 + crystalTier(state) * 25; }
+export function strideBonus(state) { return 1 + crystalTier(state) * 0.06; }
+
+// The lit towers form a survey network: stand at any lit tower and
+// press T to ride its light-beam to the next lit tower (costs stamina,
+// so the network is a resource, not a free teleport menu).
+export function fastTravel(state) {
+  const lit = TOWERS.filter((t) => state.quest.litTowers.has(t.id));
+  if (lit.length < 2) { showBanner(state, 'NO NETWORK YET', 'Light two towers to open beam travel (T).', 2.4); return false; }
+  const p = state.player;
+  const here = lit.find((t) => dist(p.x, p.y, t.x, t.y) < 140);
+  if (!here) { showBanner(state, 'BEAM TRAVEL', 'Stand at a lit tower, then press T.', 2.4); return false; }
+  if (p.stamina < 30) { showBanner(state, 'TOO WINDED', 'Beam travel costs 30 stamina.', 2.4); return false; }
+  const next = lit[(lit.indexOf(here) + 1) % lit.length];
+  p.stamina -= 30;
+  state.bursts.push({ x: p.x, y: p.y - 60, t: 0, color: here.banner });
+  p.x = next.x + 70; p.y = next.y + 46; p.vx = 0; p.vy = 0; p.moveTarget = null;
+  if (p.mode === 'beast') { state.vehicles.beast.x = p.x; state.vehicles.beast.y = p.y; }
+  state.camera.x = p.x; state.camera.y = p.y;
+  state.bursts.push({ x: next.x, y: next.y - 120, t: 0, color: next.banner });
+  showBanner(state, 'BEAM TRAVEL', `${here.short} → ${next.short} · network ${lit.length}/5 towers`, 2.8);
+  state.events.push('tower');
+  return true;
+}
+
+// End-of-survey settlement: a quantified grade, not just a banner.
+export function surveyScore(state) {
+  const q = state.quest;
+  const seconds = q.finishedAt !== null && q.finishedAt !== undefined
+    ? Math.max(1, q.finishedAt - (q.startedAt || 0)) : null;
+  const points = q.litTowers.size * 1000 + q.discovered.size * 250 + q.crystals * 60
+    + (seconds ? Math.max(0, 1800 - Math.round(seconds)) : 0);
+  const grade = points >= 8200 ? 'S — Master Surveyor' : points >= 7000 ? 'A — Chief Cartographer'
+    : points >= 5800 ? 'B — Road Warden' : 'C — Apprentice Surveyor';
+  return { points, grade, seconds };
 }
 
 export function surveyPercent(state) {

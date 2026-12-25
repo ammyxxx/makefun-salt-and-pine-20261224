@@ -5,9 +5,15 @@
 //    faster, snow+sand slow boots. Code: player.js, vehicle.js, terrain.js.
 // 3. World: 5 towns, 5 towers, 8 landmarks, 24 crystals, day cycle.
 //    Code: world-gen.js, entities.js, render-world.js, minimap.js (M map).
-// 4. Screenshots: cover=riding Bramble to Saltspire (2/5 lit), map=3/5
-//    lit vs dark, quest=Pinewatch lit, vehicle=skiff on Mirror Lake.
-// 5. Honest limits: no save file, no network, no build step; static game/.
+// 4. Systems depth: lit towers form a beam network (rotating beams +
+//    gold arcs, render-world.js/minimap.js) and T fast-travels between
+//    them for 30 stamina (quests.js fastTravel); every 6 crystals =
+//    +25 stamina cap/+6% stride; squall fronts slow all travel on a
+//    95s cycle (state.js/player.js); ending shows score+grade.
+// 5. Screenshots: cover=golden-hour ride to Saltspire (2/5 lit, beam
+//    network visible), map=3/5 lit with beam arcs, quest=Pinewatch lit
+//    at dusk, vehicle=skiff on Mirror Lake.
+// 6. Honest limits: no save file, no network, no build step; static game/.
 // Salt & Pine hand-in program.
 //
 // Copies the playable game (game/) and its screenshots (screenshots/)

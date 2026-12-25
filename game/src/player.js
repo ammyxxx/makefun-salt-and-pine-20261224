@@ -5,7 +5,7 @@ import { TOWERS, terrainAt } from './world-gen.js';
 import { TUNING } from './config.js';
 import { clamp, dist } from './random.js';
 import { vehicleSpeed, canEnter, nearBeast, nearBoat, mountBeast, dismountBeast, boardBoat, leaveBoat, syncVehicleToPlayer } from './vehicle.js';
-import { talkToElder, lightTower, showBanner } from './quests.js';
+import { talkToElder, lightTower, showBanner, staminaCap, strideBonus } from './quests.js';
 
 export function createPlayer(x, y) {
   return {
@@ -59,7 +59,10 @@ export function updatePlayer(state, input, dt) {
   p.biome = terrain.biome;
   p.onRoad = terrain.onRoad && !terrain.water;
 
-  let top = vehicleSpeed(p.mode);
+  let top = vehicleSpeed(p.mode) * strideBonus(state);
+  // Weather front: a squall rolls over the continent on a fixed cycle
+  // and genuinely slows every travel mode — route choice includes timing.
+  if (state.weather.squall) top *= p.mode === 'boat' ? 0.62 : 0.8;
   if (p.mode === 'foot') {
     top *= terrain.speed;
     const wantsSprint = input.sprint && len > 0 && !p.exhausted && p.stamina > 1;
@@ -68,12 +71,12 @@ export function updatePlayer(state, input, dt) {
       p.stamina = Math.max(0, p.stamina - TUNING.staminaDrain * dt);
       if (p.stamina <= 0) p.exhausted = true;
     } else {
-      p.stamina = Math.min(100, p.stamina + TUNING.staminaRegen * dt);
+      p.stamina = Math.min(staminaCap(state), p.stamina + TUNING.staminaRegen * dt);
       if (p.exhausted && p.stamina > 30) p.exhausted = false;
     }
   } else if (p.mode === 'beast') {
     top *= terrain.onRoad ? 1.12 : Math.max(terrain.speed, 0.8);
-    p.stamina = Math.min(100, p.stamina + TUNING.staminaRegen * dt);
+    p.stamina = Math.min(staminaCap(state), p.stamina + TUNING.staminaRegen * dt);
   }
 
   // Acceleration gives the surveyor weight; stopping is quicker than starting.

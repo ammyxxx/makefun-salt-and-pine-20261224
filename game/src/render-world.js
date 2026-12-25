@@ -156,6 +156,94 @@ function drawLabels(ctx, state, view) {
   }
 }
 
+// Lit towers throw a rotating survey beam and a vertical light pillar;
+// two or more lit towers are joined by a pulsing network line — the map
+// visibly reconnecting itself. This is also the fast-travel network (T).
+function drawTowerBeams(ctx, state) {
+  const lit = TOWERS.filter((t) => state.quest.litTowers.has(t.id));
+  if (!lit.length) return;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < lit.length; i++) {
+    for (let j = i + 1; j < lit.length; j++) {
+      const a = lit[i], b = lit[j];
+      const grad = ctx.createLinearGradient(a.x, a.y - 170, b.x, b.y - 170);
+      grad.addColorStop(0, 'rgba(255,205,90,0.34)');
+      grad.addColorStop(0.5, 'rgba(255,235,170,0.10)');
+      grad.addColorStop(1, 'rgba(255,205,90,0.34)');
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 3.2;
+      ctx.setLineDash([22, 26]);
+      ctx.lineDashOffset = -state.time * 90;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y - 170);
+      ctx.quadraticCurveTo((a.x + b.x) / 2, Math.min(a.y, b.y) - 330, b.x, b.y - 170);
+      ctx.stroke();
+    }
+  }
+  ctx.setLineDash([]);
+  for (const tower of lit) {
+    const fx = tower.x, fy = tower.y - 172;
+    const pillar = ctx.createLinearGradient(0, fy - 340, 0, fy);
+    pillar.addColorStop(0, 'rgba(255,220,130,0)');
+    pillar.addColorStop(1, 'rgba(255,220,130,0.30)');
+    ctx.fillStyle = pillar;
+    ctx.beginPath();
+    ctx.moveTo(fx - 13, fy); ctx.lineTo(fx + 13, fy);
+    ctx.lineTo(fx + 42, fy - 340); ctx.lineTo(fx - 42, fy - 340);
+    ctx.closePath(); ctx.fill();
+    const angle = state.time * 0.55 + tower.x * 0.01;
+    const beam = ctx.createLinearGradient(fx, fy, fx + Math.cos(angle) * 520, fy + Math.sin(angle) * 150);
+    beam.addColorStop(0, 'rgba(255,230,160,0.28)');
+    beam.addColorStop(1, 'rgba(255,230,160,0)');
+    ctx.fillStyle = beam;
+    ctx.beginPath();
+    ctx.moveTo(fx, fy);
+    ctx.lineTo(fx + Math.cos(angle - 0.055) * 520, fy + Math.sin(angle - 0.055) * 150);
+    ctx.lineTo(fx + Math.cos(angle + 0.055) * 520, fy + Math.sin(angle + 0.055) * 150);
+    ctx.closePath(); ctx.fill();
+    const glow = ctx.createRadialGradient(fx, fy, 4, fx, fy, 72);
+    glow.addColorStop(0, 'rgba(255,240,190,0.45)');
+    glow.addColorStop(1, 'rgba(255,240,190,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(fx, fy, 72, 0, 6.29); ctx.fill();
+  }
+  ctx.restore();
+}
+
+// A deterministic bird flock crosses the continent; fireflies rise at dusk.
+function drawBirdsAndFireflies(ctx, state) {
+  ctx.save();
+  const dark = 1 - daylight(state.dayT);
+  for (let flock = 0; flock < 2; flock++) {
+    const t = (state.time * (26 + flock * 9) + flock * 1500) % 3400 - 400;
+    const baseY = 240 + flock * 620 + Math.sin(state.time * 0.4 + flock * 2) * 60;
+    ctx.strokeStyle = 'rgba(23,50,59,0.72)';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 9; i++) {
+      const bx = t - Math.abs(i - 4) * 34, by = baseY + Math.abs(i - 4) * 17 + Math.sin(state.time * 6 + i) * 3;
+      const flap = Math.sin(state.time * 9 + i * 1.3) * 7;
+      ctx.beginPath();
+      ctx.moveTo(bx - 13, by - flap);
+      ctx.quadraticCurveTo(bx, by + 5, bx + 13, by - flap);
+      ctx.stroke();
+    }
+  }
+  if (dark > 0.25) {
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 70; i++) {
+      const hx = hash2(i, 7) * 2600, hy = hash2(i, 13) * 1700;
+      const x = hx + Math.sin(state.time * 0.9 + i * 2.1) * 26;
+      const y = hy + Math.cos(state.time * 0.7 + i * 1.7) * 18;
+      const a = (0.25 + 0.75 * Math.abs(Math.sin(state.time * 1.6 + i))) * dark;
+      ctx.fillStyle = `rgba(255,236,150,${a * 0.85})`;
+      ctx.beginPath(); ctx.arc(x, y, 2.6, 0, 6.29); ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
 function drawClouds(ctx, state, view) {
   for (const cloud of state.clouds) {
     if (!inView(view, cloud.x, cloud.y, 420)) continue;
@@ -176,10 +264,14 @@ function drawWeather(ctx, state) {
   const kind = state.weather.kind;
   ctx.save();
   for (const drop of state.weather.drops) {
-    const speed = kind === 'snow' ? 26 : kind === 'sand' ? 90 : 38;
+    const speed = kind === 'rain' ? 330 : kind === 'snow' ? 26 : kind === 'sand' ? 90 : 38;
     const x = ((drop.x * VIEW_W + state.time * speed * drop.s + Math.sin(state.time + drop.drift) * 22) % (VIEW_W + 40)) - 20;
     const y = ((drop.y * VIEW_H + state.time * speed * 0.72 * drop.s) % (VIEW_H + 40)) - 20;
-    if (kind === 'snow') {
+    if (kind === 'rain') {
+      ctx.strokeStyle = 'rgba(190,225,245,0.62)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 7 * drop.s, y + 22 * drop.s); ctx.stroke();
+    } else if (kind === 'snow') {
       ctx.fillStyle = 'rgba(255,255,255,0.9)';
       ctx.beginPath(); ctx.arc(x, y, 2.6 * drop.s, 0, 6.29); ctx.fill();
     } else if (kind === 'petals') {
@@ -210,7 +302,13 @@ function drawDayTint(ctx, state) {
   const sun = Math.sin(state.dayT * Math.PI * 2 - Math.PI / 2);
   const golden = clamp(1 - Math.abs(sun) * 2.6, 0, 1) * (sun > -0.25 ? 1 : 0);
   if (golden > 0.03) {
-    ctx.fillStyle = `rgba(255,154,60,${golden * 0.14})`;
+    ctx.fillStyle = `rgba(255,154,60,${golden * 0.22})`;
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    // low sun glow bleeding in from the west edge
+    const sunGlow = ctx.createRadialGradient(0, VIEW_H * 0.42, 40, 0, VIEW_H * 0.42, VIEW_W * 0.72);
+    sunGlow.addColorStop(0, `rgba(255,196,96,${golden * 0.42})`);
+    sunGlow.addColorStop(1, 'rgba(255,196,96,0)');
+    ctx.fillStyle = sunGlow;
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   }
   const vignette = ctx.createRadialGradient(VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.52, VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.98);
@@ -237,6 +335,8 @@ export function renderScene(ctx, state) {
   drawDecor(ctx, state, view);
   if (state.screen !== 'title') drawRouteLine(ctx, state);
   for (const item of collectDrawables(state, view)) item.draw(ctx);
+  drawTowerBeams(ctx, state);
+  drawBirdsAndFireflies(ctx, state);
   for (const burst of state.bursts) drawBurst(ctx, burst);
   drawLabels(ctx, state, view);
   drawClouds(ctx, state, view);

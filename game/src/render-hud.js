@@ -2,7 +2,7 @@
 // interaction prompt, dialogue, banners, title and ending screens.
 import { PALETTE, FONT_TITLE, FONT_BODY, MODE_LABELS } from './config.js';
 import { TOWERS, LANDMARKS } from './world-gen.js';
-import { currentObjective, formatClock } from './quests.js';
+import { currentObjective, formatClock, staminaCap, surveyScore } from './quests.js';
 import { findInteraction } from './player.js';
 import { drawMinimap, drawBigMap } from './minimap.js';
 import { clamp, dist } from './random.js';
@@ -102,7 +102,7 @@ export function drawStatusBar(ctx, state, viewH) {
   ctx.beginPath(); ctx.roundRect(210, viewH - 80, 128, 13, 6); ctx.fill();
   ctx.fillStyle = p.exhausted ? PALETTE.coral : '#7fd08a';
   ctx.beginPath();
-  ctx.roundRect(210, viewH - 80, Math.max(10, 128 * (p.stamina / 100)), 13, 6);
+  ctx.roundRect(210, viewH - 80, Math.max(10, 128 * (p.stamina / staminaCap(state))), 13, 6);
   ctx.fill();
   ctx.fillStyle = PALETTE.muted;
   ctx.font = `bold 11px ${FONT_BODY}`;
@@ -117,11 +117,11 @@ export function drawStatusBar(ctx, state, viewH) {
 }
 
 export function drawControlsHint(ctx, viewW, viewH) {
-  panel(ctx, viewW - 368, viewH - 62, 350, 44, 12);
+  panel(ctx, viewW - 408, viewH - 62, 390, 44, 12);
   ctx.fillStyle = PALETTE.cream;
   ctx.font = `bold 14px ${FONT_BODY}`;
   ctx.textAlign = 'center';
-  ctx.fillText('WASD · Shift sprint · E interact · M map', viewW - 193, viewH - 34);
+  ctx.fillText('WASD · Shift sprint · E interact · T beam · M map', viewW - 213, viewH - 34);
 }
 
 export function drawInteractPrompt(ctx, state, viewW, viewH) {
@@ -206,7 +206,8 @@ export function drawTitleScreen(ctx, state, viewW, viewH) {
   const lines = [
     'WASD / arrows — move        Shift — sprint',
     'E — talk, light towers, ride, sail',
-    'M — parchment map        Mouse — click to travel',
+    'M — parchment map        T — beam travel between lit towers',
+    'Mouse — click to travel        Crystals upgrade stamina + stride',
     'Wheel — zoom        Roads are faster than fields',
   ];
   lines.forEach((line, i) => ctx.fillText(line, 104, 478 + i * 30));
@@ -243,10 +244,12 @@ export function drawEndingScreen(ctx, state, viewW, viewH) {
     ['Landmarks discovered', `${q.discovered.size} / ${LANDMARKS.length}`],
     ['Salt crystals', `${q.crystals} / 24`],
     ['Survey time', formatClock(elapsed)],
+    ['Survey score', `${surveyScore(state).points} pts`],
+    ['Grade', surveyScore(state).grade],
   ];
   ctx.font = `bold 21px ${FONT_BODY}`;
   rows.forEach(([label, value], i) => {
-    const y = 356 + i * 42;
+    const y = 344 + i * 34;
     ctx.textAlign = 'left';
     ctx.fillStyle = PALETTE.muted;
     ctx.fillText(label, viewW / 2 - 260, y);

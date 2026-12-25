@@ -120,6 +120,23 @@ export function drawBigMap(ctx, state, viewW, viewH) {
   ctx.moveTo(x + state.player.x * sx, y + state.player.y * sy);
   ctx.lineTo(x + obj.x * sx, y + obj.y * sy);
   ctx.stroke(); ctx.setLineDash([]);
+  // beam network: gold arcs joining every pair of lit towers
+  const litTowers = TOWERS.filter((t) => state.quest.litTowers.has(t.id));
+  ctx.strokeStyle = 'rgba(242,179,61,0.85)';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([7, 7]);
+  ctx.lineDashOffset = -state.time * 26;
+  for (let i = 0; i < litTowers.length; i++) {
+    for (let j = i + 1; j < litTowers.length; j++) {
+      const a = litTowers[i], b = litTowers[j];
+      ctx.beginPath();
+      ctx.moveTo(x + a.x * sx, y + a.y * sy);
+      ctx.quadraticCurveTo(x + (a.x + b.x) / 2 * sx, y + (Math.min(a.y, b.y) - 190) * sy,
+        x + b.x * sx, y + b.y * sy);
+      ctx.stroke();
+    }
+  }
+  ctx.setLineDash([]);
   ctx.restore();
 
   ctx.save();
@@ -165,6 +182,7 @@ export function drawBigMap(ctx, state, viewW, viewH) {
   ctx.font = `15px ${FONT_BODY}`;
   const rows = [
     ['#f2b33d', 'Tower lit'], ['#5d6b72', 'Tower dark'],
+    ['#f2b33d', 'Beam network (T)'],
     ['#fff7e6', 'Town'], ['#1f7a72', 'Landmark found'],
     ['#dec084', 'Road (fast)'], ['#3d9db8', 'River / lake'],
     ['#3f7d43', 'Pine forest'], ['#ecc27e', 'Dunes'],

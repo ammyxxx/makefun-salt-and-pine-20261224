@@ -24,6 +24,7 @@ export function attachInput(canvas, state, input, hooks) {
     if (key === 'enter') hooks.onEnter();
     else if (key === 'e' || key === ' ') hooks.onInteract();
     else if (key === 'm') hooks.onToggleMap();
+    else if (key === 't') hooks.onBeamTravel();
     else if (key === 'escape') hooks.onEscape();
     else if (key === 'r') hooks.onRestart();
   });

@@ -32,6 +32,14 @@ boots, so choosing a route — road, shore, river, open water — is the game.
   or leave the skiff, read road signs.
 - **M** opens the parchment map; the corner minimap, compass and dashed
   route always point at the current objective.
+- **T** rides the beam network: lit towers throw rotating survey beams
+  and are joined by pulsing gold arcs — stand at a lit tower and press
+  T to travel to the next one for 30 stamina. The network grows with
+  every tower you light.
+- Every 6 salt crystals upgrade you permanently (+25 stamina cap, +6%
+  stride). A squall front rolls over the continent every ~95 seconds
+  and slows every travel mode (the skiff most), so timing is a route
+  choice too. Finishing earns a quantified survey score and grade.
 - Speak with Elder Maren in Saltmere, light Brinewatch, Pinewatch,
   Saltspire, Frostwatch and Dunewatch in any order, then bring the finished
   map home. Twenty-four salt crystals and eight landmarks reward wandering.
