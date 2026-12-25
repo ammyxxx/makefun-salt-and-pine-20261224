@@ -749,7 +749,18 @@ function drawPersonBody(ctx, opts) {
     ctx.beginPath(); ctx.moveTo(1.4, -66); ctx.lineTo(-8, -68); ctx.stroke();
   }
   const hair = look.hair || '#5d4028';
-  if (look.hairStyle === 'bun') {
+  if (look.hairStyle === 'ponytail') {
+    ctx.fillStyle = hair;
+    ctx.beginPath(); ctx.arc(0, -69, 11.5, Math.PI, 0); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(-13, -58, 5, 15, 0.25, 0, 6.29); ctx.fill();
+    ctx.fillStyle = look.trim || '#f2b33d';
+    ctx.beginPath(); ctx.arc(-9, -72, 3, 0, 6.29); ctx.fill();
+  } else if (look.hairStyle === 'bob') {
+    ctx.fillStyle = hair;
+    ctx.beginPath(); ctx.arc(0, -66, 12.5, Math.PI * 0.92, Math.PI * 2.08); ctx.fill();
+    ctx.fillRect(-12.5, -68, 5.5, 17);
+    ctx.fillRect(7, -68, 5.5, 15);
+  } else if (look.hairStyle === 'bun') {
     ctx.fillStyle = hair;
     ctx.beginPath(); ctx.arc(-4, -76, 6, 0, 6.29); ctx.fill();
     ctx.beginPath(); ctx.arc(0, -69, 11.5, Math.PI * 1.02, Math.PI * 1.98); ctx.fill();
@@ -782,7 +793,12 @@ function drawPersonBody(ctx, opts) {
     ctx.beginPath(); ctx.arc(0, -68, 11.5, Math.PI, 0); ctx.fill();
     ctx.fillRect(-11.5, -70, 23, 5);
   }
-  if (hat === 'surveyor') {
+  if (hat === 'knit') { // red knit cap with folded brim
+    ctx.fillStyle = look.trim || '#B75F48';
+    ctx.beginPath(); ctx.ellipse(0, -70, 13, 10, 0, Math.PI, 0); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(-13, -72, 26, 6, 3); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, -80, 4, 0, 6.29); ctx.fill();
+  } else if (hat === 'surveyor') {
     ctx.fillStyle = '#8a5a33';
     ctx.beginPath(); ctx.ellipse(1, -72, 19, 5.5, 0, 0, 6.29); ctx.fill();
     ctx.beginPath(); ctx.roundRect(-9, -86, 20, 15, 6); ctx.fill();
@@ -860,7 +876,36 @@ function drawPersonBody(ctx, opts) {
   // Job prop in the front hand — readable silhouette per trade.
   const hx = 15 + swing * 0.7, hy = -27;
   ctx.lineCap = 'round';
-  if (look.prop === 'staff') {
+  if (look.prop === 'shovel') {
+    ctx.strokeStyle = '#6d4a2a'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(hx - 2, hy - 18); ctx.lineTo(hx + 8, hy + 12); ctx.stroke();
+    ctx.fillStyle = '#8d99a4';
+    ctx.beginPath(); ctx.ellipse(hx + 11, hy + 17, 7, 9, 0.5, 0, 6.29); ctx.fill();
+    ctx.fillStyle = '#B38C50'; // brass gear at the collar
+    ctx.beginPath(); ctx.arc(2, -50, 4.6, 0, 6.29); ctx.fill();
+    ctx.fillStyle = coat;
+    ctx.beginPath(); ctx.arc(2, -50, 2, 0, 6.29); ctx.fill();
+  } else if (look.prop === 'watch') {
+    ctx.strokeStyle = '#D3A34F'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-4, -52); ctx.quadraticCurveTo(4, -40, hx - 2, hy + 2); ctx.stroke();
+    ctx.fillStyle = '#D3A34F';
+    ctx.beginPath(); ctx.arc(hx, hy + 8, 7, 0, 6.29); ctx.fill();
+    ctx.fillStyle = '#F4EEDC';
+    ctx.beginPath(); ctx.arc(hx, hy + 8, 5, 0, 6.29); ctx.fill();
+    ctx.strokeStyle = '#574435'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(hx, hy + 8); ctx.lineTo(hx, hy + 4); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(hx, hy + 8); ctx.lineTo(hx + 3, hy + 9); ctx.stroke();
+  } else if (look.prop === 'wrench') {
+    ctx.strokeStyle = '#8d99a4'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(hx - 4, hy + 12); ctx.lineTo(hx + 10, hy - 12); ctx.stroke();
+    ctx.beginPath(); ctx.arc(hx + 13, hy - 16, 7, Math.PI * 0.7, Math.PI * 2.1); ctx.stroke();
+  } else if (look.prop === 'key') {
+    ctx.strokeStyle = '#AD8951'; ctx.lineWidth = 3.4;
+    ctx.beginPath(); ctx.arc(hx + 2, hy + 2, 6, 0, 6.29); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(hx + 6, hy + 6); ctx.lineTo(hx + 16, hy + 16); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(hx + 13, hy + 13); ctx.lineTo(hx + 18, hy + 10); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(hx + 16, hy + 16); ctx.lineTo(hx + 21, hy + 13); ctx.stroke();
+  } else if (look.prop === 'staff') {
     ctx.strokeStyle = '#6d4a2a'; ctx.lineWidth = 4;
     ctx.beginPath(); ctx.moveTo(hx + 3, -64); ctx.lineTo(hx + 6, 0); ctx.stroke();
     ctx.fillStyle = '#7fe3dc';

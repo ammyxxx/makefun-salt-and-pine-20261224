@@ -130,9 +130,12 @@ headscarf, guide with straw hat and scroll.
   that fades foreground roofs instead of breaking its pitch, per-face sun lighting,
   a six-colour HUD (deep-sea green, pine green, salt-paper white, dim
   salt paper, salt-crystal gold, tide teal) and a conventional start
-  screen — 盐屿 / SALT & PINE, English introduction, Start / Continue /
-  Settings menu (sound + camera speed; Esc pauses back to it, Continue
-  resumes) — over an opening cinematic that orbits the five towers in
+  screen — centred 盐屿 / SALT & PINE title, one-line English tagline,
+  big centred Start Game / Character / Settings menu (Character page
+  shows six selectable protagonist designs applied in world and
+  dialogue; sound + camera speed in Settings; Esc pauses back to it,
+  Start Game resumes) —
+  over an opening cinematic that orbits the five towers in
   turn while a townsfolk carousel introduces all 20 NPCs by portrait,
   name, town and one line (no gameplay HUD on the title screen),
   distance fog and a dusk sky — same renderer in the browser and in

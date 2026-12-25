@@ -15,6 +15,7 @@ import { createAudio } from './audio.js';
 import { applyShotScenario } from './shots.js';
 import {
   moveTitleMenu, confirmTitleMenu, closeTitleSettings, menuItems,
+  moveCharacterCursor, chooseCharacter,
 } from './title.js';
 
 const canvas = document.getElementById('game');
@@ -51,14 +52,7 @@ function enterPlay() {
 }
 function titleAction(action) {
   if (action === 'start') {
-    if (state.title.started) {
-      const keep = { ...state.title };
-      Object.assign(state, resetGame(state));
-      state.title = keep;
-      window.__saltAndPine = state;
-    }
-    enterPlay();
-  } else if (action === 'continue') {
+    // Start Game begins the survey, or resumes it after Esc pause.
     enterPlay();
   } else if (action === 'settings-change') {
     audio.setEnabled(state.title.sound);
@@ -71,8 +65,14 @@ const hitRect = (rects, x, y) => (rects || []).findIndex(
 attachInput(canvas, state, input, {
   onFirstGesture: () => { if (state.title.sound) audio.ensureStarted(); },
   onTitleMove: (dir) => moveTitleMenu(state, dir),
+  onTitleCharacterMove: (dx, dy) => moveCharacterCursor(state, dx, dy),
   onTitleConfirm: () => titleAction(confirmTitleMenu(state)),
   onTitleClick: (x, y) => {
+    if (state.title.characterOpen) {
+      const hit = hitRect(state.title.characterRects, x, y);
+      if (hit >= 0) chooseCharacter(state, hit);
+      return;
+    }
     if (state.title.settingsOpen) {
       const hit = hitRect(state.title.settingsRects, x, y);
       if (hit >= 0) { state.title.settingsIndex = hit; titleAction(confirmTitleMenu(state)); }
@@ -85,6 +85,11 @@ attachInput(canvas, state, input, {
     }
   },
   onTitleHover: (x, y) => {
+    if (state.title.characterOpen) {
+      const hit = hitRect(state.title.characterRects, x, y);
+      if (hit >= 0) state.title.characterCursor = hit;
+      return;
+    }
     if (state.title.settingsOpen) {
       const hit = hitRect(state.title.settingsRects, x, y);
       if (hit >= 0) state.title.settingsIndex = hit;
@@ -122,9 +127,9 @@ attachInput(canvas, state, input, {
     if (state.screen === 'title') { closeTitleSettings(state); return; }
     if (state.mapOpen) { state.mapOpen = false; return; }
     if (state.screen === 'play' && !state.quest.dialogue) {
-      // Pause back to the start menu; Continue resumes this survey.
+      // Pause back to the start menu; Start Game resumes this survey.
       state.screen = 'title';
-      state.title.menuIndex = 1;
+      state.title.menuIndex = 0;
       state.title.settingsOpen = false;
     }
   },

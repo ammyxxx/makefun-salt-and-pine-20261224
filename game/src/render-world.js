@@ -16,6 +16,7 @@ import { drawHud } from './render-hud.js';
 import { currentObjective } from './quests.js';
 import { daylight } from './state.js';
 import { clamp, dist, hash2, valueNoise } from './random.js';
+import { selectedCharacter } from './title.js';
 
 // World scale (Gemini-agreed, zhi: proportion still too big):
 // 24 units = 1 m, entities scaled 0.70 overall — person 1.26 m,
@@ -629,7 +630,7 @@ function buildLandmark(scene, lm, time) {
 }
 
 function buildPerson(scene, x, y, opts) {
-  const { coat, skin, hair, hat, scale = 1, phase = 0, moving = false, yaw = 0, trim, zOff = 0, seated = false } = opts;
+  const { coat, skin, hair, hat, scale = 1, phase = 0, moving = false, yaw = 0, trim, zOff = 0, seated = false, hairStyle, prop } = opts;
   const z = heightAt(x, y) + zOff;
   const sc = scale * (PERSON_M * M / 90.5); // authored 90.5u tall -> 1.26 m
   const bob = moving ? Math.abs(Math.sin(phase)) * 4 : Math.sin(phase * 0.4) * 1.2;
@@ -683,14 +684,52 @@ function buildPerson(scene, x, y, opts) {
   const flutter = Math.sin(phase * 1.6) * 4 * sc;
   const tail = P(flutter, -17 * sc);
   scene.box(tail[0], tail[1], z + 42 * sc + bob * sc, 10 * sc, 3.4 * sc, 22 * sc, scarfCol, yaw + flutter * 0.02);
-  if (hat === 'hood') scene.cone(x, y, z + 78 * sc + bob * sc, 17 * sc, 26 * sc, coat, 7);
+  // Character-page prop in the right hand (shovel/watch/wrench/key).
+  if (prop) {
+    const hand = P(24 * sc, (moving ? -swing : 0) * 0.7 * sc);
+    if (prop === 'shovel') {
+      scene.box(hand[0], hand[1], z + 12 * sc, 4 * sc, 4 * sc, 34 * sc, '#6D4A2A', yaw);
+      scene.sphere(hand[0], hand[1], z + 6 * sc, 8 * sc, '#8D99A4', 1, 10 * sc, 7);
+    } else if (prop === 'watch' || prop === 'key') {
+      scene.sphere(hand[0], hand[1], z + 24 * sc, 6 * sc, trim || '#D3A34F', 1, 6 * sc, 8);
+    } else if (prop === 'wrench' || prop === 'hammer') {
+      scene.box(hand[0], hand[1], z + 22 * sc, 4 * sc, 4 * sc, 24 * sc, '#8D99A4', yaw);
+      scene.sphere(hand[0], hand[1], z + 36 * sc, 6 * sc, '#8D99A4', 1, 6 * sc, 7);
+    } else if (prop === 'satchel') {
+      const bag = P(24 * sc, 0);
+      scene.box(bag[0], bag[1], z + 24 * sc, 10 * sc, 16 * sc, 18 * sc, '#7A4A2A', yaw);
+    }
+  }
+  if (hairStyle === 'ponytail') {
+    const tail = P(0, -15 * sc);
+    scene.box(tail[0], tail[1], z + 62 * sc + bob * sc, 9 * sc, 7 * sc, 34 * sc, hair || '#171D1B', yaw);
+  } else if (hairStyle === 'braid') {
+    const braid = P(-15 * sc, 4 * sc);
+    scene.box(braid[0], braid[1], z + 58 * sc + bob * sc, 8 * sc, 8 * sc, 36 * sc, hair || '#211E20', yaw);
+  } else if (hairStyle === 'bun') {
+    scene.sphere(x, y, z + 93 * sc + bob * sc, 7 * sc, hair || '#29231F');
+  }
+  if (hat === 'knit') {
+    scene.sphere(x, y, z + 84 * sc + bob * sc, 14.5 * sc, trim || '#B75F48', 1, 10 * sc, 9);
+    scene.cylinder(x, y, z + 79 * sc + bob * sc, 14.5 * sc, 14.5 * sc, 6 * sc, trim || '#B75F48', 9);
+    scene.sphere(x, y, z + 95 * sc + bob * sc, 5 * sc, trim || '#B75F48');
+  } else if (hat === 'hood') scene.cone(x, y, z + 78 * sc + bob * sc, 17 * sc, 26 * sc, coat, 7);
   else if (hat === 'straw' || hat === 'souwester') {
     scene.cylinder(x, y, z + 86 * sc + bob * sc, 23 * sc, 23 * sc, 4 * sc, hat === 'straw' ? '#E3C878' : '#F2B33D', 8);
     scene.sphere(x, y, z + 90 * sc + bob * sc, 12 * sc, hat === 'straw' ? '#E3C878' : '#F2B33D');
   } else if (hat === 'furhood') scene.sphere(x, y, z + 78 * sc + bob * sc, 16 * sc, '#E8E2D4');
   else if (hat === 'scarf') scene.sphere(x, y, z + 79 * sc + bob * sc, 15 * sc, trim || '#C9452C');
   else if (hat === 'mushroom') scene.cone(x, y, z + 82 * sc + bob * sc, 21 * sc, 15 * sc, '#D94F3D', 8);
+  else if (hairStyle === 'bob') scene.sphere(x, y, z + 79 * sc + bob * sc, 14.5 * sc, hair || '#292F32', 1, 15 * sc, 9);
   else scene.sphere(x, y, z + 81 * sc + bob * sc, 13 * sc, hair || '#3A2A1E', 1, 11 * sc, 9);
+}
+
+function heroLook(state) {
+  const ch = selectedCharacter(state);
+  return {
+    coat: ch.coat, skin: ch.skin, hair: ch.hair, hat: ch.hat,
+    trim: ch.trim, hairStyle: ch.hairStyle, prop: ch.prop,
+  };
 }
 
 function buildBeast(scene, beast, rider, state) {
@@ -781,8 +820,8 @@ function buildBeast(scene, beast, rider, state) {
   scene.box(bridle[0], bridle[1], z + 18.5 + bob, 4.2, 10.5, 3.2, '#B3542E', yaw);
   if (rider) {
     buildPerson(scene, x, y, {
-      coat: '#2E5C50', skin: '#E8B48C', hair: '#2C2118', hat: 'none',
-      phase: p.phase, moving: false, yaw: yaw + Math.PI / 2, trim: '#D1A45F',
+      ...heroLook(state),
+      phase: p.phase, moving: false, yaw: yaw + Math.PI / 2,
       zOff: 17.5, seated: true,
     });
   }
@@ -822,8 +861,8 @@ function buildBoat(scene, boat, rider, state) {
   scene.sphere(x - 3, y, z + 86, 4.2, '#FFD98A');
   if (rider) {
     buildPerson(scene, x - 28, y + 8, {
-      coat: '#2E5C50', skin: '#E8B48C', hair: '#2C2118', hat: 'none',
-      phase: p.phase, moving: false, yaw: yaw + Math.PI / 2, trim: '#D1A45F', zOff: 23,
+      ...heroLook(state),
+      phase: p.phase, moving: false, yaw: yaw + Math.PI / 2, zOff: 23,
     });
   }
 }
@@ -1096,8 +1135,8 @@ export function renderScene(ctx, state) {
   else {
     const yaw = p.moving ? Math.atan2(p.vy, p.vx) + Math.PI / 2 : pose.yaw + Math.PI / 2;
     buildPerson(scene, p.x, p.y, {
-      coat: '#2E5C50', skin: '#E8B48C', hair: '#2C2118', hat: 'none',
-      phase: p.phase, moving: p.moving, yaw, trim: '#D1A45F',
+      ...heroLook(state),
+      phase: p.phase, moving: p.moving, yaw,
     });
     const z = heightAt(p.x, p.y);
     scene.cylinder(p.x + 9, p.y, z, 1.3, 1, 35, '#6D4A2A', 5);

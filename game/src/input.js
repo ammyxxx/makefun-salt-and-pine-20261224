@@ -27,7 +27,11 @@ export function attachInput(canvas, state, input, hooks) {
     recompute();
     // Start screen menu owns the keyboard: navigate + confirm.
     if (state.screen === 'title') {
-      if (key === 'arrowup' || key === 'w') hooks.onTitleMove(-1);
+      if (state.title && state.title.characterOpen
+        && (key === 'arrowleft' || key === 'a')) hooks.onTitleCharacterMove(-1, 0);
+      else if (state.title && state.title.characterOpen
+        && (key === 'arrowright' || key === 'd')) hooks.onTitleCharacterMove(1, 0);
+      else if (key === 'arrowup' || key === 'w') hooks.onTitleMove(-1);
       else if (key === 'arrowdown' || key === 's') hooks.onTitleMove(1);
       else if (key === 'enter' || key === 'e' || key === ' ') hooks.onTitleConfirm();
       else if (key === 'escape') hooks.onEscape();
