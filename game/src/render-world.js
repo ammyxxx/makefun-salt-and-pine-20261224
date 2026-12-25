@@ -52,20 +52,23 @@ export function heightAt(x, y) {
 }
 
 function cameraPose(state) {
-  // Gemini back-view camera (zhi: normal view square behind the
-  // character's back): distance 4.6 m, height 1.5 m, target 0.95 m,
-  // pitch -6.82 deg, horizontal offset 0, person ~29% of screen
-  // height at fov 50. Beast/boat pull back proportionally so the
-  // mount/hull fits the same framing. Wheel zoom scales distance
-  // and height together, keeping the pitch.
+  // GPT image review (zhi: back view sat too high / top-down):
+  // pitch lowered to 10 deg in normal play and 8 deg for the cover
+  // framing, camera pulled back so the back no longer steals the
+  // subject (tower/town ahead), and the frame shifted up so the
+  // horizon sits at 27.8% of screen height (200/720). Horizontal
+  // offset stays 0 — square behind the character's back. Wheel
+  // zoom scales distance and height together, keeping the pitch.
   const p = state.player;
   const yaw = state.camera.yaw != null ? state.camera.yaw : (state.camera.angle || 0) - Math.PI / 2;
   const zoom = state.camera.zoom || 1.65;
+  const pitchDeg = state.camera.pitchDeg != null ? state.camera.pitchDeg : 10;
+  const pitch = pitchDeg * Math.PI / 180;
   const rig = p.mode === 'beast'
-    ? { dist: 7.4, height: 2.45, target: 1.55 }
+    ? { dist: 9.4, target: 1.55 }
     : p.mode === 'boat'
-      ? { dist: 9.2, height: 2.9, target: 1.7 }
-      : { dist: 4.6, height: 1.5, target: 0.95 };
+      ? { dist: 11.4, target: 1.7 }
+      : { dist: 5.5, target: 0.95 };
   const k = 1.65 / zoom;
   const back = rig.dist * M * k;
   const ground = heightAt(p.x, p.y);
@@ -74,8 +77,16 @@ function cameraPose(state) {
   const cy = ty - Math.sin(yaw) * back;
   // No house-lift: occluders fade instead, so the back view and
   // pitch never break. Only terrain clearance keeps us above ground.
-  const cz = Math.max(tz + (rig.height - rig.target) * M * k, heightAt(cx, cy) + 13);
-  return { yaw, tx, ty, tz, cx, cy, cz };
+  const cz = Math.max(tz + Math.tan(pitch) * back, heightAt(cx, cy) + 13);
+  // Frame shift: principal point above centre puts the horizon at
+  // 27.8% (200px) for the pitch in use — cover 8 deg -> frameY 308,
+  // normal 10 deg -> frameY 336, both horizonY = 200.
+  const focal = (VIEW_H / 2) / Math.tan((50 * Math.PI / 180) / 2);
+  const frameY = state.camera.frameY != null
+    ? state.camera.frameY
+    : VIEW_H * 0.278 + focal * Math.tan(pitch);
+  const horizonY = frameY - focal * Math.tan(pitch);
+  return { yaw, tx, ty, tz, cx, cy, cz, pitchDeg, frameY, horizonY };
 }
 
 function segDist(px, py, ax, ay, bx, by) {
@@ -115,7 +126,7 @@ function makeProjector(pose) {
       ];
     },
     toScreen(c) {
-      return [VIEW_W / 2 + (c[0] / c[2]) * focal, VIEW_H / 2 - (c[1] / c[2]) * focal, c[2]];
+      return [VIEW_W / 2 + (c[0] / c[2]) * focal, (pose.frameY != null ? pose.frameY : VIEW_H / 2) - (c[1] / c[2]) * focal, c[2]];
     },
   };
 }
@@ -728,7 +739,8 @@ function drawSky(ctx, state, proj) {
   const dusk = clamp(1 - Math.abs(day - 0.45) * 2.6, 0, 1);
   const lighting = lightingAt(state.dayT);
   const top = lighting.skyTop, mid = lighting.skyMid, low = lighting.skyLow;
-  const grad = ctx.createLinearGradient(0, 0, 0, VIEW_H * 0.72);
+  const horizonY = proj.pose.horizonY != null ? proj.pose.horizonY : VIEW_H * 0.278;
+  const grad = ctx.createLinearGradient(0, 0, 0, horizonY + VIEW_H * 0.34);
   grad.addColorStop(0, top); grad.addColorStop(0.62, mid); grad.addColorStop(1, low);
   ctx.fillStyle = grad; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   const sunYaw = -2.25 + state.dayT * 1.1;
@@ -737,7 +749,7 @@ function drawSky(ctx, state, proj) {
   while (rel < -Math.PI) rel += Math.PI * 2;
   if (Math.abs(rel) < 1.15) {
     const sx = VIEW_W / 2 + Math.tan(rel) * proj.focal;
-    const sy = VIEW_H * (0.46 - day * 0.3);
+    const sy = horizonY + VIEW_H * (0.18 - day * 0.3);
     const glow = ctx.createRadialGradient(sx, sy, 4, sx, sy, 150);
     glow.addColorStop(0, day > 0.3 ? 'rgba(255,214,140,0.95)' : 'rgba(220,230,255,0.8)');
     glow.addColorStop(0.25, day > 0.3 ? 'rgba(255,170,90,0.45)' : 'rgba(160,180,230,0.25)');
@@ -749,7 +761,7 @@ function drawSky(ctx, state, proj) {
   if (day < 0.35) {
     ctx.fillStyle = `rgba(240,246,255,${0.75 - day})`;
     for (let i = 0; i < 90; i++) {
-      ctx.fillRect(hash2(i, 3, 71) * VIEW_W, hash2(i, 9, 73) * VIEW_H * 0.5, 2, 2);
+      ctx.fillRect(hash2(i, 3, 71) * VIEW_W, hash2(i, 9, 73) * Math.max(60, horizonY), 2, 2);
     }
   }
   ctx.fillStyle = day > 0.35 ? 'rgba(255,250,240,0.75)' : 'rgba(90,104,140,0.5)';
@@ -758,7 +770,7 @@ function drawSky(ctx, state, proj) {
     if (c[2] < 200 || c[2] > 5200) continue;
     const [sx, sy] = proj.toScreen(c);
     const w = (240 * cloud.s / c[2]) * proj.focal;
-    if (sx < -w || sx > VIEW_W + w || sy < -60 || sy > VIEW_H * 0.6) continue;
+    if (sx < -w || sx > VIEW_W + w || sy < -60 || sy > horizonY + 90) continue;
     ctx.beginPath();
     ctx.ellipse(sx, sy, w * 0.5, w * 0.13, 0, 0, 6.29);
     ctx.ellipse(sx - w * 0.28, sy + w * 0.04, w * 0.3, w * 0.1, 0, 0, 6.29);
@@ -959,8 +971,12 @@ export function renderScene(ctx, state) {
   }
 
   scene.draw(ctx);
-  drawBeamsAndRoute(ctx, state, proj);
-  drawLabels3d(ctx, state, proj);
+  // Title and dialogue hide every HUD overlay, world labels and
+  // route line included — only the scene and the story remain.
+  if (state.screen !== 'title' && !state.quest.dialogue) {
+    drawBeamsAndRoute(ctx, state, proj);
+    drawLabels3d(ctx, state, proj);
+  }
   drawWeather3d(ctx, state);
 
   const day = daylight(state.dayT);

@@ -310,82 +310,91 @@ export function drawDialogue(ctx, state, viewW, viewH) {
   const npc = dlg.npc
     || state.world.npcs.find((n) => n.name === dlg.speaker)
     || (dlg.speaker === 'Elder Maren' ? state.world.npcs.find((n) => n.elder) : null);
-  // Dim the lower scene so the conversation takes the stage.
-  const dim = ctx.createLinearGradient(0, viewH - 330, 0, viewH);
-  dim.addColorStop(0, 'rgba(8,22,24,0)');
-  dim.addColorStop(1, 'rgba(8,22,24,0.55)');
+  // Three-block visual-novel stage (GPT image review): NPC portrait
+  // top-left, surveyor bottom-right, dialogue box centre-bottom,
+  // three choices. Every other HUD element is hidden (drawHud).
+  const dim = ctx.createLinearGradient(0, 0, 0, viewH);
+  dim.addColorStop(0, 'rgba(8,22,24,0.18)');
+  dim.addColorStop(0.55, 'rgba(8,22,24,0.08)');
+  dim.addColorStop(1, 'rgba(8,22,24,0.58)');
   ctx.fillStyle = dim;
-  ctx.fillRect(0, viewH - 330, viewW, 330);
+  ctx.fillRect(0, 0, viewW, viewH);
 
-  const boxX = 48, boxW = viewW - 96, boxH = 196, boxY = viewH - boxH - 24;
-  panel(ctx, boxX, boxY, boxW, boxH, 20);
-
-  // NPC portrait at the top-left corner of the box, feet on its rim.
-  const cardW = 168, cardH = 158, cardY = boxY - cardH + 34;
-  const npcX = boxX + 24;
-  portraitCard(ctx, npcX, cardY, cardW, cardH, npc ? npc.color : PALETTE.panelEdge);
+  const cardW = 204, cardH = 244;
+  // Block 1 — NPC, top-left.
+  const npcX = 36, npcY = 32;
+  portraitCard(ctx, npcX, npcY, cardW, cardH, npc ? npc.color : PALETTE.panelEdge);
   if (npc) {
     drawPortrait(ctx, {
-      x: npcX + cardW / 2, y: cardY + cardH - 16, scale: 1.52, facing: 1,
+      x: npcX + cardW / 2, y: npcY + cardH - 20, scale: 2.15, facing: 1,
       coat: npc.color, hat: npc.look ? npc.look.hat : 'hair', look: npc.look || {},
     });
   } else {
-    // Road sign: the board itself is the portrait.
     ctx.fillStyle = '#6d4a2a';
-    ctx.fillRect(npcX + cardW / 2 - 5, cardY + 74, 10, 66);
+    ctx.fillRect(npcX + cardW / 2 - 6, npcY + 96, 12, 104);
     ctx.fillStyle = '#a8763e';
-    ctx.beginPath(); ctx.roundRect(npcX + 24, cardY + 34, cardW - 48, 52, 8); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(npcX + 28, npcY + 44, cardW - 56, 64, 8); ctx.fill();
     ctx.strokeStyle = '#6d4a2a'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.roundRect(npcX + 24, cardY + 34, cardW - 48, 52, 8); ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(npcX + 28, npcY + 44, cardW - 56, 64, 8); ctx.stroke();
     ctx.fillStyle = '#fff7e6';
-    ctx.font = `bold 30px ${FONT_BODY}`;
+    ctx.font = `bold 36px ${FONT_BODY}`;
     ctx.textAlign = 'center';
-    ctx.fillText('?  →', npcX + cardW / 2, cardY + 70);
+    ctx.fillText('?  →', npcX + cardW / 2, npcY + 88);
   }
+  ctx.font = `bold 15px ${FONT_BODY}`;
+  const npcNameW = Math.min(cardW - 24, ctx.measureText(dlg.speaker).width + 30);
+  ctx.fillStyle = PALETTE.amber;
+  ctx.beginPath(); ctx.roundRect(npcX + cardW / 2 - npcNameW / 2, npcY + 12, npcNameW, 30, 9); ctx.fill();
+  ctx.fillStyle = PALETTE.ink;
+  ctx.textAlign = 'center';
+  ctx.fillText(dlg.speaker, npcX + cardW / 2, npcY + 33);
 
-  // The surveyor — you — bottom-right, facing the speaker: the
-  // diagonal composition (NPC top-left, hero bottom-right).
-  const heroX = boxX + boxW - 24 - cardW;
-  const heroY = boxY + boxH - cardH - 14;
+  // Block 2 — the surveyor, bottom-right, facing the speaker.
+  const heroX = viewW - 36 - cardW, heroY = viewH - 180 - cardH;
   portraitCard(ctx, heroX, heroY, cardW, cardH, PALETTE.tide);
   drawPortrait(ctx, {
-    x: heroX + cardW / 2, y: heroY + cardH - 16, scale: 1.52, facing: -1,
+    x: heroX + cardW / 2, y: heroY + cardH - 20, scale: 2.15, facing: -1,
     coat: '#17504A', skin: '#f2c49b', hat: 'surveyor', look: {},
   });
   ctx.fillStyle = PALETTE.amber;
-  ctx.beginPath(); ctx.roundRect(heroX + cardW / 2 - 52, heroY + 10, 104, 24, 8); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(heroX + cardW / 2 - 62, heroY + 12, 124, 30, 9); ctx.fill();
   ctx.fillStyle = PALETTE.ink;
-  ctx.font = `bold 11px ${FONT_BODY}`;
+  ctx.font = `bold 13px ${FONT_BODY}`;
   ctx.textAlign = 'center';
-  ctx.fillText('YOU · SURVEYOR', heroX + cardW / 2, heroY + 26);
+  ctx.fillText('YOU · SURVEYOR', heroX + cardW / 2, heroY + 32);
 
-  // Name plate, line, progress.
-  const textX = boxX + 228, textW = heroX - textX - 36;
+  // Block 3 — dialogue box, centre-bottom, clear of both portraits.
+  const boxW = 764, boxH = 188;
+  const boxX = (viewW - boxW) / 2, boxY = viewH - boxH - 22;
+  panel(ctx, boxX, boxY, boxW, boxH, 20);
+  const textX = boxX + 34, textW = boxW - 68;
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   ctx.font = `bold 21px ${FONT_TITLE}`;
   const nameW = ctx.measureText(dlg.speaker).width + 36;
   ctx.fillStyle = PALETTE.amber;
-  ctx.beginPath(); ctx.roundRect(textX, boxY + 22, nameW, 38, 10); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(textX, boxY + 20, nameW, 38, 10); ctx.fill();
   ctx.fillStyle = PALETTE.ink;
-  ctx.fillText(dlg.speaker, textX + 18, boxY + 49);
+  ctx.fillText(dlg.speaker, textX + 18, boxY + 47);
   ctx.fillStyle = PALETTE.muted;
   ctx.font = `bold 13px ${FONT_BODY}`;
   ctx.textAlign = 'right';
-  ctx.fillText(`${dlg.index + 1} / ${dlg.lines.length}`, textX + textW, boxY + 46);
+  ctx.fillText(`${dlg.index + 1} / ${dlg.lines.length}`, textX + textW, boxY + 44);
   ctx.textAlign = 'left';
   ctx.fillStyle = PALETTE.cream;
   ctx.font = `21px ${FONT_BODY}`;
-  wrapText(ctx, dlg.lines[dlg.index], textX + 4, boxY + 96, textW - 8, 30);
+  wrapText(ctx, dlg.lines[dlg.index], textX + 2, boxY + 92, textW - 4, 30);
 
-  // Choices: numbered buttons, highlighted one confirms with E/click.
+  // Three choices in a row; highlighted one confirms with E/click.
   const choices = dialogueChoices(dlg);
   const selected = dialogueChoiceIndex(dlg);
   ctx.font = `bold 16px ${FONT_BODY}`;
-  let cx = textX;
-  const cy = boxY + boxH - 58;
+  const gap = 14;
+  const widths = choices.map((c, i) => ctx.measureText(`${i + 1}.  ${c.label}`).width + 38);
+  let cx = textX + Math.max(0, (textW - widths.reduce((a, b) => a + b, 0) - gap * (choices.length - 1)) / 2);
+  const cy = boxY + boxH - 60;
   dlg.choiceRects = choices.map((choice, i) => {
     const label = `${i + 1}.  ${choice.label}`;
-    const w = ctx.measureText(label).width + 40;
+    const w = widths[i];
     const rect = { x: cx, y: cy, w, h: 42 };
     if (i === selected) {
       ctx.fillStyle = PALETTE.amber;
@@ -398,35 +407,25 @@ export function drawDialogue(ctx, state, viewW, viewH) {
       ctx.beginPath(); ctx.roundRect(cx, cy, w, 42, 12); ctx.stroke();
       ctx.fillStyle = PALETTE.cream;
     }
-    ctx.fillText(label, cx + 20, cy + 28);
-    cx += w + 14;
+    ctx.textAlign = 'center';
+    ctx.fillText(label, cx + w / 2, cy + 28);
+    cx += w + gap;
     return rect;
   });
-  ctx.fillStyle = PALETTE.muted;
-  ctx.font = `bold 12px ${FONT_BODY}`;
-  ctx.textAlign = 'right';
-  ctx.fillText('↑↓ choose · E / click confirm', textX + textW, cy + 28);
   ctx.textAlign = 'left';
 }
 
 export function drawTitleScreen(ctx, state, viewW, viewH) {
   ctx.fillStyle = 'rgba(12,43,40,0.42)';
   ctx.fillRect(0, 0, viewW, viewH);
-  // Salt Isle title treatment (GPT final): giant vertical 盐屿 in
-  // salt-paper white with a gold seal, five tower lights in an arc,
-  // over the live scene on the right.
+  // Salt Isle title treatment: 盐屿 main title in the panel (below),
+  // no HUD and no duplicate giant characters over the live scene —
+  // only a gold seal and the five tower lights on the right.
   ctx.save();
   ctx.textAlign = 'center';
-  ctx.shadowColor = 'rgba(12,43,40,0.75)';
-  ctx.shadowBlur = 22; ctx.shadowOffsetY = 6;
-  ctx.fillStyle = PALETTE.cream;
-  ctx.font = `bold 118px ${FONT_TITLE}`;
-  ctx.fillText('盐', viewW - 168, 196);
-  ctx.fillText('屿', viewW - 168, 330);
-  ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
   ctx.strokeStyle = 'rgba(216,169,78,0.85)';
   ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(viewW - 168, 366); ctx.lineTo(viewW - 168, 452); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(viewW - 168, 386); ctx.lineTo(viewW - 168, 452); ctx.stroke();
   // gold seal stamp
   ctx.fillStyle = PALETTE.amber;
   ctx.beginPath(); ctx.roundRect(viewW - 196, 466, 56, 56, 8); ctx.fill();
@@ -448,16 +447,23 @@ export function drawTitleScreen(ctx, state, viewW, viewH) {
   panel(ctx, 56, 36, 640, 648, 22);
   ctx.textAlign = 'left';
   ctx.fillStyle = PALETTE.amber;
-  ctx.font = `bold 15px ${FONT_BODY}`;
-  ctx.fillText('盐屿 · THE SALT ISLE — SQUALL EVERY 95s · 5 TOWERS', 96, 86);
+  ctx.font = `bold 14px ${FONT_BODY}`;
+  ctx.fillText('THE SALT ISLE — SQUALL EVERY 95s · 5 TOWERS', 96, 78);
+  // 盐屿 is the main title; SALT & PINE is only the subtitle.
   ctx.fillStyle = PALETTE.cream;
-  ctx.font = `bold 56px ${FONT_TITLE}`;
-  ctx.fillText('SALT & PINE', 94, 148);
+  ctx.font = `bold 76px ${FONT_TITLE}`;
+  ctx.fillText('盐屿', 94, 152);
+  ctx.fillStyle = PALETTE.amber;
+  ctx.font = `bold 27px ${FONT_TITLE}`;
+  ctx.fillText('S A L T  &  P I N E', 98, 190);
+  ctx.strokeStyle = 'rgba(216,169,78,0.65)';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(98, 204); ctx.lineTo(420, 204); ctx.stroke();
   // Chinese original, unaltered, then the English counterpart.
-  ctx.font = `16px ${FONT_BODY}`;
+  ctx.font = `15.5px ${FONT_BODY}`;
   ctx.fillStyle = PALETTE.cream;
-  let y = 186;
-  for (const line of STORY_ZH) y = wrapText(ctx, line, 96, y, 562, 23) + 29;
+  let y = 232;
+  for (const line of STORY_ZH) y = wrapText(ctx, line, 96, y, 562, 22) + 27;
   ctx.font = `italic 13.5px ${FONT_BODY}`;
   ctx.fillStyle = PALETTE.muted;
   y += 2;
@@ -465,13 +471,11 @@ export function drawTitleScreen(ctx, state, viewW, viewH) {
   ctx.font = `bold 14px ${FONT_BODY}`;
   ctx.fillStyle = PALETTE.cream;
   const lines = [
-    'WASD / arrows — move        Shift — sprint',
-    'E — talk, light towers, ride, sail',
-    'Z/X or drag — turn the view        C — face north',
-    'M — parchment map        T — beam travel between lit towers',
+    'WASD / arrows — move · Shift — sprint · E — talk, light, ride, sail',
+    'Z/X or drag — turn the view · C — face north · M — map · T — beam',
     'Stay on the roads — the scenery is for looking at',
   ];
-  lines.forEach((line, i) => ctx.fillText(line, 96, y + 18 + i * 23));
+  lines.forEach((line, i) => ctx.fillText(line, 96, y + 16 + i * 22));
   const pulse = 0.72 + Math.sin(state.time * 3.2) * 0.28;
   ctx.save();
   ctx.globalAlpha = pulse;
@@ -533,18 +537,20 @@ export function drawHud(ctx, state, viewW, viewH) {
     drawTitleScreen(ctx, state, viewW, viewH);
     return;
   }
+  if (state.quest.dialogue) {
+    // Dialogue stage: three blocks only, every HUD element hidden.
+    drawDialogue(ctx, state, viewW, viewH);
+    return;
+  }
   drawQuestCard(ctx, state);
   drawCompass(ctx, state, viewW);
   drawSquallBar(ctx, state, viewW);
   drawRegionToast(ctx, state, viewW);
   drawMinimap(ctx, state, viewW - 286, 16, 268, 176);
-  if (!state.quest.dialogue) {
-    drawStatusBar(ctx, state, viewH);
-    drawControlsHint(ctx, viewW, viewH);
-  }
+  drawStatusBar(ctx, state, viewH);
+  drawControlsHint(ctx, viewW, viewH);
   drawBanner(ctx, state, viewW);
   drawRouteChoice(ctx, state, viewW, viewH);
   drawInteractPrompt(ctx, state, viewW, viewH);
-  drawDialogue(ctx, state, viewW, viewH);
   if (state.screen === 'ending') drawEndingScreen(ctx, state, viewW, viewH);
 }

@@ -5,8 +5,8 @@
 // front every ~95s slows all travel; beam rule: T fast-travels between
 // lit towers for 30 stamina; road rule: foot/beast stay in the road
 // corridor + town plazas + tower grounds, scenery is look-only;
-// camera rule: back-view camera square behind the surveyor (4.6m/1.5m/
-// target 0.95m, fov 50, pitch -6.82deg, offset 0),
+// camera rule: back-view camera square behind the surveyor (pitch
+// 10deg, cover 8deg, horizon 27.8%, pulled back, offset 0),
 // Z/X or drag turns the view left/right, wheel zooms, compass and
 // minimap wedge turn with it; off-screen entities are culled.
 // 1. Survey quest: meet Elder Maren -> light 5 towers any order -> return
@@ -23,7 +23,8 @@
 // 5. Screenshots: cover=back-view rider on the coast road at dusk,
 //    lit-tower pillar and town ahead, squall countdown amber (02/05);
 //    map=all 5 towers, 02/05, beam arc + route; quest=visual-novel
-//    dialogue with Elder Maren (NPC portrait top-left of the box,
+//    three-block dialogue (NPC top-left, hero bottom-right, box
+//    centre-bottom, three choices, HUD hidden),
 //    surveyor bottom-right, name/line/choices); vehicle=dusk skiff on
 //    Mirror Lake under lit towers. Visible rules: squall countdown
 //    bar (95s), NPC name labels, dialogue choices. Art: hand-written

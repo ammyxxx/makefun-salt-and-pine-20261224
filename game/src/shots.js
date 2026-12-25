@@ -46,10 +46,10 @@ export function applyShotScenario(state, name) {
     // on both sides, Brinewatch lit ahead, sea glitter at the edge,
     // squall countdown amber — the world rule visible in frame one.
     setQuestProgress(state, ['brinewatch', 'pinewatch'], 13, ['lighthouse', 'windmill', 'giantpine']);
-    placePlayer(state, 1750, 2055, 'beast', -1, -420, 60);
+    placePlayer(state, 1590, 2078, 'beast', -1, -420, 60);
     // Back-view hero frame: camera square behind the rider's back,
     // yaw = heading, looking WNW up the spur road at lit Brinewatch.
-    state.camera = { x: 1750, y: 2055, zoom: 1.65, angle: 3.0 + Math.PI / 2, yaw: 3.0 };
+    state.camera = { x: 1590, y: 2078, zoom: 1.65, angle: 3.0 + Math.PI / 2, yaw: 3.0, pitchDeg: 8 }; // GPT cover pitch 8 deg, horizon 27.8%
     state.dayT = 0.76;
     state.time = 58; // squall front in 19s: countdown bar turns amber
     state.weather.kind = 'salt';
@@ -95,7 +95,7 @@ export function applyShotScenario(state, name) {
   } else if (name === 'title') {
     state.screen = 'title';
     placePlayer(state, 2470, 1930, 'foot', 1, 0, 0);
-    state.camera = { x: 2470, y: 1930, zoom: 1.65, angle: 0, yaw: -Math.PI / 2 };
+    state.camera = { x: 2470, y: 1930, zoom: 1.65, angle: 0, yaw: -Math.PI / 2, pitchDeg: 8 };
     state.dayT = 0.38;
   }
   return state;

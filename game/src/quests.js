@@ -59,16 +59,19 @@ export function dialogueChoices(dlg) {
   if (!dlg) return [];
   if (dlg.choices) return dlg.choices;
   const last = dlg.index >= dlg.lines.length - 1;
+  // Three choices always (GPT three-block dialogue): press on,
+  // ask / check the map, or leave — 1/2/3, arrows, click, E.
   if (!last) {
     return [
       { label: 'Continue ▸', action: 'continue' },
+      { label: 'Ask about the road', action: 'route' },
       { label: 'Take your leave', action: 'leave' },
     ];
   }
-  if (dlg.kind === 'sign') return [{ label: 'Close', action: 'leave' }];
   return [
     { label: 'Ask about the road', action: 'route' },
-    { label: 'Take your leave', action: 'leave' },
+    { label: 'Open the map', action: 'map' },
+    { label: dlg.kind === 'sign' ? 'Close' : 'Take your leave', action: 'leave' },
   ];
 }
 
@@ -101,6 +104,9 @@ export function chooseDialogue(state, idx) {
   } else if (choice.action === 'route') {
     q.dialogue = null;
     q.showRouteChoice = true;
+  } else if (choice.action === 'map') {
+    q.dialogue = null;
+    state.mapOpen = true;
   } else {
     q.dialogue = null;
   }

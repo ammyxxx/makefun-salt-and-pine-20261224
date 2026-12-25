@@ -64,8 +64,9 @@ two rivers with plank bridges, Mirror Lake and Reed Pond, and eleven
 lamp-lit roads. It is a true 3D world — hand-written low-poly
 geometry, perspective projection, a heightfield continent with real
 horizon, dusk sun and fog, no engine and no external assets. The
-back-view camera rides square behind the surveyor's back (4.6 m back,
-1.5 m up, target 0.95 m, fov 50) and turns with **Z/X**
+back-view camera rides square behind the surveyor's back (pitch 10°,
+8° in the cover framing, horizon at 27.8% of screen height, pulled
+back so the back never steals the tower or town ahead) and turns with **Z/X**
 or a mouse drag so you can look left and right as you travel. Five biomes, five identities
 you can name from one frame: white salt flat and turquoise sea at
 Brinehaven (shells, starfish, palms, whitewash and teal shutters),
@@ -95,10 +96,11 @@ headscarf, guide with straw hat and scroll.
   scenery, not walkable ground.
 - **E** interacts: talk to townsfolk, light a tower, mount Bramble, board
   or leave the skiff, read road signs. Conversations are visual-novel
-  style: the NPC's portrait stands at the top-left of the dialogue box,
-  the surveyor at the bottom-right, with name, line and choices — **↑/↓** or
-  **1/2** to choose, **E** or click to confirm; asking about the road
-  opens the route panel.
+  style in three blocks: the NPC's portrait top-left, the surveyor
+  bottom-right, the dialogue box centre-bottom with three choices —
+  every other HUD element hidden while you talk. **↑/↓** or **1/2/3**
+  to choose, **E** or click to confirm; asking about the road opens
+  the route panel, or open the map straight from the conversation.
 - **M** opens the parchment map; the corner minimap, compass and dashed
   route always point at the current objective.
 - **T** rides the beam network: lit towers throw rotating survey beams
@@ -126,7 +128,8 @@ headscarf, guide with straw hat and scroll.
   that fades foreground roofs instead of breaking its pitch, per-face sun lighting,
   a six-colour HUD (deep-sea green, pine green, salt-paper white, dim
   salt paper, salt-crystal gold, tide teal) and a Salt Isle title
-  screen with giant vertical 盐屿, a gold seal and five tower lights,
+  screen with 盐屿 as the main title and SALT & PINE as subtitle
+  (no HUD on the title screen), a gold seal and five tower lights,
   distance fog and a dusk sky — same renderer in the browser and in
   the screenshots, gameplay untouched.
 
