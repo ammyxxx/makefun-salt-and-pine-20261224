@@ -52,6 +52,61 @@ export function currentObjective(state) {
   return { label: 'The continent is mapped. Wander free, surveyor.', x: state.player.x, y: state.player.y, kind: 'done' };
 }
 
+// Visual-novel dialogue choices (zhi): every conversation ends with a
+// choice, not just a dismiss. Asking about the road opens the Q route
+// panel, so talking to townsfolk feeds the route decision.
+export function dialogueChoices(dlg) {
+  if (!dlg) return [];
+  if (dlg.choices) return dlg.choices;
+  const last = dlg.index >= dlg.lines.length - 1;
+  if (!last) {
+    return [
+      { label: 'Continue ▸', action: 'continue' },
+      { label: 'Take your leave', action: 'leave' },
+    ];
+  }
+  if (dlg.kind === 'sign') return [{ label: 'Close', action: 'leave' }];
+  return [
+    { label: 'Ask about the road', action: 'route' },
+    { label: 'Take your leave', action: 'leave' },
+  ];
+}
+
+export function dialogueChoiceIndex(dlg) {
+  const choices = dialogueChoices(dlg);
+  if (!choices.length) return 0;
+  // Default to the safe option (continue / leave) so plain E-mashing
+  // through a conversation never opens panels by accident.
+  const idx = dlg.choiceIndex ?? choices.length - 1;
+  return Math.max(0, Math.min(choices.length - 1, idx));
+}
+
+export function moveDialogueChoice(state, dir) {
+  const dlg = state.quest.dialogue;
+  if (!dlg) return false;
+  const choices = dialogueChoices(dlg);
+  dlg.choiceIndex = (dialogueChoiceIndex(dlg) + dir + choices.length) % choices.length;
+  return true;
+}
+
+export function chooseDialogue(state, idx) {
+  const q = state.quest;
+  const dlg = q.dialogue;
+  if (!dlg) return false;
+  const choices = dialogueChoices(dlg);
+  const choice = choices[idx ?? dialogueChoiceIndex(dlg)] || choices[choices.length - 1];
+  if (choice.action === 'continue' && dlg.index < dlg.lines.length - 1) {
+    dlg.index += 1;
+    dlg.choiceIndex = undefined;
+  } else if (choice.action === 'route') {
+    q.dialogue = null;
+    q.showRouteChoice = true;
+  } else {
+    q.dialogue = null;
+  }
+  return true;
+}
+
 export function showBanner(state, title, sub, seconds = 3.4, kicker = 'WORLD RULE') {
   state.quest.banner = { title, sub, kicker, until: state.time + seconds };
 }

@@ -27,6 +27,10 @@ export function attachInput(canvas, state, input, hooks) {
     recompute();
     if (key === 'enter') hooks.onEnter();
     else if (key === 'e' || key === ' ') hooks.onInteract();
+    else if (['1', '2', '3'].includes(key) && hooks.onDialogueChoice) hooks.onDialogueChoice(Number(key) - 1);
+    else if ((key === 'arrowup' || key === 'arrowdown') && hooks.onDialogueMove) {
+      hooks.onDialogueMove(key === 'arrowdown' ? 1 : -1);
+    }
     else if (key === 'm') hooks.onToggleMap();
     else if (key === 't') hooks.onBeamTravel();
     else if (key === 'q') hooks.onRouteChoice();
@@ -66,6 +70,15 @@ export function attachInput(canvas, state, input, hooks) {
     const rect = canvas.getBoundingClientRect();
     const sx = (event.clientX - rect.left) / rect.width * VIEW_W;
     const sy = (event.clientY - rect.top) / rect.height * VIEW_H;
+    // Visual-novel dialogue: click a choice button, or click anywhere
+    // else to confirm the highlighted choice (never click-to-travel).
+    if (state.quest.dialogue) {
+      const rects = state.quest.dialogue.choiceRects || [];
+      const hit = rects.findIndex((r) => sx >= r.x && sx <= r.x + r.w && sy >= r.y && sy <= r.y + r.h);
+      if (hit >= 0 && hooks.onDialogueChoice) hooks.onDialogueChoice(hit);
+      else hooks.onInteract();
+      return;
+    }
     const lx = (sx - VIEW_W / 2) / state.camera.zoom;
     const ly = (sy - VIEW_H / 2) / state.camera.zoom;
     const a = state.camera.angle || 0;

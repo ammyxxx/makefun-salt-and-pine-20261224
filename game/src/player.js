@@ -5,7 +5,7 @@ import { TOWERS, terrainAt } from './world-gen.js';
 import { TUNING } from './config.js';
 import { clamp, dist } from './random.js';
 import { vehicleSpeed, canEnter, nearBeast, nearBoat, mountBeast, dismountBeast, boardBoat, leaveBoat, syncVehicleToPlayer } from './vehicle.js';
-import { talkToElder, lightTower, showBanner, staminaCap, strideBonus } from './quests.js';
+import { talkToElder, lightTower, showBanner, staminaCap, strideBonus, chooseDialogue } from './quests.js';
 
 export function createPlayer(x, y) {
   return {
@@ -146,8 +146,8 @@ export function findInteraction(state) {
 export function performInteraction(state) {
   const q = state.quest;
   if (q.dialogue) {
-    q.dialogue.index += 1;
-    if (q.dialogue.index >= q.dialogue.lines.length) q.dialogue = null;
+    // E confirms the highlighted visual-novel choice.
+    chooseDialogue(state);
     return true;
   }
   const action = findInteraction(state);
@@ -161,9 +161,9 @@ export function performInteraction(state) {
     if (lightTower(state, action.tower)) state.events.push('tower');
   } else if (action.kind === 'talk') {
     if (action.npc.elder) talkToElder(state);
-    else q.dialogue = { speaker: action.npc.name, lines: [action.npc.line], index: 0 };
+    else q.dialogue = { speaker: action.npc.name, npc: action.npc, lines: [action.npc.line], index: 0 };
   } else if (action.kind === 'sign') {
-    q.dialogue = { speaker: 'Road sign', lines: [action.sign.text], index: 0 };
+    q.dialogue = { speaker: 'Road sign', kind: 'sign', lines: [action.sign.text], index: 0 };
   }
   return true;
 }

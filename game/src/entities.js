@@ -688,7 +688,7 @@ function drawPersonBody(ctx, opts) {
   const skin = look.skin || opts.skin;
   const bob = moving ? Math.abs(Math.sin(phase)) * 4 : Math.sin(phase * 0.4) * 1.2;
   const swing = moving ? Math.sin(phase) * 11 : 0;
-  drawShadow(ctx, x, y + 4, 19, 7);
+  if (!opts.noShadow) drawShadow(ctx, x, y + 4, 19, 7);
   ctx.save();
   ctx.translate(x, y - bob);
   ctx.scale(facing * (look.build || 1), 1);
@@ -937,6 +937,22 @@ export function drawSurveyor(ctx, player, time) {
     coat: '#1f7a72', skin: '#f2c49b', hat: 'surveyor',
   });
   void time;
+}
+
+// Visual-novel dialogue portrait: the same person renderer, scaled up
+// and standing still, so the face in the dialogue box is the exact
+// character standing in the world (hat, hair, prop and all).
+// (x, y) is the feet point; facing 1 looks right, -1 looks left.
+export function drawPortrait(ctx, opts) {
+  ctx.save();
+  ctx.translate(opts.x, opts.y);
+  ctx.scale(opts.scale || 1.5, opts.scale || 1.5);
+  drawPersonBody(ctx, {
+    x: 0, y: 0, facing: opts.facing || 1, phase: 0.6, moving: false,
+    coat: opts.coat, skin: opts.skin, hat: opts.hat, look: opts.look || {},
+    noShadow: true,
+  });
+  ctx.restore();
 }
 
 export function drawNpc(ctx, npc) {

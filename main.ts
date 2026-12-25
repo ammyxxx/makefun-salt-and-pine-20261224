@@ -5,7 +5,8 @@
 // front every ~95s slows all travel; beam rule: T fast-travels between
 // lit towers for 30 stamina; road rule: foot/beast stay in the road
 // corridor + town plazas + tower grounds, scenery is look-only;
-// camera rule: true-3D third-person camera behind the surveyor,
+// camera rule: back-view camera square behind the surveyor (4.6m/1.5m/
+// target 0.95m, fov 50, pitch -6.82deg, offset 0),
 // Z/X or drag turns the view left/right, wheel zooms, compass and
 // minimap wedge turn with it; off-screen entities are culled.
 // 1. Survey quest: meet Elder Maren -> light 5 towers any order -> return
@@ -19,14 +20,16 @@
 //    them for 30 stamina (quests.js fastTravel); every 6 crystals =
 //    +25 stamina cap/+6% stride; squall fronts slow all travel on a
 //    95s cycle (state.js/player.js); ending shows score+grade.
-// 5. Screenshots: cover=3D third-person rider on the coast road at
-//    dusk, lit-tower pillar and town ahead, squall countdown amber
-//    (02/05); map=all 5 towers, 02/05, beam arc + route; quest=Elder
-//    Maren + townsfolk in 3D Saltmere, Q route panel (distance/time/
-//    risk/reward); vehicle=dusk skiff on Mirror Lake under lit towers.
-//    Visible rules: squall countdown bar (95s), NPC name labels,
-//    route panel. Art: hand-written low-poly 3D (render-world.js):
-//    heightfield terrain, prism roofs, cone pines, cylinder towers,
+// 5. Screenshots: cover=back-view rider on the coast road at dusk,
+//    lit-tower pillar and town ahead, squall countdown amber (02/05);
+//    map=all 5 towers, 02/05, beam arc + route; quest=visual-novel
+//    dialogue with Elder Maren (NPC portrait top-left of the box,
+//    surveyor right, name/line/choices); vehicle=dusk skiff on
+//    Mirror Lake under lit towers. Visible rules: squall countdown
+//    bar (95s), NPC name labels, dialogue choices. Art: hand-written
+//    low-poly 3D (render-world.js): heightfield terrain, prism roofs,
+//    pines built from a 6-segment bent trunk + 24 branches + 25 needle
+//    pads (no cones), cylinder towers,
 //    per-face sun lighting, fog, dusk sky; deep-pine HUD #172C2B /
 //    salt #F1EBDD / amber #D1A45F. Same renderer in browser + shots.
 // 6. Honest limits: no save file, no network, no build step; static game/.

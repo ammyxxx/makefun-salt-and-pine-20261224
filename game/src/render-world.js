@@ -17,10 +17,12 @@ import { currentObjective } from './quests.js';
 import { daylight } from './state.js';
 import { clamp, dist, hash2, valueNoise } from './random.js';
 
-// World scale (GPT-agreed): 24 units = 1 m. Person 1.7 m (41u),
-// ordinary tree 4 m (96u), big tree 7 m (168u), building 5 m
-// (120u roof top), tower 22 m (528u), beast shoulder 1.45 m (35u).
+// World scale (Gemini-agreed, zhi: proportion still too big):
+// 24 units = 1 m, entities scaled 0.70 overall — person 1.26 m,
+// pine 5.29 m, house roof 2.71 m, tower 7.06 m. The person now
+// reads small against pines and towers instead of towering over them.
 const M = 24;
+const PERSON_M = 1.26, PINE_M = 5.29, HOUSE_M = 2.71, TOWER_M = 7.06;
 
 function hexRgb(hex) {
   const n = parseInt(hex.slice(1), 16);
@@ -50,24 +52,29 @@ export function heightAt(x, y) {
 }
 
 function cameraPose(state) {
+  // Gemini back-view camera (zhi: normal view square behind the
+  // character's back): distance 4.6 m, height 1.5 m, target 0.95 m,
+  // pitch -6.82 deg, horizontal offset 0, person ~29% of screen
+  // height at fov 50. Beast/boat pull back proportionally so the
+  // mount/hull fits the same framing. Wheel zoom scales distance
+  // and height together, keeping the pitch.
   const p = state.player;
   const yaw = state.camera.yaw != null ? state.camera.yaw : (state.camera.angle || 0) - Math.PI / 2;
   const zoom = state.camera.zoom || 1.65;
-  const back = clamp(370 / zoom, 215, 460);
-  const up = clamp(155 / zoom, 85, 185);
-  const eyeH = p.mode === 'beast' ? 40 : p.mode === 'boat' ? 36 : 24;
-  const tx = p.x, ty = p.y, tz = heightAt(p.x, p.y) + eyeH;
+  const rig = p.mode === 'beast'
+    ? { dist: 7.4, height: 2.45, target: 1.55 }
+    : p.mode === 'boat'
+      ? { dist: 9.2, height: 2.9, target: 1.7 }
+      : { dist: 4.6, height: 1.5, target: 0.95 };
+  const k = 1.65 / zoom;
+  const back = rig.dist * M * k;
+  const ground = heightAt(p.x, p.y);
+  const tx = p.x, ty = p.y, tz = ground + rig.target * M;
   const cx = tx - Math.cos(yaw) * back;
   const cy = ty - Math.sin(yaw) * back;
-  let cz = Math.max(heightAt(cx, cy) + 55, tz + up);
-  // Camera collision: lift over any house near the camera->player
-  // segment so foreground roofs never swallow the view (the house
-  // itself also fades, see occluderAlpha).
-  for (const h of state.world.houses) {
-    if (segDist(h.x, h.y, cx, cy, tx, ty).d < 120) {
-      cz = Math.max(cz, heightAt(h.x, h.y) + 165);
-    }
-  }
+  // No house-lift: occluders fade instead, so the back view and
+  // pitch never break. Only terrain clearance keeps us above ground.
+  const cz = Math.max(tz + (rig.height - rig.target) * M * k, heightAt(cx, cy) + 13);
   return { yaw, tx, ty, tz, cx, cy, cz };
 }
 
@@ -96,7 +103,7 @@ function makeProjector(pose) {
     r[2] * f[0] - r[0] * f[2],
     r[0] * f[1] - r[1] * f[0],
   ];
-  const focal = (VIEW_H / 2) / Math.tan(0.46);
+  const focal = (VIEW_H / 2) / Math.tan((50 * Math.PI / 180) / 2); // fov 50
   return {
     pose, f, r, u, focal,
     toCam(x, y, z) {
@@ -138,10 +145,10 @@ class Scene {
     const clipped = [];
     for (let i = 0; i < cam.length; i++) {
       const cur = cam[i], nxt = cam[(i + 1) % cam.length];
-      if (cur[2] > 24) clipped.push(cur);
-      if ((cur[2] > 24) !== (nxt[2] > 24)) {
-        const t = (24 - cur[2]) / (nxt[2] - cur[2]);
-        clipped.push([cur[0] + (nxt[0] - cur[0]) * t, cur[1] + (nxt[1] - cur[1]) * t, 24]);
+      if (cur[2] > 6) clipped.push(cur);
+      if ((cur[2] > 6) !== (nxt[2] > 6)) {
+        const t = (6 - cur[2]) / (nxt[2] - cur[2]);
+        clipped.push([cur[0] + (nxt[0] - cur[0]) * t, cur[1] + (nxt[1] - cur[1]) * t, 6]);
       }
     }
     if (clipped.length < 3) return;
@@ -188,16 +195,59 @@ class Scene {
         [x + Math.cos(a1) * r1, y + Math.sin(a1) * r1, z0 + h], color, alpha);
     }
   }
-  sphere(x, y, z, r, color, alpha = 1, rz = r) {
+  sphere(x, y, z, r, color, alpha = 1, rz = r, seg = 6) {
     const top = [x, y, z + rz], bot = [x, y, z - rz];
     const ring = [];
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2;
+    for (let i = 0; i < seg; i++) {
+      const a = (i / seg) * Math.PI * 2;
       ring.push([x + Math.cos(a) * r, y + Math.sin(a) * r, z]);
     }
-    for (let i = 0; i < 6; i++) {
-      this.tri(ring[i], ring[(i + 1) % 6], top, color, alpha);
-      this.tri(ring[(i + 1) % 6], ring[i], bot, color, alpha);
+    for (let i = 0; i < seg; i++) {
+      this.tri(ring[i], ring[(i + 1) % seg], top, color, alpha);
+      this.tri(ring[(i + 1) % seg], ring[i], bot, color, alpha);
+    }
+  }
+  // Square-section beam between two points (bent trunk segments,
+  // pine branches) — no cones anywhere in the pine model.
+  beam(a, b, r, color, alpha = 1) {
+    const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    const dl = Math.hypot(...d) || 1;
+    const dn = d.map((v) => v / dl);
+    const ref = Math.abs(dn[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
+    let u = [dn[1] * ref[2] - dn[2] * ref[1], dn[2] * ref[0] - dn[0] * ref[2], dn[0] * ref[1] - dn[1] * ref[0]];
+    const ul = Math.hypot(...u) || 1; u = u.map((v) => v / ul);
+    const v = [dn[1] * u[2] - dn[2] * u[1], dn[2] * u[0] - dn[0] * u[2], dn[0] * u[1] - dn[1] * u[0]];
+    const ring = (pt, rr) => [0, 1, 2, 3].map((i) => {
+      const ang = (i / 4) * Math.PI * 2 + Math.PI / 4;
+      return [pt[0] + (u[0] * Math.cos(ang) + v[0] * Math.sin(ang)) * rr,
+        pt[1] + (u[1] * Math.cos(ang) + v[1] * Math.sin(ang)) * rr,
+        pt[2] + (u[2] * Math.cos(ang) + v[2] * Math.sin(ang)) * rr];
+    });
+    const ra = ring(a, r), rb = ring(b, r * 0.72);
+    for (let i = 0; i < 4; i++) {
+      this.quad(ra[i], ra[(i + 1) % 4], rb[(i + 1) % 4], rb[i], color, alpha);
+    }
+  }
+  // Flattened needle pad: a thin 8-gon disc stretched along the
+  // branch, jagged rim, air between layers — never a cone/pyramid.
+  pad(x, y, z, ang, len, wid, thick, color, alpha = 1) {
+    const c = Math.cos(ang), s = Math.sin(ang);
+    const ring = (zz, k) => {
+      const pts = [];
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        const jag = 0.82 + ((i * 37) % 5) * 0.09;
+        const lx = Math.cos(a) * len * jag * k, ly = Math.sin(a) * wid * jag * k;
+        pts.push([x + lx * c - ly * s, y + lx * s + ly * c, zz]);
+      }
+      return pts;
+    };
+    const top = ring(z + thick, 0.92), bot = ring(z - thick, 1);
+    for (let i = 0; i < 8; i++) {
+      const n = (i + 1) % 8;
+      this.quad(bot[i], bot[n], top[n], top[i], color, alpha);
+      this.tri([x, y, z + thick * 1.7], top[i], top[n], color, alpha);
+      this.tri([x, y, z - thick * 1.4], bot[n], bot[i], color, alpha);
     }
   }
   draw(ctx) {
@@ -326,51 +376,101 @@ function buildRoadsAndTowns(scene, state) {
 }
 
 function buildHouse(scene, house) {
-  if (dist(scene.proj.pose.cx, scene.proj.pose.cy, house.x, house.y) < 145) return;
+  if (dist(scene.proj.pose.cx, scene.proj.pose.cy, house.x, house.y) < 52) return;
   const z = heightAt(house.x, house.y);
   const yaw = hash2(house.x, house.y, 5) * Math.PI;
-  const w = house.w * 1.15, d = house.h * 1.15;
-  const h = 62 + house.seed * 18;            // wall top
-  const rh = 112 + house.seed * 16;          // roof top = 5 m
-  const alpha = occluderAlpha(scene, house.x, house.y, 215, 0.06);
+  const w = house.w * 0.8, d = house.h * 0.8;
+  const h = 34 + house.seed * 8;             // wall top
+  const rh = HOUSE_M * M - 5 + house.seed * 10; // roof top = 2.71 m
+  const alpha = occluderAlpha(scene, house.x, house.y, 150, 0.06);
   scene.box(house.x, house.y, z, w, d, h, house.wall, yaw, null, alpha);
   const c = Math.cos(yaw), s = Math.sin(yaw);
   const P = (lx, ly, lz) => [house.x + lx * c - ly * s, house.y + lx * s + ly * c, z + lz];
-  const hw = w / 2 + 7, hd = d / 2 + 7;
+  const hw = w / 2 + 5, hd = d / 2 + 5;
   scene.quad(P(-hw, -hd, h), P(hw, -hd, h), P(hw, 0, rh), P(-hw, 0, rh), house.roof, alpha);
   scene.quad(P(hw, hd, h), P(-hw, hd, h), P(-hw, 0, rh), P(hw, 0, rh), house.roof, alpha);
   scene.tri(P(-hw, -hd, h), P(-hw, 0, rh), P(-hw, hd, h), house.wall, alpha);
   scene.tri(P(hw, hd, h), P(hw, 0, rh), P(hw, -hd, h), house.wall, alpha);
   if (house.chimney) {
     const cp = P(w * 0.24, 0, 0);
-    scene.box(cp[0], cp[1], z + rh - 16, 12, 12, 34, '#9A8A7A', yaw, null, alpha);
+    scene.box(cp[0], cp[1], z + rh - 10, 8, 8, 22, '#9A8A7A', yaw, null, alpha);
   }
   // Door + window sit proud of the wall face (d/2), not the eaves.
   const face = d / 2 + 1.4;
-  scene.quad(P(-9, face, 0), P(9, face, 0), P(9, face, 34), P(-9, face, 34), '#5A3E22', alpha);
+  scene.quad(P(-6, face, 0), P(6, face, 0), P(6, face, 21), P(-6, face, 21), '#5A3E22', alpha);
   if (1 - scene.day > 0.25) {
-    scene.quad(P(-30, face, 26), P(-16, face, 26), P(-16, face, 44), P(-30, face, 44), '#FFC978', alpha * 0.92);
-    scene.quad(P(16, face, 26), P(30, face, 26), P(30, face, 44), P(16, face, 44), '#FFC978', alpha * 0.92);
+    scene.quad(P(-21, face, 15), P(-11, face, 15), P(-11, face, 27), P(-21, face, 27), '#FFC978', alpha * 0.92);
+    scene.quad(P(11, face, 15), P(21, face, 15), P(21, face, 27), P(11, face, 27), '#FFC978', alpha * 0.92);
   }
 }
 
+// Pine model (Gemini, zhi: no cones): a 6-segment bent trunk,
+// 24 branches in 6 whorls of 4, and 25 flattened needle pads
+// (one at each branch tip + the crown pad). Far trees drop to
+// fewer whorls (LOD) but keep the same construction — never a cone.
+function buildPine(scene, x, y, z, H, seed, greens, alpha, time, detail) {
+  const sway = Math.sin(time * 1.1 + seed * 9) * 1.1;
+  const leanA = seed * Math.PI * 2;
+  const lean = H * (0.04 + seed * 0.055);
+  const trunkPts = [];
+  for (let i = 0; i <= 6; i++) {
+    const t = i / 6;
+    const bend = Math.sin(t * Math.PI * 0.72) * lean + sway * t * t;
+    trunkPts.push([x + Math.cos(leanA) * bend, y + Math.sin(leanA) * bend, z + H * t]);
+  }
+  for (let i = 0; i < 6; i++) {
+    scene.beam(trunkPts[i], trunkPts[i + 1], 3.4 - i * 0.42, '#5A3E22', alpha);
+  }
+  const whorls = detail >= 2 ? 6 : detail === 1 ? 4 : 3;
+  const perWhorl = detail >= 2 ? 4 : detail === 1 ? 3 : 3;
+  for (let wI = 0; wI < whorls; wI++) {
+    const t = 0.34 + (wI / Math.max(1, whorls - 1)) * 0.56; // 0.34..0.90 of height
+    const seg = Math.min(5, Math.floor(t * 6));
+    const base = trunkPts[seg];
+    const baseZ = z + H * t;
+    const len = H * (0.34 - t * 0.24);
+    for (let b = 0; b < perWhorl; b++) {
+      const ang = seed * 6.28 + wI * 2.4 + (b / perWhorl) * Math.PI * 2;
+      const droop = H * 0.035 * (1 - t);
+      const tip = [base[0] + Math.cos(ang) * len, base[1] + Math.sin(ang) * len,
+        baseZ - droop + H * 0.045];
+      const mid = [base[0] + Math.cos(ang) * len * 0.55, base[1] + Math.sin(ang) * len * 0.55,
+        baseZ - droop * 1.5];
+      scene.beam([base[0], base[1], baseZ], mid, 1.55 - t * 0.7, '#4E3620', alpha);
+      scene.beam(mid, tip, 1.05 - t * 0.5, '#4E3620', alpha);
+      const padLen = len * 0.44, padWid = len * 0.28;
+      const col = greens[(wI + b) % greens.length];
+      // Thin flat pads with air between whorls: layered branches,
+      // never a solid cone silhouette.
+      scene.pad(tip[0] - Math.cos(ang) * padLen * 0.18, tip[1] - Math.sin(ang) * padLen * 0.18,
+        tip[2] + 1.6, ang, padLen, padWid, 1.5 - t * 0.5, col, alpha);
+    }
+  }
+  // Crown pad (the 25th on full detail).
+  const topPt = trunkPts[6];
+  scene.pad(topPt[0], topPt[1], topPt[2] + 1.6, leanA, H * 0.085, H * 0.065, 1.6,
+    greens[greens.length - 1], alpha);
+}
+
 function buildTree(scene, tree, time) {
-  if (dist(scene.proj.pose.cx, scene.proj.pose.cy, tree.x, tree.y) < 75) return;
+  if (dist(scene.proj.pose.cx, scene.proj.pose.cy, tree.x, tree.y) < 58) return;
   const z = heightAt(tree.x, tree.y);
-  const sway = Math.sin(time * 1.1 + tree.seed * 9) * 1.2;
-  const alpha = occluderAlpha(scene, tree.x, tree.y, 92, 0.14);
-  // Ordinary tree 4 m; roughly one in ten is a 7 m big tree.
+  const sway = Math.sin(time * 1.1 + tree.seed * 9) * 0.9;
+  const alpha = occluderAlpha(scene, tree.x, tree.y, 105, 0.14);
+  const isPine = tree.kind === 'darkpine' || tree.kind === 'snowpine';
   const big = tree.seed > 0.9 && tree.kind !== 'cactus' && tree.kind !== 'palm';
-  let H = big ? 7 * M * (0.92 + tree.seed * 0.12) : 4 * M * (tree.s / 0.81);
-  if (tree.kind === 'darkpine') H *= 1.14;
+  // Pine 5.29 m (big pine ~7.1 m); other trees scaled 0.70 overall.
+  let H = isPine
+    ? PINE_M * M * (0.86 + tree.seed * 0.28) * (big ? 1.34 : 1)
+    : 4 * M * 0.7 * (tree.s / 0.81) * (big ? 1.5 : 1);
   if (tree.kind === 'cactus') {
-    scene.cylinder(tree.x, tree.y, z, 6, 4.5, H * 0.52, '#3E7D4E', 6, true, alpha);
-    scene.cylinder(tree.x + 11, tree.y, z + H * 0.22, 4, 3.4, H * 0.26, '#478A57', 6, true, alpha);
-    scene.sphere(tree.x, tree.y, z + H * 0.55, 4, '#E07856', alpha);
+    scene.cylinder(tree.x, tree.y, z, 4.4, 3.3, H * 0.52, '#3E7D4E', 6, true, alpha);
+    scene.cylinder(tree.x + 8, tree.y, z + H * 0.22, 3, 2.5, H * 0.26, '#478A57', 6, true, alpha);
+    scene.sphere(tree.x, tree.y, z + H * 0.55, 3, '#E07856', alpha);
     return;
   }
   if (tree.kind === 'palm') {
-    scene.cylinder(tree.x, tree.y, z, 4.2, 2.8, H * 0.78, '#8A6238', 6, true, alpha);
+    scene.cylinder(tree.x, tree.y, z, 3.1, 2.1, H * 0.78, '#8A6238', 6, true, alpha);
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2 + tree.seed * 3;
       scene.tri([tree.x + sway, tree.y, z + H * 0.82],
@@ -380,37 +480,38 @@ function buildTree(scene, tree, time) {
     }
     return;
   }
-  scene.cylinder(tree.x, tree.y, z, 4.2, 3, H * 0.34, '#6D4A2A', 6, true, alpha);
   const greens = {
-    darkpine: ['#173D28', '#1D4A30', '#12331F'],
-    snowpine: ['#2E5C6E', '#3A6E82', '#EAF4FA'],
+    darkpine: ['#173D28', '#1D4A30', '#265C3A'],
+    snowpine: ['#2E5C6E', '#3A6E82', '#DCEEF6'],
     blossom: ['#E8A0B4', '#F2B8C6', '#D98CA6'],
     round: ['#4E8A3A', '#5C9A44', '#427A32'],
   }[tree.kind] || ['#4E8A3A', '#5C9A44', '#427A32'];
-  if (tree.kind === 'darkpine' || tree.kind === 'snowpine') {
-    scene.cone(tree.x + sway * 0.4, tree.y, z + H * 0.12, H * 0.34, H * 0.5, greens[0], 7, tree.seed * 3, alpha);
-    scene.cone(tree.x + sway * 0.7, tree.y, z + H * 0.42, H * 0.24, H * 0.4, greens[1], 7, tree.seed * 5, alpha);
-    scene.cone(tree.x + sway, tree.y, z + H * 0.68, H * 0.15, H * 0.32,
-      tree.kind === 'snowpine' ? greens[2] : greens[1], 7, tree.seed * 7, alpha);
+  if (isPine) {
+    const d = dist(scene.state.player.x, scene.state.player.y, tree.x, tree.y);
+    const detail = d < 680 ? 2 : d < 1080 ? 1 : 0;
+    buildPine(scene, tree.x, tree.y, z, H, tree.seed, greens, alpha, time, detail);
   } else {
-    scene.sphere(tree.x + sway, tree.y, z + H * 0.68, H * 0.3, greens[0], alpha, H * 0.27);
-    scene.sphere(tree.x - H * 0.17 + sway, tree.y + H * 0.06, z + H * 0.54, H * 0.2, greens[1], alpha, H * 0.18);
-    scene.sphere(tree.x + H * 0.17 + sway, tree.y - H * 0.05, z + H * 0.56, H * 0.19, greens[2], alpha, H * 0.17);
+    scene.cylinder(tree.x, tree.y, z, 3.1, 2.2, H * 0.4, '#6D4A2A', 6, true, alpha);
+    // Layered canopy pads, same construction as the pines.
+    scene.pad(tree.x + sway, tree.y, z + H * 0.56, tree.seed * 6.28, H * 0.34, H * 0.3, H * 0.07, greens[1], alpha);
+    scene.pad(tree.x - H * 0.1 + sway, tree.y + H * 0.05, z + H * 0.72, tree.seed * 4, H * 0.28, H * 0.25, H * 0.065, greens[0], alpha);
+    scene.pad(tree.x + H * 0.08 + sway, tree.y - H * 0.04, z + H * 0.87, tree.seed * 9, H * 0.2, H * 0.18, H * 0.055, greens[2], alpha);
   }
 }
 
 function buildTower(scene, tower, lit, time) {
   const z = heightAt(tower.x, tower.y);
-  scene.cylinder(tower.x, tower.y, z, 46, 34, 420, '#E8E0CC', 9);
-  scene.cylinder(tower.x, tower.y, z + 420, 42, 42, 28, tower.banner, 9);
-  scene.cone(tower.x, tower.y, z + 448, 44, 62, '#8A4A3A', 9);
-  scene.box(tower.x, tower.y + 42, z, 30, 16, 58, '#6D4A2A');
+  const top = TOWER_M * M; // 7.06 m
+  scene.cylinder(tower.x, tower.y, z, 30, 22, top - 37, '#E8E0CC', 9);
+  scene.cylinder(tower.x, tower.y, z + top - 37, 27, 27, 18, tower.banner, 9);
+  scene.cone(tower.x, tower.y, z + top - 19, 29, 19, '#8A4A3A', 9);
+  scene.box(tower.x, tower.y + 27, z, 19, 11, 36, '#6D4A2A');
   const pulse = 1 + Math.sin(time * 2.6) * 0.12;
   if (lit) {
-    scene.sphere(tower.x, tower.y, z + 22 * M, 16 * pulse, '#FFD98A');
-    scene.cylinder(tower.x, tower.y, z + 510, 14, 34, 1000, '#FFE9B0', 8, false, 0.30);
+    scene.sphere(tower.x, tower.y, z + top + 4, 10 * pulse, '#FFD98A');
+    scene.cylinder(tower.x, tower.y, z + top, 9, 22, 700, '#FFE9B0', 8, false, 0.30);
   } else {
-    scene.sphere(tower.x, tower.y, z + 22 * M - 6, 11, '#8A94A0');
+    scene.sphere(tower.x, tower.y, z + top, 7, '#8A94A0');
   }
 }
 
@@ -431,10 +532,8 @@ function buildLandmark(scene, lm, time) {
       scene.box(lm.x + Math.cos(ang) * 58, lm.y - 32, z + 170 + Math.sin(ang) * 58, 17, 5, 104, '#F1EBDD', 0);
     }
   } else if (lm.kind === 'giantpine') {
-    scene.cylinder(lm.x, lm.y, z, 13, 8, 84, '#5A3E22', 7);
-    scene.cone(lm.x, lm.y, z + 56, 62, 128, '#173D28', 8);
-    scene.cone(lm.x, lm.y, z + 138, 44, 108, '#1D4A30', 8);
-    scene.cone(lm.x, lm.y, z + 208, 26, 80, '#265C3A', 8);
+    buildPine(scene, lm.x, lm.y, z, PINE_M * M * 2.1, 0.37,
+      ['#173D28', '#1D4A30', '#265C3A'], 1, time, 2);
   } else if (lm.kind === 'cave') {
     scene.sphere(lm.x, lm.y, z + 20, 58, '#6E7A84', 1, 44);
     scene.box(lm.x, lm.y + 58, z, 44, 18, 62, '#14181E');
@@ -459,7 +558,7 @@ function buildLandmark(scene, lm, time) {
 function buildPerson(scene, x, y, opts) {
   const { coat, skin, hair, hat, scale = 1, phase = 0, moving = false, yaw = 0, trim, zOff = 0, seated = false } = opts;
   const z = heightAt(x, y) + zOff;
-  const sc = scale * (1.7 * M / 90.5); // authored 90.5u tall -> 1.7 m
+  const sc = scale * (PERSON_M * M / 90.5); // authored 90.5u tall -> 1.26 m
   const bob = moving ? Math.abs(Math.sin(phase)) * 4 : Math.sin(phase * 0.4) * 1.2;
   const swing = moving ? Math.sin(phase) * 13 : 0;
   const c = Math.cos(yaw), s = Math.sin(yaw);
@@ -482,7 +581,7 @@ function buildPerson(scene, x, y, opts) {
     const pos = P(side * 20 * sc, (side > 0 ? -swing : swing) * 0.7 * sc);
     scene.box(pos[0], pos[1], z + 30 * sc + bob * sc, 9 * sc, 9 * sc, 32 * sc, coat, yaw);
   }
-  scene.sphere(x, y, z + 76 * sc + bob * sc, 13.5 * sc, skin);
+  scene.sphere(x, y, z + 76 * sc + bob * sc, 13.5 * sc, skin, 1, 13.5 * sc, 9);
   if (hat === 'hood') scene.cone(x, y, z + 78 * sc + bob * sc, 17 * sc, 26 * sc, coat, 7);
   else if (hat === 'straw' || hat === 'souwester') {
     scene.cylinder(x, y, z + 86 * sc + bob * sc, 23 * sc, 23 * sc, 4 * sc, hat === 'straw' ? '#E3C878' : '#F2B33D', 8);
@@ -490,7 +589,7 @@ function buildPerson(scene, x, y, opts) {
   } else if (hat === 'furhood') scene.sphere(x, y, z + 78 * sc + bob * sc, 16 * sc, '#E8E2D4');
   else if (hat === 'scarf') scene.sphere(x, y, z + 79 * sc + bob * sc, 15 * sc, trim || '#C9452C');
   else if (hat === 'mushroom') scene.cone(x, y, z + 82 * sc + bob * sc, 21 * sc, 15 * sc, '#D94F3D', 8);
-  else scene.sphere(x, y, z + 81 * sc + bob * sc, 13 * sc, hair || '#3A2A1E', 1, 11 * sc);
+  else scene.sphere(x, y, z + 81 * sc + bob * sc, 13 * sc, hair || '#3A2A1E', 1, 11 * sc, 9);
 }
 
 function buildBeast(scene, beast, rider, state) {
@@ -501,7 +600,8 @@ function buildBeast(scene, beast, rider, state) {
   const phase = rider ? p.phase : beast.phase;
   const bob = Math.abs(Math.sin(phase)) * 1.4;
   const c = Math.cos(yaw), s = Math.sin(yaw);
-  const P = (lx, ly, lz) => [x + lx * c - ly * s, y + lx * s + ly * c, z + lz + bob];
+  const B = 0.7; // overall 0.70 scale
+  const P = (lx, ly, lz) => [x + lx * B * c - ly * B * s, y + lx * B * s + ly * B * c, z + lz * B + bob];
   // Lofted body: octagonal sections tapering tail->shoulder, so
   // the silhouette is a beast, not a box. Shoulder top = 35u.
   const loft = (sections, color) => {
@@ -509,7 +609,7 @@ function buildBeast(scene, beast, rider, state) {
       const ring = [];
       for (let i = 0; i < 8; i++) {
         const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
-        ring.push(P(lx, Math.cos(a) * ry, cz + Math.sin(a) * rz));
+        ring.push(P(lx, Math.cos(a) * ry, cz + Math.sin(a) * rz)); // P applies 0.70
       }
       return ring;
     });
@@ -535,35 +635,35 @@ function buildBeast(scene, beast, rider, state) {
   for (const [lx, ly] of [[15, 8], [15, -8], [-17, 8], [-17, -8]]) {
     const fwd = Math.sin(phase + (lx > 0 ? 0 : Math.PI)) * 4;
     const pos = P(lx + fwd, ly, 0);
-    scene.cylinder(pos[0], pos[1], z, 3.1, 4.4, 20, '#6E5136', 6);
+    scene.cylinder(pos[0], pos[1], z, 2.2, 3.1, 14, '#6E5136', 6);
     const hoof = P(lx + fwd + 2, ly, 0);
-    scene.box(hoof[0], hoof[1], z, 8, 6, 4, '#4A3826', yaw);
+    scene.box(hoof[0], hoof[1], z, 5.6, 4.2, 2.8, '#4A3826', yaw);
   }
   for (const side of [1, -1]) {
     const ear = P(29, side * 5.5, 37);
-    scene.cone(ear[0], ear[1], ear[2], 3, 9, '#6E5136', 5);
+    scene.cone(ear[0], ear[1], ear[2], 2.1, 6.3, '#6E5136', 5);
     const horn = P(33, side * 6.5, 35);
-    scene.cone(horn[0], horn[1], horn[2], 2.4, 12, '#E8DCC2', 5);
+    scene.cone(horn[0], horn[1], horn[2], 1.7, 8.4, '#E8DCC2', 5);
     const eye = P(41, side * 5.4, 33.5);
-    scene.sphere(eye[0], eye[1], eye[2], 1.35, '#241A12');
+    scene.sphere(eye[0], eye[1], eye[2], 0.95, '#241A12');
   }
   // Segmented tail curving down behind.
   let tx = -27, tz = 27;
   for (let i = 0; i < 3; i++) {
     const pos = P(tx - 5, 0, tz - 4);
-    scene.box(pos[0], pos[1], pos[2], 11, 4.5 - i, 4.5 - i, '#6E5136', yaw);
+    scene.box(pos[0], pos[1], pos[2], 7.7, (4.5 - i) * 0.7, (4.5 - i) * 0.7, '#6E5136', yaw);
     tx -= 9; tz -= 6;
   }
   const tuft = P(tx - 2, 0, tz);
-  scene.sphere(tuft[0], tuft[1], tuft[2], 4, '#5A4230');
+  scene.sphere(tuft[0], tuft[1], tuft[2], 2.8, '#5A4230');
   // Saddle blanket + seat; rider hips rest on it, legs outside.
-  scene.box(x, y, z + 33 + bob, 22, 25, 5, '#B3542E', yaw);
-  scene.box(x, y, z + 37 + bob, 17, 15, 4, '#7A4A2A', yaw);
+  scene.box(x, y, z + 23 + bob, 15.4, 17.5, 3.5, '#B3542E', yaw);
+  scene.box(x, y, z + 26 + bob, 11.9, 10.5, 2.8, '#7A4A2A', yaw);
   if (rider) {
     buildPerson(scene, x, y, {
       coat: '#2E5C50', skin: '#E8B48C', hair: '#2C2118', hat: 'none',
       phase: p.phase, moving: false, yaw: yaw + Math.PI / 2, trim: '#D1A45F',
-      zOff: 25, seated: true,
+      zOff: 17.5, seated: true,
     });
   }
 }
@@ -575,20 +675,21 @@ function buildBoat(scene, boat, rider, state) {
   const bob = Math.sin(state.time * 1.7) * 2.4;
   const z = -4 + bob;
   const c = Math.cos(yaw), s = Math.sin(yaw);
-  const P = (lx, ly, lz) => [x + lx * c - ly * s, y + lx * s + ly * c, z + lz];
+  const B = 0.7;
+  const P = (lx, ly, lz) => [x + lx * B * c - ly * B * s, y + lx * B * s + ly * B * c, z + lz * B];
   scene.quad(P(-58, -24, 26), P(34, -24, 26), P(74, 0, 30), P(-58, 24, 26), '#8A6238');
   scene.quad(P(-58, 24, 26), P(74, 0, 30), P(40, 0, 2), P(-44, 13, 2), '#75522E');
   scene.quad(P(74, 0, 30), P(34, -24, 26), P(-44, -13, 2), P(40, 0, 2), '#75522E');
   scene.quad(P(-58, -24, 26), P(-58, 24, 26), P(-44, 13, 2), P(-44, -13, 2), '#644626');
-  scene.box(x, y, z + 24, 70, 36, 6, '#A87C4A', yaw);
-  scene.cylinder(x - 4, y, z + 26, 3.6, 2.6, 94, '#6D4A2A', 6);
-  scene.tri(P(-4, 0, 116), P(-4, 0, 34), P(-52, 0, 40), '#F1EBDD', 0.98);
-  scene.tri(P(-4, 0, 116), P(36, 0, 44), P(-4, 0, 34), '#E8DCC2', 0.98);
-  scene.sphere(x - 4, y, z + 123, 6, '#FFD98A');
+  scene.box(x, y, z + 17, 49, 25, 4.2, '#A87C4A', yaw);
+  scene.cylinder(x - 3, y, z + 18, 2.5, 1.8, 66, '#6D4A2A', 6);
+  scene.tri(P(-4, 7, 116), P(-4, 2, 34), P(-52, -13, 40), '#F1EBDD', 0.98);
+  scene.tri(P(-4, 7, 116), P(36, -9, 44), P(-4, 2, 34), '#E8DCC2', 0.98);
+  scene.sphere(x - 3, y, z + 86, 4.2, '#FFD98A');
   if (rider) {
-    buildPerson(scene, x - 40, y + 12, {
+    buildPerson(scene, x - 28, y + 8, {
       coat: '#2E5C50', skin: '#E8B48C', hair: '#2C2118', hat: 'none',
-      phase: p.phase, moving: false, yaw: yaw + Math.PI / 2, trim: '#D1A45F', zOff: 33,
+      phase: p.phase, moving: false, yaw: yaw + Math.PI / 2, trim: '#D1A45F', zOff: 23,
     });
   }
 }
@@ -608,15 +709,15 @@ function buildAnimal(scene, animal) {
   const col = colors[animal.kind] || '#A87C50';
   const dir = Math.cos(yaw);
   for (const [lx, ly] of [[9, 5], [9, -5], [-9, 5], [-9, -5]]) {
-    scene.cylinder(animal.x + lx * dir, animal.y + ly, z, 2, 2.6, 15, '#6E5136', 5);
+    scene.cylinder(animal.x + lx * 0.7 * dir, animal.y + ly * 0.7, z, 1.4, 1.8, 10.5, '#6E5136', 5);
   }
-  scene.sphere(animal.x, animal.y, z + 20, 15, col, 1, 9);
-  scene.sphere(animal.x + 19 * dir, animal.y, z + 27, 7.5, col, 1, 6.5);
+  scene.sphere(animal.x, animal.y, z + 14, 10.5, col, 1, 6.3);
+  scene.sphere(animal.x + 13 * dir, animal.y, z + 19, 5.3, col, 1, 4.6);
   if (animal.kind === 'deer') {
-    scene.cone(animal.x + 19 * dir, animal.y - 5, z + 32, 2.2, 15, '#8A6238', 4);
-    scene.cone(animal.x + 19 * dir, animal.y + 5, z + 32, 2.2, 15, '#8A6238', 4);
+    scene.cone(animal.x + 13 * dir, animal.y - 3.5, z + 22, 1.5, 10.5, '#8A6238', 4);
+    scene.cone(animal.x + 13 * dir, animal.y + 3.5, z + 22, 1.5, 10.5, '#8A6238', 4);
   }
-  if (animal.kind === 'fox') scene.box(animal.x - 20 * dir, animal.y, z + 18, 16, 7, 7, '#E88F3D', yaw);
+  if (animal.kind === 'fox') scene.box(animal.x - 14 * dir, animal.y, z + 13, 11, 5, 5, '#E88F3D', yaw);
 }
 
 function drawSky(ctx, state, proj) {
@@ -666,7 +767,7 @@ function drawSky(ctx, state, proj) {
 
 function projectPoint(proj, x, y, z) {
   const c = proj.toCam(x, y, z);
-  if (c[2] < 30) return null;
+  if (c[2] < 12) return null;
   const [sx, sy] = proj.toScreen(c);
   return { sx, sy, depth: c[2] };
 }
@@ -685,7 +786,7 @@ function drawBeamsAndRoute(ctx, state, proj) {
       for (let s = 0; s <= 24; s++) {
         const t = s / 24;
         const x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t;
-        const z = heightAt(a.x, a.y) + 22 * M + Math.sin(t * Math.PI) * 280;
+        const z = heightAt(a.x, a.y) + TOWER_M * M + Math.sin(t * Math.PI) * 200;
         const pt = projectPoint(proj, x, y, z);
         if (!pt) { started = false; continue; }
         if (!started) { ctx.moveTo(pt.sx, pt.sy); started = true; } else ctx.lineTo(pt.sx, pt.sy);
@@ -710,7 +811,7 @@ function drawBeamsAndRoute(ctx, state, proj) {
       if (!started) { ctx.moveTo(pt.sx, pt.sy); started = true; } else ctx.lineTo(pt.sx, pt.sy);
     }
     ctx.stroke(); ctx.setLineDash([]);
-    const marker = projectPoint(proj, obj.x, obj.y, heightAt(obj.x, obj.y) + 105 + Math.sin(state.time * 3) * 8);
+    const marker = projectPoint(proj, obj.x, obj.y, heightAt(obj.x, obj.y) + 74 + Math.sin(state.time * 3) * 6);
     if (marker && marker.depth < 3600) {
       ctx.fillStyle = '#F2B33D';
       ctx.beginPath();
@@ -728,15 +829,15 @@ function drawLabels3d(ctx, state, proj) {
   const items = [];
   for (const npc of state.world.npcs) {
     const d = dist(p.x, p.y, npc.x, npc.y);
-    if (d < 620) items.push({ x: npc.x, y: npc.y, z: heightAt(npc.x, npc.y) + 56, text: npc.name, d });
+    if (d < 620) items.push({ x: npc.x, y: npc.y, z: heightAt(npc.x, npc.y) + 42, text: npc.name, d });
   }
   for (const town of TOWNS) {
     const d = dist(p.x, p.y, town.x, town.y);
-    if (d < 1500) items.push({ x: town.x, y: town.y, z: heightAt(town.x, town.y) + 155, text: town.name, d });
+    if (d < 1500) items.push({ x: town.x, y: town.y, z: heightAt(town.x, town.y) + 108, text: town.name, d });
   }
   for (const tower of TOWERS) {
     const d = dist(p.x, p.y, tower.x, tower.y);
-    if (d < 2400) items.push({ x: tower.x, y: tower.y, z: heightAt(tower.x, tower.y) + 22 * M + 42, text: tower.short, d });
+    if (d < 2400) items.push({ x: tower.x, y: tower.y, z: heightAt(tower.x, tower.y) + TOWER_M * M + 30, text: tower.short, d });
   }
   items.sort((a, b) => a.d - b.d);
   const placed = [];
@@ -745,7 +846,7 @@ function drawLabels3d(ctx, state, proj) {
     if (!pt || pt.depth < 90 || pt.sx < -80 || pt.sx > VIEW_W + 80 || pt.sy < 0 || pt.sy > VIEW_H) continue;
     if (placed.some(([px, py]) => Math.abs(px - pt.sx) < 58 && Math.abs(py - pt.sy) < 20)) continue;
     placed.push([pt.sx, pt.sy]);
-    drawLabel(ctx, pt.sx, pt.sy, it.text, '#D1A45F', clamp(340 / pt.depth, 0.55, 1.05), 0);
+    drawLabel(ctx, pt.sx, pt.sy, it.text, '#D1A45F', clamp(260 / pt.depth, 0.5, 0.9), 0);
   }
 }
 
@@ -801,31 +902,31 @@ export function renderScene(ctx, state) {
   for (const tree of state.world.trees) if (near(tree.x, tree.y, 1400)) buildTree(scene, tree, state.time);
   for (const rock of state.world.rocks) {
     if (!near(rock.x, rock.y, 1500)) continue;
-    scene.sphere(rock.x, rock.y, heightAt(rock.x, rock.y) + 5 * rock.s, 15 * rock.s, rock.snow ? '#C9D6DE' : '#8A8D90', occluderAlpha(scene, rock.x, rock.y, 62, 0.25), 10 * rock.s);
+    scene.sphere(rock.x, rock.y, heightAt(rock.x, rock.y) + 3.5 * rock.s, 10.5 * rock.s, rock.snow ? '#C9D6DE' : '#8A8D90', occluderAlpha(scene, rock.x, rock.y, 44, 0.25), 7 * rock.s);
   }
   for (const crystal of state.world.crystals) {
     if (crystal.taken || !near(crystal.x, crystal.y, 1500)) continue;
     const z = heightAt(crystal.x, crystal.y);
     const bob = Math.sin(state.time * 2.2 + crystal.seed * 8) * 5;
-    scene.cone(crystal.x, crystal.y, z + 6 + bob, 11, 40, '#9ADBE8', 6, crystal.seed * 3);
-    scene.cone(crystal.x + 13, crystal.y + 7, z + 5 + bob, 7, 27, '#B8EAF4', 6, crystal.seed * 5);
-    scene.sphere(crystal.x, crystal.y, z + 52 + bob, 5, '#E6FAFF');
+    scene.cone(crystal.x, crystal.y, z + 4 + bob, 7.7, 28, '#9ADBE8', 6, crystal.seed * 3);
+    scene.cone(crystal.x + 9, crystal.y + 5, z + 4 + bob, 4.9, 19, '#B8EAF4', 6, crystal.seed * 5);
+    scene.sphere(crystal.x, crystal.y, z + 36 + bob, 3.5, '#E6FAFF');
   }
   for (const lamp of state.world.lamps) {
     if (!near(lamp.x, lamp.y, 1500)) continue;
-    if (dist(pose.cx, pose.cy, lamp.x, lamp.y) < 64) continue;
+    if (dist(pose.cx, pose.cy, lamp.x, lamp.y) < 92) continue;
     const z = heightAt(lamp.x, lamp.y);
-    const la = occluderAlpha(scene, lamp.x, lamp.y, 46, 0.15);
-    scene.cylinder(lamp.x, lamp.y, z, 2.6, 2.2, 66, '#3A3428', 5, true, la);
-    scene.sphere(lamp.x, lamp.y, z + 73, 7.5, scene.day < 0.55 ? '#FFD98A' : '#E8DCC2', la);
+    const la = occluderAlpha(scene, lamp.x, lamp.y, 72, 0.15);
+    scene.cylinder(lamp.x, lamp.y, z, 1.8, 1.5, 46, '#3A3428', 5, true, la);
+    scene.sphere(lamp.x, lamp.y, z + 51, 5.3, scene.day < 0.55 ? '#FFD98A' : '#E8DCC2', la);
   }
   for (const sign of state.world.signs) {
     if (!near(sign.x, sign.y, 1200)) continue;
-    if (dist(pose.cx, pose.cy, sign.x, sign.y) < 78) continue;
+    if (dist(pose.cx, pose.cy, sign.x, sign.y) < 118) continue;
     const z = heightAt(sign.x, sign.y);
-    const sa = occluderAlpha(scene, sign.x, sign.y, 52, 0.15);
-    scene.box(sign.x, sign.y, z, 6, 6, 40, '#6D4A2A', 0, null, sa);
-    scene.box(sign.x, sign.y, z + 33, 46, 6, 23, '#A87C4A', hash2(sign.x, sign.y, 3) * 1.2, null, sa);
+    const sa = occluderAlpha(scene, sign.x, sign.y, 95, 0.12);
+    scene.box(sign.x, sign.y, z, 4.2, 4.2, 28, '#6D4A2A', 0, null, sa);
+    scene.box(sign.x, sign.y, z + 23, 32, 4.2, 16, '#A87C4A', hash2(sign.x, sign.y, 3) * 1.2, null, sa);
   }
   for (const animal of state.world.animals) if (near(animal.x, animal.y, 1500)) buildAnimal(scene, animal);
   for (const npc of state.world.npcs) {
@@ -851,8 +952,8 @@ export function renderScene(ctx, state) {
       phase: p.phase, moving: p.moving, yaw, trim: '#D1A45F',
     });
     const z = heightAt(p.x, p.y);
-    scene.cylinder(p.x + 13, p.y, z, 1.8, 1.4, 50, '#6D4A2A', 5);
-    scene.sphere(p.x + 13, p.y, z + 54, 4.5, '#FFD98A');
+    scene.cylinder(p.x + 9, p.y, z, 1.3, 1, 35, '#6D4A2A', 5);
+    scene.sphere(p.x + 9, p.y, z + 38, 3.2, '#FFD98A');
   }
 
   scene.draw(ctx);

@@ -47,9 +47,9 @@ export function applyShotScenario(state, name) {
     // squall countdown amber — the world rule visible in frame one.
     setQuestProgress(state, ['brinewatch', 'pinewatch'], 13, ['lighthouse', 'windmill', 'giantpine']);
     placePlayer(state, 1750, 2055, 'beast', -1, -420, 60);
-    // 3D hero frame: third-person behind the rider, looking NW up the
-    // spur road at lit Brinewatch with the salt sea on the left.
-    state.camera = { x: 1750, y: 2055, zoom: 1.55, angle: -1.43, yaw: -2.72 };
+    // Back-view hero frame: camera square behind the rider's back,
+    // yaw = heading, looking WNW up the spur road at lit Brinewatch.
+    state.camera = { x: 1750, y: 2055, zoom: 1.65, angle: 3.0 + Math.PI / 2, yaw: 3.0 };
     state.dayT = 0.76;
     state.time = 58; // squall front in 19s: countdown bar turns amber
     state.weather.kind = 'salt';
@@ -65,20 +65,21 @@ export function applyShotScenario(state, name) {
     state.dayT = 0.42;
     state.mapOpen = true;
   } else if (name === 'quest') {
-    // System-choice shot: Elder Maren dialogue bubble + name label in
-    // Saltmere at close zoom, route decision panel open, view turned
-    // a little so the plaza reads at an angle.
+    // Visual-novel dialogue shot: Elder Maren portrait top-left of
+    // the bottom box, surveyor on the right, name/line/choices,
+    // back-view camera facing her in Saltmere.
     setQuestProgress(state, ['brinewatch', 'pinewatch'], 13, ['giantpine', 'lighthouse', 'windmill']);
-    placePlayer(state, 2552, 1868, 'foot', 1, 0, -60);
-    state.camera = { x: 2552, y: 1868, zoom: 1.85, angle: 0.22, yaw: -1.35 };
+    placePlayer(state, 2502, 1926, 'foot', 1, 0, -60);
+    state.camera = { x: 2502, y: 1926, zoom: 1.65, angle: -1.04 + Math.PI / 2, yaw: -1.04 };
     state.dayT = 0.55;
     state.time = 44; // squall in 33s
     state.weather.kind = 'petals';
-    state.quest.showRouteChoice = true;
+    state.quest.showRouteChoice = false;
     state.quest.dialogue = {
       speaker: 'Elder Maren',
-      lines: ['Two lit. Road or beam — choose.'],
+      lines: ['Two beacons burn, surveyor. The road north is long, and the squall keeps its own counsel.'],
       index: 0,
+      choiceIndex: 0,
     };
   } else if (name === 'vehicle') {
     // Night-contrast shot: skiff on Mirror Lake after dark at close
@@ -87,14 +88,14 @@ export function applyShotScenario(state, name) {
     setQuestProgress(state, ['pinewatch', 'saltspire', 'frostwatch'], 25,
       ['mirrorlake', 'crystalcave', 'crownpeak', 'windmill']);
     placePlayer(state, 3820, 2210, 'boat', 1, 330, 90);
-    state.camera = { x: 3820, y: 2210, zoom: 1.28, angle: 2.47, yaw: 0.9 };
+    state.camera = { x: 3820, y: 2210, zoom: 1.65, angle: 0.27 + Math.PI / 2, yaw: 0.27 }; // back view, yaw = heading
     state.dayT = 0.83;
     state.time = 30;
     state.weather.kind = 'motes';
   } else if (name === 'title') {
     state.screen = 'title';
     placePlayer(state, 2470, 1930, 'foot', 1, 0, 0);
-    state.camera = { x: 2400, y: 1860, zoom: 1.55, angle: 0.15 };
+    state.camera = { x: 2470, y: 1930, zoom: 1.65, angle: 0, yaw: -Math.PI / 2 };
     state.dayT = 0.38;
   }
   return state;

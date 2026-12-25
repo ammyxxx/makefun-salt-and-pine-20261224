@@ -10,7 +10,7 @@ import { createGameState, updateGame, resetGame } from './state.js';
 import { renderScene } from './render-world.js';
 import { createInput, attachInput } from './input.js';
 import { performInteraction } from './player.js';
-import { fastTravel } from './quests.js';
+import { fastTravel, chooseDialogue, moveDialogueChoice } from './quests.js';
 import { createAudio } from './audio.js';
 import { applyShotScenario } from './shots.js';
 
@@ -40,6 +40,12 @@ attachInput(canvas, state, input, {
     audio.ensureStarted();
     if (state.screen === 'title') { state.screen = 'play'; return; }
     if (state.screen === 'play' && !state.mapOpen) performInteraction(state);
+  },
+  onDialogueChoice: (idx) => {
+    if (state.screen === 'play' && !state.mapOpen) chooseDialogue(state, idx);
+  },
+  onDialogueMove: (dir) => {
+    if (state.screen === 'play' && !state.mapOpen) moveDialogueChoice(state, dir);
   },
   onBeamTravel: () => {
     if (state.screen === 'play' && !state.mapOpen) fastTravel(state);

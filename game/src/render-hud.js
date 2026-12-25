@@ -2,7 +2,11 @@
 // interaction prompt, dialogue, banners, title and ending screens.
 import { PALETTE, FONT_TITLE, FONT_BODY, MODE_LABELS } from './config.js';
 import { TOWERS, LANDMARKS, CRYSTAL_TOTAL } from './world-gen.js';
-import { currentObjective, formatClock, staminaCap, surveyScore, routeOptions } from './quests.js';
+import {
+  currentObjective, formatClock, staminaCap, surveyScore, routeOptions,
+  dialogueChoices, dialogueChoiceIndex,
+} from './quests.js';
+import { drawPortrait } from './entities.js';
 import { findInteraction } from './player.js';
 import { drawMinimap, drawBigMap } from './minimap.js';
 import { clamp, dist } from './random.js';
@@ -228,7 +232,7 @@ export function drawSquallBar(ctx, state, viewW) {
 // Route decision panel (Q): distance / time / risk / reward for the
 // road vs the shortcut, numbers first — the choice is the gameplay.
 export function drawRouteChoice(ctx, state, viewW, viewH) {
-  if (!state.quest.showRouteChoice) return;
+  if (!state.quest.showRouteChoice || state.quest.dialogue) return;
   const opts = routeOptions(state);
   const w = 620, h = 196, x = viewW / 2 - w / 2, y = viewH - h - 150;
   panel(ctx, x, y, w, h, 16);
@@ -268,21 +272,137 @@ export function drawRegionToast(ctx, state, viewW) {
   ctx.restore();
 }
 
+// Visual-novel dialogue (zhi): a wide box along the bottom, the NPC's
+// portrait standing at its top-left corner, the surveyor (you) on the
+// right, name plate + line in the middle, choices as buttons below.
+// Portraits reuse the world person renderer, so hat/hair/prop match
+// the character standing in front of you exactly.
+function portraitCard(ctx, x, y, w, h, accent) {
+  ctx.save();
+  ctx.shadowColor = 'rgba(10,24,23,0.55)';
+  ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
+  const grad = ctx.createLinearGradient(x, y, x, y + h);
+  grad.addColorStop(0, 'rgba(64,104,96,0.96)');
+  grad.addColorStop(1, 'rgba(18,38,36,0.97)');
+  ctx.fillStyle = grad;
+  ctx.strokeStyle = accent || PALETTE.panelEdge;
+  ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, 16); ctx.fill(); ctx.stroke();
+  ctx.restore();
+  ctx.save();
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, 16); ctx.clip();
+  // soft radial stage light behind the figure
+  const glow = ctx.createRadialGradient(x + w / 2, y + h * 0.42, 8, x + w / 2, y + h * 0.42, w * 0.72);
+  glow.addColorStop(0, 'rgba(255,240,200,0.34)');
+  glow.addColorStop(1, 'rgba(255,240,200,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(x, y, w, h);
+  // ground line the figure stands on
+  ctx.fillStyle = 'rgba(209,164,95,0.5)';
+  ctx.fillRect(x + 14, y + h - 18, w - 28, 2);
+  ctx.restore();
+}
+
 export function drawDialogue(ctx, state, viewW, viewH) {
   const dlg = state.quest.dialogue;
-  if (!dlg || state.quest.showRouteChoice) return; // bubble carries it
-  panel(ctx, viewW / 2 - 380, viewH - 196, 760, 128, 16);
-  ctx.textAlign = 'left';
+  if (!dlg) return;
+  // Resolve who is speaking so the portrait is that exact townsfolk.
+  const npc = dlg.npc
+    || state.world.npcs.find((n) => n.name === dlg.speaker)
+    || (dlg.speaker === 'Elder Maren' ? state.world.npcs.find((n) => n.elder) : null);
+  // Dim the lower scene so the conversation takes the stage.
+  const dim = ctx.createLinearGradient(0, viewH - 330, 0, viewH);
+  dim.addColorStop(0, 'rgba(8,22,24,0)');
+  dim.addColorStop(1, 'rgba(8,22,24,0.55)');
+  ctx.fillStyle = dim;
+  ctx.fillRect(0, viewH - 330, viewW, 330);
+
+  const boxX = 48, boxW = viewW - 96, boxH = 196, boxY = viewH - boxH - 24;
+  panel(ctx, boxX, boxY, boxW, boxH, 20);
+
+  // NPC portrait at the top-left corner of the box, feet on its rim.
+  const cardW = 168, cardH = 158, cardY = boxY - cardH + 34;
+  const npcX = boxX + 24;
+  portraitCard(ctx, npcX, cardY, cardW, cardH, npc ? npc.color : PALETTE.panelEdge);
+  if (npc) {
+    drawPortrait(ctx, {
+      x: npcX + cardW / 2, y: cardY + cardH - 16, scale: 1.52, facing: 1,
+      coat: npc.color, hat: npc.look ? npc.look.hat : 'hair', look: npc.look || {},
+    });
+  } else {
+    // Road sign: the board itself is the portrait.
+    ctx.fillStyle = '#6d4a2a';
+    ctx.fillRect(npcX + cardW / 2 - 5, cardY + 74, 10, 66);
+    ctx.fillStyle = '#a8763e';
+    ctx.beginPath(); ctx.roundRect(npcX + 24, cardY + 34, cardW - 48, 52, 8); ctx.fill();
+    ctx.strokeStyle = '#6d4a2a'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.roundRect(npcX + 24, cardY + 34, cardW - 48, 52, 8); ctx.stroke();
+    ctx.fillStyle = '#fff7e6';
+    ctx.font = `bold 30px ${FONT_BODY}`;
+    ctx.textAlign = 'center';
+    ctx.fillText('?  →', npcX + cardW / 2, cardY + 70);
+  }
+
+  // The surveyor — you — on the right, facing the speaker.
+  const heroX = boxX + boxW - 24 - cardW;
+  portraitCard(ctx, heroX, cardY, cardW, cardH, '#1f7a72');
+  drawPortrait(ctx, {
+    x: heroX + cardW / 2, y: cardY + cardH - 16, scale: 1.52, facing: -1,
+    coat: '#1f7a72', skin: '#f2c49b', hat: 'surveyor', look: {},
+  });
+  ctx.fillStyle = PALETTE.muted;
+  ctx.font = `bold 11px ${FONT_BODY}`;
+  ctx.textAlign = 'center';
+  ctx.fillText('YOU · THE SURVEYOR', heroX + cardW / 2, boxY + boxH - 14);
+
+  // Name plate, line, progress.
+  const textX = boxX + 228, textW = heroX - textX - 36;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.font = `bold 21px ${FONT_TITLE}`;
+  const nameW = ctx.measureText(dlg.speaker).width + 36;
   ctx.fillStyle = PALETTE.amber;
-  ctx.font = `bold 19px ${FONT_TITLE}`;
-  ctx.fillText(dlg.speaker, viewW / 2 - 348, viewH - 158);
-  ctx.fillStyle = PALETTE.cream;
-  ctx.font = `18px ${FONT_BODY}`;
-  wrapText(ctx, dlg.lines[dlg.index], viewW / 2 - 348, viewH - 126, 696, 25);
+  ctx.beginPath(); ctx.roundRect(textX, boxY + 22, nameW, 38, 10); ctx.fill();
+  ctx.fillStyle = PALETTE.ink;
+  ctx.fillText(dlg.speaker, textX + 18, boxY + 49);
   ctx.fillStyle = PALETTE.muted;
   ctx.font = `bold 13px ${FONT_BODY}`;
   ctx.textAlign = 'right';
-  ctx.fillText('E — continue ▸', viewW / 2 + 348, viewH - 84);
+  ctx.fillText(`${dlg.index + 1} / ${dlg.lines.length}`, textX + textW, boxY + 46);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = PALETTE.cream;
+  ctx.font = `21px ${FONT_BODY}`;
+  wrapText(ctx, dlg.lines[dlg.index], textX + 4, boxY + 96, textW - 8, 30);
+
+  // Choices: numbered buttons, highlighted one confirms with E/click.
+  const choices = dialogueChoices(dlg);
+  const selected = dialogueChoiceIndex(dlg);
+  ctx.font = `bold 16px ${FONT_BODY}`;
+  let cx = textX;
+  const cy = boxY + boxH - 58;
+  dlg.choiceRects = choices.map((choice, i) => {
+    const label = `${i + 1}.  ${choice.label}`;
+    const w = ctx.measureText(label).width + 40;
+    const rect = { x: cx, y: cy, w, h: 42 };
+    if (i === selected) {
+      ctx.fillStyle = PALETTE.amber;
+      ctx.beginPath(); ctx.roundRect(cx, cy, w, 42, 12); ctx.fill();
+      ctx.fillStyle = PALETTE.ink;
+    } else {
+      ctx.fillStyle = 'rgba(241,235,221,0.10)';
+      ctx.beginPath(); ctx.roundRect(cx, cy, w, 42, 12); ctx.fill();
+      ctx.strokeStyle = 'rgba(209,164,95,0.65)'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.roundRect(cx, cy, w, 42, 12); ctx.stroke();
+      ctx.fillStyle = PALETTE.cream;
+    }
+    ctx.fillText(label, cx + 20, cy + 28);
+    cx += w + 14;
+    return rect;
+  });
+  ctx.fillStyle = PALETTE.muted;
+  ctx.font = `bold 12px ${FONT_BODY}`;
+  ctx.textAlign = 'right';
+  ctx.fillText('↑↓ choose · E / click confirm', textX + textW, cy + 28);
+  ctx.textAlign = 'left';
 }
 
 export function drawTitleScreen(ctx, state, viewW, viewH) {
@@ -381,8 +501,10 @@ export function drawHud(ctx, state, viewW, viewH) {
   drawSquallBar(ctx, state, viewW);
   drawRegionToast(ctx, state, viewW);
   drawMinimap(ctx, state, viewW - 286, 16, 268, 176);
-  drawStatusBar(ctx, state, viewH);
-  drawControlsHint(ctx, viewW, viewH);
+  if (!state.quest.dialogue) {
+    drawStatusBar(ctx, state, viewH);
+    drawControlsHint(ctx, viewW, viewH);
+  }
   drawBanner(ctx, state, viewW);
   drawRouteChoice(ctx, state, viewW, viewH);
   drawInteractPrompt(ctx, state, viewW, viewH);

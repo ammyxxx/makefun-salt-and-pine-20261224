@@ -64,7 +64,8 @@ two rivers with plank bridges, Mirror Lake and Reed Pond, and eleven
 lamp-lit roads. It is a true 3D world — hand-written low-poly
 geometry, perspective projection, a heightfield continent with real
 horizon, dusk sun and fog, no engine and no external assets. The
-third-person camera rides behind the surveyor and turns with **Z/X**
+back-view camera rides square behind the surveyor's back (4.6 m back,
+1.5 m up, target 0.95 m, fov 50) and turns with **Z/X**
 or a mouse drag so you can look left and right as you travel. Five biomes, five identities
 you can name from one frame: white salt flat and turquoise sea at
 Brinehaven (shells, starfish, palms, whitewash and teal shutters),
@@ -93,7 +94,11 @@ headscarf, guide with straw hat and scroll.
   and tower grounds — the fields, forests and dunes beside the road are
   scenery, not walkable ground.
 - **E** interacts: talk to townsfolk, light a tower, mount Bramble, board
-  or leave the skiff, read road signs.
+  or leave the skiff, read road signs. Conversations are visual-novel
+  style: the NPC's portrait stands at the top-left of the dialogue box,
+  the surveyor on the right, with name, line and choices — **↑/↓** or
+  **1/2** to choose, **E** or click to confirm; asking about the road
+  opens the route panel.
 - **M** opens the parchment map; the corner minimap, compass and dashed
   route always point at the current objective.
 - **T** rides the beam network: lit towers throw rotating survey beams
@@ -111,12 +116,13 @@ headscarf, guide with straw hat and scroll.
 - A full day cycle, biome weather (salt spray, forest spores, meadow
   petals, snow, sand), wandering
   townsfolk and animals, and synthesized WebAudio wind and chimes.
-- True 3D presentation at one honest scale (24 units = 1 m: surveyor
-  1.7 m, ordinary pines 4 m, big trees 7 m, houses 5 m to the roof
-  ridge, towers 22 m, Bramble 1.45 m at the shoulder): jittered
+- True 3D presentation at one honest scale (24 units = 1 m, entities
+  scaled 0.70: surveyor 1.26 m, pines 5.29 m, houses 2.71 m to the roof
+  ridge, towers 7.06 m): pines are built, not coned — a 6-segment bent
+  trunk, 24 branches and 25 flattened needle pads — over jittered
   non-uniform triangle terrain and water, prism-roof houses, lofted
-  beast, cylinder towers with light pillars, a third-person camera
-  that lifts over and fades foreground roofs, per-face sun lighting,
+  beast, cylinder towers with light pillars, a back-view camera
+  that fades foreground roofs instead of breaking its pitch, per-face sun lighting,
   distance fog and a dusk sky — same renderer in the browser and in
   the screenshots, gameplay untouched.
 
