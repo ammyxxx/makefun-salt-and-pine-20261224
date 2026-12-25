@@ -46,13 +46,15 @@ export function applyShotScenario(state, name) {
     // on both sides, Brinewatch lit ahead, sea glitter at the edge,
     // squall countdown amber — the world rule visible in frame one.
     setQuestProgress(state, ['brinewatch', 'pinewatch'], 13, ['lighthouse', 'windmill', 'giantpine']);
-    placePlayer(state, 880, 2200, 'beast', -1, -300, -320);
-    state.camera = { x: 820, y: 2070, zoom: 1.38, angle: -0.35 };
+    placePlayer(state, 1750, 2055, 'beast', -1, -420, 60);
+    // 3D hero frame: third-person behind the rider, looking NW up the
+    // spur road at lit Brinewatch with the salt sea on the left.
+    state.camera = { x: 1750, y: 2055, zoom: 1.3, angle: -1.43, yaw: -2.72 };
     state.dayT = 0.76;
     state.time = 58; // squall front in 19s: countdown bar turns amber
     state.weather.kind = 'salt';
     state.quest.visitedRegions = new Set(['town:brinehaven', 'biome:beach', 'biome:forest']);
-    state.quest.regionToast = { name: 'Salt Coast', points: 25, until: state.time + 2.4 };
+    state.quest.regionToast = null;
   } else if (name === 'map') {
     // The whole doubled continent on parchment: all five towers,
     // progress 02/05, beam arc joining the lit pair.
@@ -67,8 +69,8 @@ export function applyShotScenario(state, name) {
     // Saltmere at close zoom, route decision panel open, view turned
     // a little so the plaza reads at an angle.
     setQuestProgress(state, ['brinewatch', 'pinewatch'], 13, ['giantpine', 'lighthouse', 'windmill']);
-    placePlayer(state, 2496, 1850, 'foot', 1, 0, 0);
-    state.camera = { x: 2560, y: 1850, zoom: 1.08, angle: 0.1 };
+    placePlayer(state, 2545, 1785, 'foot', 1, 0, 60);
+    state.camera = { x: 2545, y: 1785, zoom: 1.35, angle: 3.04, yaw: 1.47 };
     state.dayT = 0.55;
     state.time = 44; // squall in 33s
     state.weather.kind = 'petals';
@@ -84,9 +86,9 @@ export function applyShotScenario(state, name) {
     // arcs over black water, squall countdown still ticking.
     setQuestProgress(state, ['pinewatch', 'saltspire', 'frostwatch'], 25,
       ['mirrorlake', 'crystalcave', 'crownpeak', 'windmill']);
-    placePlayer(state, 3750, 2330, 'boat', 1, 330, 40);
-    state.camera = { x: 3880, y: 2310, zoom: 1.45, angle: -0.28 };
-    state.dayT = 0.9;
+    placePlayer(state, 3820, 2210, 'boat', 1, 330, 90);
+    state.camera = { x: 3820, y: 2210, zoom: 1.12, angle: 2.47, yaw: 0.9 };
+    state.dayT = 0.83;
     state.time = 30;
     state.weather.kind = 'motes';
   } else if (name === 'title') {

@@ -36,10 +36,11 @@ Saltmere, Pine Hollow, Frostcamp, Dunecamp) pulled far apart with real
 wilderness between them, five survey towers, sixteen landmarks (two
 lighthouses, windmills, a whalebone arch, crystal caves, Crown Peak…),
 two rivers with plank bridges, Mirror Lake and Reed Pond, and eleven
-lamp-lit roads. The camera sits close — one road and the scenery on
-both sides fills the frame — and turns with **Z/X** or a mouse drag so
-you can look left and right as you travel. Far scenery is a parallax
-texture layer; only what is on screen is drawn as entities. Five biomes, five identities
+lamp-lit roads. It is a true 3D world — hand-written low-poly
+geometry, perspective projection, a heightfield continent with real
+horizon, dusk sun and fog, no engine and no external assets. The
+third-person camera rides behind the surveyor and turns with **Z/X**
+or a mouse drag so you can look left and right as you travel. Five biomes, five identities
 you can name from one frame: white salt flat and turquoise sea at
 Brinehaven (shells, starfish, palms, whitewash and teal shutters),
 golden flower meadow at Saltmere (blossom trees, wheat, flower boxes),
@@ -85,11 +86,11 @@ headscarf, guide with straw hat and scroll.
 - A full day cycle, biome weather (salt spray, forest spores, meadow
   petals, snow, sand), wandering
   townsfolk and animals, and synthesized WebAudio wind and chimes.
-- A layered horizon: three parallax far layers (fog ridge, a seeded
-  distant-tower chain whose beacons light as you relight the real
-  towers, far treeline), pseudo-height shading (bright roofs and tower
-  tops, dark east sides, contact shadows) and corner pine framing —
-  presentation only, no collision change.
+- True 3D presentation: low-poly terrain heightfield flattened under
+  roads and towns, prism-roof houses, cone pines, cylinder towers with
+  light pillars, a third-person camera with house collision, per-face
+  sun lighting, distance fog and a dusk sky — same renderer in the
+  browser and in the screenshots, gameplay untouched.
 
 ![Lighting Pinewatch](screenshots/3-quest.jpg)
 ![Sailing Mirror Lake](screenshots/4-vehicle.jpg)
@@ -112,7 +113,7 @@ via the kit library in `vendor/makefun-game.ts`.
 ## Layout
 
 `game/src/` is split by job: `world-gen` (continent data + terrain rules),
-`terrain` (tile/road/river painting), `entities` (2.5D canvas art),
+`terrain` (tile/road/river painting), `entities` (labels), `render-world` (the 3D renderer),
 `player` (movement + interaction), `vehicle` (beast + skiff), `quests`
 (the survey chain), `state` (one update loop), `render-world` /
 `render-hud` / `minimap` (scene, HUD, charts), `input`, `audio`, `shots`.

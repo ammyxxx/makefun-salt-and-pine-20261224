@@ -5,10 +5,9 @@
 // front every ~95s slows all travel; beam rule: T fast-travels between
 // lit towers for 30 stamina; road rule: foot/beast stay in the road
 // corridor + town plazas + tower grounds, scenery is look-only;
-// camera rule: close zoom (road + both verges), Z/X or drag rotates
-// the view, compass/minimap wedge turn with it, far scenery is a
-// parallax texture layer and off-screen entities are neither drawn
-// nor simulated.
+// camera rule: true-3D third-person camera behind the surveyor,
+// Z/X or drag turns the view left/right, wheel zooms, compass and
+// minimap wedge turn with it; off-screen entities are culled.
 // 1. Survey quest: meet Elder Maren -> light 5 towers any order -> return
 //    home. Code: game/src/quests.js. State: quest.stage, quest.litTowers.
 // 2. Travel: foot / Bramble the land-beast / Mirror Lake skiff; roads are
@@ -20,22 +19,16 @@
 //    them for 30 stamina (quests.js fastTravel); every 6 crystals =
 //    +25 stamina cap/+6% stride; squall fronts slow all travel on a
 //    95s cycle (state.js/player.js); ending shows score+grade.
-// 5. Screenshots: cover=close-camera dusk rider on the Brinewatch road,
-//    view turned, road diagonal with salt-coast scenery both sides,
-//    lit tower ahead, squall countdown amber, region +25 toast (02/05);
-//    map=all 5 towers, 02/05, beam arc + route; quest=Elder Maren
-//    dialogue bubble + Q route panel (distance/time/risk/reward);
-//    vehicle=night skiff on Mirror Lake, beam arcs over black water.
-//    Visible rules: squall countdown bar (95s), region discovery +25,
-//    NPC name labels + speech bubbles (render-hud.js/render-world.js).
-//    Art: deep-pine HUD #172C2B / salt #F1EBDD / amber #D1A45F, Georgia
-//    titles + system-ui labels, contact shadows, water gradient+glitter,
-//    tower glow, fog banks, ambient particles capped at 36. Horizon:
-//    3 parallax far layers (0.08 fog ridge / 0.17 seeded tower chain /
-//    0.28 far treeline, render-world.js drawHorizon, config HORIZON
-//    switches), pseudo-height bright tops + dark sides (entities.js),
-//    corner foreground framing under 8% of frame; presentation only,
-//    zero collision change, horizon band shrinks travelling south.
+// 5. Screenshots: cover=3D third-person rider on the coast road at
+//    dusk, lit-tower pillar and town ahead, squall countdown amber
+//    (02/05); map=all 5 towers, 02/05, beam arc + route; quest=Elder
+//    Maren + townsfolk in 3D Saltmere, Q route panel (distance/time/
+//    risk/reward); vehicle=dusk skiff on Mirror Lake under lit towers.
+//    Visible rules: squall countdown bar (95s), NPC name labels,
+//    route panel. Art: hand-written low-poly 3D (render-world.js):
+//    heightfield terrain, prism roofs, cone pines, cylinder towers,
+//    per-face sun lighting, fog, dusk sky; deep-pine HUD #172C2B /
+//    salt #F1EBDD / amber #D1A45F. Same renderer in browser + shots.
 // 6. Honest limits: no save file, no network, no build step; static game/.
 // Salt & Pine hand-in program.
 //

@@ -113,7 +113,28 @@ export function updateGame(state, input, dt) {
   // Z/X (or ,/. and mouse-drag) rotates the view to look left/right;
   // movement keys stay screen-relative (see player.js).
   const p = state.player;
-  if (input.rotate) state.camera.angle = (state.camera.angle || 0) + input.rotate * CAMERA.rotateSpeed * dt;
+  // True-3D third-person camera: yaw is where the camera looks,
+  // angle (= yaw + PI/2) keeps movement keys screen-relative.
+  // Z/X turns the view left/right; otherwise the camera eases
+  // behind the direction of travel.
+  if (state.camera.yaw == null) state.camera.yaw = (state.camera.angle || 0) - Math.PI / 2;
+  // Anything that sets angle directly (tests, shot scenarios) wins.
+  if (Math.abs((state.camera.angle || 0) - (state.camera.yaw + Math.PI / 2)) > 0.001) {
+    state.camera.yaw = (state.camera.angle || 0) - Math.PI / 2;
+    state.camera.hold = 2.2;
+  }
+  if (input.rotate) {
+    state.camera.yaw += input.rotate * CAMERA.rotateSpeed * dt;
+    state.camera.hold = 2.2;
+  } else if (p.moving && !(state.camera.hold > 0)) {
+    const heading = Math.atan2(p.vy, p.vx);
+    let d = (heading - state.camera.yaw) % (Math.PI * 2);
+    if (d > Math.PI) d -= Math.PI * 2;
+    if (d < -Math.PI) d += Math.PI * 2;
+    state.camera.yaw += d * (1 - Math.exp(-1.6 * dt));
+  }
+  if (state.camera.hold > 0) state.camera.hold -= dt;
+  state.camera.angle = state.camera.yaw + Math.PI / 2;
   const leadX = clamp(p.vx * 0.32, -130, 130);
   const leadY = clamp(p.vy * 0.32, -90, 90);
   const blend = 1 - Math.exp(-4.2 * dt);
