@@ -10,7 +10,7 @@ routes by distance, time, risk and reward before you commit.
 
 **Scale, up front:** 5 districts (towns) · 5 survey towers · 16 landmarks ·
 48 salt crystals · 20 named NPCs · 20 wild animals · 2 vehicles (Bramble
-the land-beast + the Mirror Lake skiff) · 59 houses · ~2000 trees · one
+the land-beast + the Mirror Lake skiff) · 69 houses · ~2000 trees · one
 5200×3400 continent. **World rules:** lit towers join a beam network —
 press **T** at a lit tower to fast-travel the beam for 30 stamina; a
 squall front rolls in every ~95 s and slows every travel mode (skiff
@@ -73,10 +73,12 @@ composition with the surveyor at 43.5% across so the road and town
 open up on the right) and turns with **Z/X**
 or a mouse drag so you can look left and right as you travel. Five biomes, five identities
 you can name from one frame, and every town is planned the way its
-Chinese vernacular tradition plans a settlement: Brinehaven is a shore
-strip of Jiaodong sea-grass houses (thick stone walls, small windows,
-steep layered seagrass thatch, salt storehouses by the leveed salt
-pans) along a coast lane with a market ground and well; Saltmere is a
+Chinese vernacular tradition plans a settlement: Brinehaven is a long
+three-row shore strip of 22 Jiaodong sea-grass houses (thick stone
+walls, small windows, steep layered seagrass thatch) zoned north to
+south — fishing harbour with a timber pier and moored boats, market
+plaza and well at the centre, leveed salt pans and salt storehouses
+in the south — along a coast lane and main street with cross lanes; Saltmere is a
 Mongolian ger camp — felt gers with uni roof poles, toono crown rings
 and painted doors all facing south, ringed round a central well,
 market stalls, hitching rails and a pen; Pine Hollow is mukeleng log

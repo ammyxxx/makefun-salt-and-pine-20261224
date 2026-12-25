@@ -379,7 +379,12 @@ function heightAt(x, y) {
   if (biome === 'beach' || biome === 'shore') h = Math.min(h, 4);
   const rd = roadDistance(x, y);
   let flat = clamp((rd - 30) / 130, 0, 1);
-  for (const t of TOWNS) flat = Math.min(flat, clamp((dist(x, y, t.x, t.y) - 250) / 260, 0, 1));
+  for (const t of TOWNS) {
+    if (t.id === 'brinehaven') { // long shore strip: elliptical flat
+      const e = Math.hypot((x - t.x) / 440, (y - t.y) / 650);
+      flat = Math.min(flat, clamp((e - 0.78) / 0.45, 0, 1));
+    } else flat = Math.min(flat, clamp((dist(x, y, t.x, t.y) - 250) / 260, 0, 1));
+  }
   for (const t of TOWERS) flat = Math.min(flat, clamp((dist(x, y, t.x, t.y) - 130) / 200, 0, 1));
   flat = Math.min(flat, clamp((dist(x, y, DOCK.x, DOCK.y) - 120) / 180, 0, 1));
   return h * flat + 2;
@@ -938,7 +943,7 @@ function buildRoadsAndTowns(scene, state) {
       ribbon(scene, lane.map(([dx, dy]) => [town.x + dx, town.y + dy]),
         town.id === 'dunecamp' ? 24 : 32, town.plaza[1], 3.4, state, 2100, 'dirt');
     }
-    const seg = 18, r = { brinehaven: 140, saltmere: 125, pinehollow: 115, frostcamp: 130, dunecamp: 135 }[town.id];
+    const seg = 18, r = { brinehaven: 168, saltmere: 125, pinehollow: 115, frostcamp: 130, dunecamp: 135 }[town.id];
     for (let i = 0; i < seg; i++) {
       const a0 = (i / seg) * Math.PI * 2, a1 = ((i + 1) / seg) * Math.PI * 2;
       scene.tri([town.x, town.y, heightAt(town.x, town.y) + 2.4],
@@ -1014,14 +1019,52 @@ function buildShrub(scene, x, y, seed, time) {
   buildCrossSprite(scene, x - 16, y - 6, 22, 14, 'grass-tuft', seed + 4, -sway);
 }
 
+
+// Brinehaven fishing harbour (enlarged salt coast): a timber pier
+// reaching west into the sea at the north cross lane, moored
+// fishing boats, breakwater rocks and harbour lanterns.
+function buildHarbour(scene, state) {
+  const py = 2060;
+  scene.box(652, py, 4, 372, 46, 9, '#8A6238', 0, '#A87C4A', 1, { bias: -60, tex: 'wood' });
+  for (let x = 486; x <= 820; x += 42) for (const sy of [-19, 19]) {
+    scene.cylinder(x, py + sy, -8, 3.2, 3.2, 26, '#5A3E22', 6, true, 1, 'wood');
+  }
+  for (const sy of [-21, 21]) scene.box(652, py + sy, 15, 372, 4, 4, '#6D4A2A', 0, null, 1, { tex: 'wood' });
+  // Moored fishing boats: lofted hull, mast, furled sail, crates.
+  const boats = [[545, 1992, 0.25, '#1F7A8C'], [640, 2132, -0.18, '#C9452C'], [760, 1998, 0.12, '#33597E']];
+  for (const [bx, by, yaw, col] of boats) {
+    const c = Math.cos(yaw), sn = Math.sin(yaw);
+    const P = (lx, ly, lz) => [bx + lx * c - ly * sn, by + lx * sn + ly * c, lz];
+    scene.quad(P(-46, -13, 2), P(30, -15, 2), P(52, 0, 7), P(30, 15, 2), col, 1, { tex: 'wood' });
+    scene.quad(P(-46, 13, 2), P(52, 0, 7), P(30, 15, 2), P(-46, -13, 2), col, 1, { tex: 'wood' });
+    scene.box(bx, by, 8, 76, 25, 7, '#A87C4A', yaw, '#C9A86A', 1, { tex: 'wood' });
+    scene.beam(P(2, 0, 12), P(2, 0, 74), 2.4, '#5A3E22', 1);
+    scene.beam(P(2, 0, 70), P(-34, 0, 16), 1.2, '#8A6238', 1);
+    scene.quad(P(3, 0, 68), P(-30, 0, 20), P(-26, 0, 15), P(3, 0, 30), '#F2EAD8', 0.96);
+    const q = P(-24, 0, 0);
+    scene.box(q[0], q[1], 13, 17, 17, 14, '#96754E', yaw, null, 1, { tex: 'wood' });
+  }
+  // Breakwater rocks arcing round the harbour mouth.
+  for (let i = 0; i < 9; i++) {
+    const a = -0.9 + i * 0.22;
+    const rx = 470 + Math.cos(a) * 55, ry = py + Math.sin(a) * 150;
+    scene.sphere(rx, ry, -2, 17 + (i % 3) * 5, '#7E858C', 1, 13, 6, 'stone');
+  }
+  for (const lx of [500, 650, 800]) {
+    scene.cylinder(lx, py - 17, 10, 1.8, 1.5, 42, '#3A3428', 5, true, 1);
+    scene.sphere(lx, py - 17, 56, 5.3, scene.day < 0.55 ? '#FFD98A' : '#E8DCC2', 1);
+    if (scene.day < 0.62) scene.glowDisc(lx, py - 17, 12, 42, '#FFC978', 0.13);
+  }
+}
+
 // Salt pans + entity salt piles on the salt coast (zhi: 实体小盐堆
 // 锥体白盐堆盐田格): leveed grid plots of brine / white crust
 // south-west of Brinehaven, cone piles drying on the levees.
 function buildSaltPans(scene, state) {
   const brine = ['#6FB7B0', '#57A8B8', '#FFFFFF', '#8FC8BE', '#4E9CA8', '#F7F3E6'];
   let idx = 0;
-  for (let row = 0; row < 3; row++) for (let col = 0; col < 2; col++, idx++) {
-    const cx = 795 + col * 118, cy = 2570 + row * 112;
+  for (let row = 0; row < 4; row++) for (let col = 0; col < 2; col++, idx++) {
+    const cx = 800 + col * 118, cy = 2600 + row * 112;
     const w = 104, d = 92, z = heightAt(cx, cy) + 5.5;
     // Levee frame.
     scene.box(cx, cy - d / 2, z - 2, w + 10, 9, 8, '#A98A5E', 0, null, 1, { tex: 'dirt' });
@@ -1042,7 +1085,7 @@ function buildSaltPans(scene, state) {
   }
   // Extra drying piles along the shore path to the pans.
   for (let i = 0; i < 5; i++) {
-    scene.cone(905 + (i % 2) * 34, 2480 + i * 62, 3, 14 + (i % 3) * 3, 19 + (i % 3) * 4,
+    scene.cone(975 + (i % 2) * 34, 2500 + i * 62, 3, 14 + (i % 3) * 3, 19 + (i % 3) * 4,
       '#FFFFFF', 9, i * 1.3, 1, 'salt');
   }
 }
@@ -2545,14 +2588,15 @@ export function renderScene(ctx, state) {
   for (const tower of TOWERS) {
     if (near(tower.x, tower.y, 4200)) buildTower(scene, tower, state.quest.litTowers.has(tower.id), state.time);
   }
-  if (near(850, 2680, 1900)) buildSaltPans(scene, state);
+  if (near(860, 2770, 2100)) buildSaltPans(scene, state);
+  if (near(700, 2060, 2100)) buildHarbour(scene, state);
   for (const house of state.world.houses) {
     if (state.screen === 'title' && dist(pose.cx, pose.cy, house.x, house.y) < 300) continue;
     if (near(house.x, house.y, 1650)) buildHouse(scene, house);
   }
   buildTownProps(scene, state);
   for (const tree of state.world.trees) {
-    if (tree.x > 690 && tree.x < 1010 && tree.y > 2480 && tree.y < 2880) continue; // salt pans stay clear
+    if (tree.x > 700 && tree.x < 1030 && tree.y > 2520 && tree.y < 3020) continue; // salt pans stay clear
     if (state.screen === 'title' && dist(pose.cx, pose.cy, tree.x, tree.y) < 240) continue;
     if (near(tree.x, tree.y, 1280)) buildTree(scene, tree, state.time);
   }

@@ -17,7 +17,7 @@ export const CRYSTAL_TOTAL = 48;
 // north and facing south, and Xinjiang ayiwang earthen flat-roof
 // blocks on narrow alleys. Roof, wall and plaza colours never repeat.
 export const TOWNS = [
-  { id: 'brinehaven', name: 'Brinehaven', x: 960, y: 2360, houses: 12, biome: 'beach',
+  { id: 'brinehaven', name: 'Brinehaven', x: 960, y: 2360, houses: 22, biome: 'beach',
     roof: '#6B6B3F', roofs: ['#6B6B3F', '#5D6338', '#7A7A48'],
     walls: ['#9A8F7D', '#8A7E6B', '#A79B86'], plaza: ['#E8DCC0', '#D8C69C'], plazaRing: '#1F7A8C' },
   { id: 'saltmere', name: 'Saltmere', x: 2560, y: 1840, houses: 14, biome: 'meadow',
@@ -42,14 +42,27 @@ export const TOWNS = [
 // blocks — around a shared well / market ground.
 const S = 0, E = -Math.PI / 2, W = Math.PI / 2, N = Math.PI;
 export const TOWN_PLANS = {
-  // Jiaodong haicaofang: two rows along the shore lane (ridge parallel
-  // to the coast, doors east away from the sea wind), an inland row
-  // facing back, salt storehouses south by the pans.
+  // Brinehaven enlarged (zhi: 盐海岸地图做大,房子分布重新设计):
+  // a long shore strip three rows deep, ~1120 long (dy -560..+520)
+  // by ~560 wide, zoned north to south — fishing harbour and pier,
+  // market plaza with the well at the centre, salt pans and
+  // storehouses in the south. West row follows the curving coast
+  // (doors east, away from the sea wind), middle row staggers
+  // either side of the lanes with a gap for the market ground,
+  // east row faces back west; yaw jitter keeps it hand-built.
   brinehaven: [
-    [-205, -245, E, 92, 60], [-190, -165, E, 96, 62], [-195, -75, E, 92, 60],
-    [-180, 15, E, 96, 62], [-60, -300, E, 88, 58], [-20, 185, E, 88, 58],
-    [175, -225, W, 92, 60], [225, -150, W, 96, 62], [225, 50, W, 92, 60],
-    [250, 140, W, 96, 62], [35, 285, N, 100, 64], [145, 295, N, 100, 64],
+    [-235, -520, E + 0.10, 92, 60], [-255, -405, E - 0.08, 96, 62],
+    [-270, -290, E + 0.12, 92, 60], [-260, -175, E - 0.10, 96, 62],
+    [-245, -60, E + 0.06, 92, 60], [-230, 55, E - 0.12, 96, 62],
+    [-205, 170, E + 0.10, 92, 60], [-175, 285, E - 0.06, 96, 62],
+    [-25, -465, W + 0.10, 92, 60], [15, -350, E - 0.12, 96, 62],
+    [-30, -235, W - 0.08, 92, 60], [90, 350, W + 0.08, 104, 66],
+    [90, 465, N - 0.06, 108, 68],
+    [260, -520, W - 0.10, 94, 60], [285, -405, W + 0.08, 96, 62],
+    [255, -290, W + 0.12, 92, 60], [280, -175, W - 0.08, 96, 62],
+    [250, -10, W + 0.06, 92, 60], [275, 95, W - 0.10, 96, 62],
+    [255, 190, W + 0.10, 92, 60], [360, 460, W - 0.06, 100, 64],
+    [120, -560, S + 0.08, 100, 64],
   ],
   // Mongolian ger camp: two rings round the central well and market,
   // every door due south whatever side of the ring the ger stands on.
@@ -90,10 +103,12 @@ export const TOWN_PLANS = {
 // shore lane, ger ring, forest side lanes, compound rows, alley grid.
 export const TOWN_LANES = {
   brinehaven: [
-    [[-118, -330], [-128, -120], [-122, 90], [-95, 210]],
-    [[-122, -40], [0, -25], [118, -60]],
-    [[-95, 210], [-30, 300], [90, 315]],
-    [[118, -300], [128, -60], [122, 150]],
+    [[-150, -580], [-160, -360], [-150, -120], [-135, 120], [-105, 360], [-80, 520]],
+    [[105, -580], [110, -360], [100, -120], [105, 120], [120, 360], [150, 520]],
+    [[-470, -300], [-160, -300], [105, -300], [200, -300]],
+    [[-150, -120], [0, -105], [105, -120], [195, -120]],
+    [[-135, 120], [0, 135], [105, 120], [195, 120]],
+    [[-105, 360], [0, 375], [120, 360], [210, 360]],
   ],
   saltmere: [
     Array.from({ length: 17 }, (_, i) => {
@@ -122,8 +137,13 @@ export const TOWN_LANES = {
 export const TOWN_PROPS = {
   brinehaven: [
     ['well', 55, 95, 0], ['stall', 105, 130, -0.4], ['stall', 150, 75, 0.3],
-    ['rack', -105, 75, 0.2], ['rack', -100, 135, -0.15], ['cart', 30, 155, 0.7],
-    ['crates', -95, -105, 0.4], ['stall', 15, 150, -0.2],
+    ['stall', 15, 150, -0.2], ['stall', -60, -60, 0.25], ['cart', 30, 155, 0.7],
+    ['rack', -190, -330, 0.2], ['rack', -185, -275, -0.15],
+    ['crates', -230, -385, 0.4], ['crates', -120, -395, -0.3],
+    ['stall', -60, -330, -0.2], ['stall', 45, -320, 0.35],
+    ['rack', -95, 75, 0.2], ['rack', -100, 135, -0.15],
+    ['cart', 165, 405, 0.9], ['crates', 175, 320, 0.5],
+    ['crates', -40, 430, -0.4], ['cart', -55, -455, 1.2],
   ],
   saltmere: [
     ['well', -15, 70, 0], ['stall', 65, 85, -0.5], ['stall', -80, 95, 0.4],
@@ -295,6 +315,7 @@ export function terrainAt(x, y) {
 export function isWalkable(x, y) {
   if (x < 24 || y < 24 || x > WORLD.w - 24 || y > WORLD.h - 24) return false;
   if (dist(x, y, DOCK.x, DOCK.y) < 95) return true; // the dock pier
+  if (x > 470 && x < 835 && Math.abs(y - 2060) < 27) return true; // Brinehaven harbour pier
   const t = terrainAt(x, y);
   return !t.water || t.onBridge;
 }
@@ -312,7 +333,12 @@ export function isSailable(x, y) {
 export const CORRIDOR = { road: 72, town: 340, tower: 240, dock: 230, stable: 220 };
 export function isOnRoute(x, y) {
   if (roadDistance(x, y) < CORRIDOR.road) return true;
-  for (const town of TOWNS) if (dist(x, y, town.x, town.y) < CORRIDOR.town) return true;
+  for (const town of TOWNS) {
+    if (town.id === 'brinehaven') {
+      if (Math.hypot((x - town.x) / 440, (y - town.y) / 650) < 1) return true;
+    } else if (dist(x, y, town.x, town.y) < CORRIDOR.town) return true;
+  }
+  if (x > 470 && x < 835 && Math.abs(y - 2060) < 34) return true; // harbour pier
   for (const tower of TOWERS) if (dist(x, y, tower.x, tower.y) < CORRIDOR.tower) return true;
   if (dist(x, y, DOCK.x, DOCK.y) < CORRIDOR.dock) return true;
   if (dist(x, y, STABLE.x, STABLE.y) < CORRIDOR.stable) return true;
@@ -467,7 +493,7 @@ export function buildWorld(seed = 20261224) {
     const x = 60 + rng() * (WORLD.w - 120);
     const y = 60 + rng() * (WORLD.h - 120);
     let biome = biomeAt(x, y);
-    if (WATER_BIOMES.has(biome) || !clearOfRoad(x, y, 58) || !clearOfPlaces(x, y, 150)) continue;
+    if (WATER_BIOMES.has(biome) || !clearOfRoad(x, y, 82) || !clearOfPlaces(x, y, 150)) continue;
     if (world.houses.some((h) => dist(x, y, h.x, h.y) < 112)) continue; // never inside a roof
     // Settlement ground stays open: no trees inside the ger ring,
     // courtyard compounds or ayiwang alleys, and the forest main
@@ -478,7 +504,7 @@ export function buildWorld(seed = 20261224) {
       if ((town.id === 'saltmere' || town.id === 'frostcamp' || town.id === 'dunecamp')
         && Math.hypot(dx, dy) < 325) inTown = true;
       if (town.id === 'pinehollow' && Math.abs(dx) < 118 && Math.abs(dy) < 335) inTown = true;
-      if (town.id === 'brinehaven' && Math.abs(dx + 122) < 58 && Math.abs(dy) < 335) inTown = true;
+      if (town.id === 'brinehaven' && Math.hypot(dx / 400, dy / 620) < 1) inTown = true;
     }
     if (inTown) continue;
     // Town-edge vegetation follows the town's biome (matches the
@@ -502,7 +528,7 @@ export function buildWorld(seed = 20261224) {
   for (let i = 0; i < 2600 && world.rocks.length < 460; i++) {
     const x = 60 + rng() * (WORLD.w - 120), y = 60 + rng() * (WORLD.h - 120);
     const biome = biomeAt(x, y);
-    if (WATER_BIOMES.has(biome) || !clearOfRoad(x, y, 40)) continue;
+    if (WATER_BIOMES.has(biome) || !clearOfRoad(x, y, 68)) continue;
     if (world.houses.some((h) => dist(x, y, h.x, h.y) < 74)) continue;
     const rock = { x, y, s: 0.6 + rng() * 1.1, seed: rng(), snow: biome === 'snow' };
     world.rocks.push(rock);

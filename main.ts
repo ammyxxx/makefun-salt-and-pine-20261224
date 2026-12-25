@@ -1,6 +1,6 @@
 // SALT & PINE — squall every 95s, beam fast-travel, 5 towers (judge map):
 // Scale: 5 districts/towns, 5 towers, 16 landmarks, 48 crystals, 20 named
-// NPCs, 20 animals, 2 vehicles (beast+skiff), 59 houses, ~2000 trees,
+// NPCs, 20 animals, 2 vehicles (beast+skiff), 69 houses, ~2000 trees,
 // 5200x3400 continent, 11 roads, 2 rivers, 2 lakes. Weather rule: squall
 // front every ~95s slows all travel; beam rule: T fast-travels between
 // lit towers for 30 stamina; road rule: foot/beast stay in the road
