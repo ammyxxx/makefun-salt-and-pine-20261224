@@ -155,7 +155,14 @@ with satchel and scales, star watcher with a telescope.
   English — NPC portrait top-left, surveyor on the right,
   Continue / Skip intro — before play begins,
   exponential aerial-perspective fog, parallax far-ridge silhouettes,
-  contact shadows, two-ring terrain LOD and distance LOD on pines and
+  procedural tileable textures generated in code and UV-mapped onto
+  the 3D faces (grass blades, meadow flowers, needle litter, sand
+  ripples, snow sparkle, water glitter, wood planks, stone courses,
+  roof tiles, salt polygons — no image files), volumetric light
+  (layered tower pillars with rotating beam shafts and ground light
+  pools, dawn/dusk god rays, horizon fog glow, drifting mist, squall
+  front darkening with lightning), two-layer contact shadows,
+  two-ring terrain LOD and distance LOD on pines and
   canopy clusters — same renderer in the browser and in the
   screenshots, gameplay untouched.
 
