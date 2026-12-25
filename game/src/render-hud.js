@@ -9,18 +9,37 @@ import { clamp, dist } from './random.js';
 
 function panel(ctx, x, y, w, h, r = 14) {
   ctx.save();
-  ctx.shadowColor = 'rgba(10, 24, 23, 0.45)';
-  ctx.shadowBlur = 18;
-  ctx.shadowOffsetY = 6;
-  ctx.fillStyle = PALETTE.panel;
+  ctx.shadowColor = 'rgba(10, 24, 23, 0.5)';
+  ctx.shadowBlur = 20;
+  ctx.shadowOffsetY = 7;
+  // vertical gradient glass: lighter at top, deep pine at bottom
+  const grad = ctx.createLinearGradient(x, y, x, y + h);
+  grad.addColorStop(0, 'rgba(38,74,68,0.94)');
+  grad.addColorStop(0.45, PALETTE.panel);
+  grad.addColorStop(1, 'rgba(16,36,34,0.96)');
+  ctx.fillStyle = grad;
   ctx.strokeStyle = PALETTE.panelEdge;
   ctx.lineWidth = 2;
   ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); ctx.stroke();
   ctx.restore();
+  // top gloss sheen clipped to the panel
+  ctx.save();
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.clip();
+  const sheen = ctx.createLinearGradient(x, y, x, y + h * 0.55);
+  sheen.addColorStop(0, 'rgba(255,248,225,0.13)');
+  sheen.addColorStop(1, 'rgba(255,248,225,0)');
+  ctx.fillStyle = sheen;
+  ctx.fillRect(x, y, w, h * 0.55);
+  ctx.restore();
   // hairline inner keyline, same amber family on every panel
-  ctx.strokeStyle = 'rgba(209, 164, 95, 0.28)';
+  ctx.strokeStyle = 'rgba(209, 164, 95, 0.32)';
   ctx.lineWidth = 1;
   ctx.beginPath(); ctx.roundRect(x + 5, y + 5, w - 10, h - 10, Math.max(6, r - 5)); ctx.stroke();
+  // corner rivets: tiny amber studs, crafted-object feel
+  ctx.fillStyle = 'rgba(209,164,95,0.75)';
+  for (const [cx, cy] of [[x + 11, y + 11], [x + w - 11, y + 11], [x + 11, y + h - 11], [x + w - 11, y + h - 11]]) {
+    ctx.beginPath(); ctx.arc(cx, cy, 2.1, 0, 6.29); ctx.fill();
+  }
 }
 
 function wrapText(ctx, text, x, y, maxWidth, lineHeight) {

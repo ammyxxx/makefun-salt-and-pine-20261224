@@ -6,13 +6,19 @@
 import { FONT_BODY, HORIZON } from './config.js';
 import { clamp } from './random.js';
 
-// Contact shadow: tight dark core + soft offset halo, grounds every
-// entity on the terrain instead of floating over it.
+// Contact shadow: radial-gradient soft falloff (no hard ellipse edge)
+// plus a tighter core, grounds every entity on the terrain.
 export function drawShadow(ctx, x, y, rx, ry) {
-  ctx.fillStyle = 'rgba(24,53,47,0.18)';
-  ctx.beginPath(); ctx.ellipse(x + rx * 0.45, y + ry * 0.55, rx * 1.25, ry * 1.3, 0, 0, 6.29); ctx.fill();
-  ctx.fillStyle = 'rgba(18,38,34,0.34)';
-  ctx.beginPath(); ctx.ellipse(x + rx * 0.3, y + ry * 0.35, rx, ry, 0, 0, 6.29); ctx.fill();
+  ctx.save();
+  ctx.translate(x + rx * 0.4, y + ry * 0.5);
+  ctx.scale(1, ry / Math.max(1, rx));
+  const grad = ctx.createRadialGradient(0, 0, rx * 0.15, 0, 0, rx * 1.45);
+  grad.addColorStop(0, 'rgba(16,36,32,0.42)');
+  grad.addColorStop(0.55, 'rgba(20,44,40,0.24)');
+  grad.addColorStop(1, 'rgba(24,53,47,0)');
+  ctx.fillStyle = grad;
+  ctx.beginPath(); ctx.arc(0, 0, rx * 1.45, 0, 6.29); ctx.fill();
+  ctx.restore();
 }
 
 export function drawLabel(ctx, x, y, text, accent = '#D1A45F', scale = 1) {
@@ -43,6 +49,14 @@ export function drawTree(ctx, tree, time) {
   drawShadow(ctx, x, y + 4, 26 * s, 9 * s);
   ctx.fillStyle = '#6d4a2a';
   ctx.fillRect(x - 4 * s, y - 26 * s, 8 * s, 30 * s);
+  ctx.strokeStyle = 'rgba(50,32,16,0.65)';
+  ctx.lineWidth = 1.6 * s; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x - 1.5 * s, y - 24 * s); ctx.lineTo(x - 2 * s, y + 2 * s);
+  ctx.moveTo(x + 2 * s, y - 22 * s); ctx.lineTo(x + 1.5 * s, y + 2 * s);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255,230,180,0.35)';
+  ctx.fillRect(x - 4 * s, y - 26 * s, 2 * s, 30 * s);
   if (tree.kind === 'pine') {
     const greens = tree.snow ? ['#2f6b57', '#35755f', '#3d8168'] : ['#256b46', '#2c7a50', '#35915c'];
     for (let i = 0; i < 3; i++) {
@@ -67,6 +81,21 @@ export function drawTree(ctx, tree, time) {
         ctx.lineTo(x + w * 0.14, base);
         ctx.lineTo(x + w / 2, base);
         ctx.closePath(); ctx.fill();
+      }
+      // needle fringe along each tier's lower edge
+      ctx.strokeStyle = 'rgba(16,52,34,0.55)';
+      ctx.lineWidth = 2 * s; ctx.lineCap = 'round';
+      for (let n = 0; n < 7; n++) {
+        const nx = x - w / 2 + (n / 6) * w;
+        ctx.beginPath();
+        ctx.moveTo(nx, base - 2 * s);
+        ctx.lineTo(nx + (n - 3) * 1.6 * s, base + 5 * s);
+        ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(190,240,180,0.35)';
+      for (let n = 0; n < 4; n++) {
+        const nx = x - w * 0.3 + n * w * 0.16;
+        ctx.beginPath(); ctx.arc(nx, base - (base - top) * 0.45, 2.2 * s, 0, 6.29); ctx.fill();
       }
       if (tree.snow) {
         ctx.fillStyle = 'rgba(255,255,255,0.85)';
@@ -101,13 +130,29 @@ export function drawTree(ctx, tree, time) {
     ctx.beginPath(); ctx.arc(topX + 6 * s, topY + 7 * s, 5 * s, 0, 6.29); ctx.fill();
   } else {
     const blobs = [[0, -72, 34], [-26, -52, 25], [26, -54, 26], [-8, -88, 26], [14, -84, 24]];
-    const greens = ['#3d9142', '#47a34b', '#55b558', '#63c165'];
+    const greens = ['#357f3a', '#3d9142', '#47a34b', '#55b558'];
+    // dark under-canopy first: depth instead of flat lollipop circles
+    ctx.fillStyle = 'rgba(22,66,34,0.9)';
+    ctx.beginPath(); ctx.ellipse(x + sway, y - 48 * s, 40 * s, 26 * s, 0, 0, 6.29); ctx.fill();
     blobs.forEach(([dx, dy, r], i) => {
-      ctx.fillStyle = greens[i % greens.length];
+      const g = ctx.createRadialGradient(
+        x + (dx - r * 0.35) * s + sway, y + (dy - r * 0.4) * s, r * s * 0.2,
+        x + dx * s + sway, y + dy * s, r * s);
+      g.addColorStop(0, greens[(i + 2) % greens.length]);
+      g.addColorStop(1, greens[i % greens.length]);
+      ctx.fillStyle = g;
       ctx.beginPath(); ctx.arc(x + dx * s + sway, y + dy * s, r * s, 0, 6.29); ctx.fill();
     });
-    ctx.fillStyle = 'rgba(255,255,220,0.35)';
-    ctx.beginPath(); ctx.arc(x - 12 * s + sway, y - 84 * s, 13 * s, 0, 6.29); ctx.fill();
+    // leaf-cluster speckles + warm rim light on the sun side
+    for (let i = 0; i < 14; i++) {
+      const a = tree.seed * 17 + i * 2.4, rr = (10 + (i % 5) * 6) * s;
+      ctx.fillStyle = i % 3 ? 'rgba(150,220,130,0.5)' : 'rgba(255,240,180,0.55)';
+      ctx.beginPath();
+      ctx.arc(x + Math.cos(a) * rr + sway, y - 70 * s + Math.sin(a) * rr * 0.72, 2.6 * s, 0, 6.29);
+      ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(255,255,220,0.4)';
+    ctx.beginPath(); ctx.arc(x - 14 * s + sway, y - 86 * s, 12 * s, 0, 6.29); ctx.fill();
     if (tree.seed > 0.6) {
       ctx.fillStyle = '#ef6f53';
       for (let i = 0; i < 5; i++) {
@@ -136,6 +181,25 @@ export function drawRock(ctx, rock) {
   ctx.lineTo(x + 8 * s, y - 4 * s);
   ctx.lineTo(x - 4 * s, y + 2 * s);
   ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(70,86,98,0.55)';
+  ctx.beginPath();
+  ctx.moveTo(x + 8 * s, y - 4 * s);
+  ctx.lineTo(x + 19 * s, y - 8 * s);
+  ctx.lineTo(x + 21 * s, y + 6 * s);
+  ctx.lineTo(x + 4 * s, y + 6 * s);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(240,248,255,0.7)';
+  ctx.lineWidth = 2 * s; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x - 12 * s, y - 16 * s); ctx.lineTo(x + 4 * s, y - 24 * s);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(80,96,108,0.6)';
+  ctx.lineWidth = 1.5 * s;
+  ctx.beginPath();
+  ctx.moveTo(x - 2 * s, y - 14 * s); ctx.lineTo(x + 3 * s, y - 4 * s); ctx.lineTo(x - 1 * s, y + 3 * s);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(110,160,90,0.55)';
+  ctx.beginPath(); ctx.ellipse(x - 9 * s, y + 3 * s, 6 * s, 3 * s, 0.3, 0, 6.29); ctx.fill();
   if (rock.snow) {
     ctx.fillStyle = '#ffffff';
     ctx.beginPath(); ctx.ellipse(x + 2 * s, y - 20 * s, 11 * s, 5 * s, -0.2, 0, 6.29); ctx.fill();
@@ -217,24 +281,59 @@ export function drawHouse(ctx, house, time) {
     ctx.lineTo(x + 16, y - h * 0.44 - h * 0.52);
     ctx.stroke();
   }
-  ctx.strokeStyle = 'rgba(90,50,30,0.55)';
+  // roof tile rows with staggered seams — material, not a flat prism
+  ctx.strokeStyle = 'rgba(90,50,30,0.5)';
   ctx.lineWidth = 2;
-  for (let i = 1; i <= 2; i++) {
-    const t = i / 3;
+  for (let i = 1; i <= 3; i++) {
+    const t = i / 4;
     ctx.beginPath();
     ctx.moveTo(x - (w / 2 + 9) * (1 - t), y - h * 0.28 - h * 0.52 * t);
     ctx.lineTo(x + (w / 2 + 9) * (1 - t), y - h * 0.28 - h * 0.52 * t);
     ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,235,200,0.28)';
+    ctx.beginPath();
+    ctx.moveTo(x - (w / 2 + 9) * (1 - t), y - h * 0.28 - h * 0.52 * t + 2.5);
+    ctx.lineTo(x + (w / 2 + 9) * (1 - t), y - h * 0.28 - h * 0.52 * t + 2.5);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(90,50,30,0.5)';
   }
-  // door and warm windows
-  ctx.fillStyle = '#6d4a2a';
-  ctx.beginPath(); ctx.roundRect(x - 9, y + h * 0.02, 18, h * 0.4, [8, 8, 0, 0]); ctx.fill();
-  ctx.fillStyle = '#ffd97a';
-  ctx.fillRect(x - w / 2 + 9, y - h * 0.08, 13, 15);
-  ctx.fillRect(x + w / 2 - 22, y - h * 0.08, 13, 15);
-  ctx.strokeStyle = '#6d4a2a'; ctx.lineWidth = 2;
-  ctx.strokeRect(x - w / 2 + 9, y - h * 0.08, 13, 15);
-  ctx.strokeRect(x + w / 2 - 22, y - h * 0.08, 13, 15);
+  // wall plank lines + stone foundation strip
+  ctx.strokeStyle = 'rgba(140,110,70,0.35)';
+  ctx.lineWidth = 1.6;
+  for (let i = 1; i <= 2; i++) {
+    ctx.beginPath();
+    ctx.moveTo(x - w / 2 + 3, y - h * 0.28 + h * 0.7 * (i / 3));
+    ctx.lineTo(x + w / 2 - 3, y - h * 0.28 + h * 0.7 * (i / 3));
+    ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(130,120,105,0.85)';
+  ctx.fillRect(x - w / 2, y + h * 0.34, w, h * 0.08);
+  // door with frame, knob and step; windows glow with cross frames
+  ctx.fillStyle = '#54381e';
+  ctx.beginPath(); ctx.roundRect(x - 11, y, 22, h * 0.42, [9, 9, 0, 0]); ctx.fill();
+  ctx.fillStyle = '#7a5230';
+  ctx.beginPath(); ctx.roundRect(x - 8, y + 3, 16, h * 0.4 - 3, [7, 7, 0, 0]); ctx.fill();
+  ctx.strokeStyle = 'rgba(60,38,18,0.7)'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(x, y + 5); ctx.lineTo(x, y + h * 0.4); ctx.stroke();
+  ctx.fillStyle = '#f2b33d';
+  ctx.beginPath(); ctx.arc(x + 5, y + h * 0.22, 2.2, 0, 6.29); ctx.fill();
+  ctx.fillStyle = 'rgba(140,125,105,0.9)';
+  ctx.fillRect(x - 14, y + h * 0.42, 28, 5);
+  for (const wx of [x - w / 2 + 9, x + w / 2 - 22]) {
+    const wg = ctx.createLinearGradient(wx, y - h * 0.08, wx, y - h * 0.08 + 15);
+    wg.addColorStop(0, '#ffe9a8'); wg.addColorStop(1, '#f5b94e');
+    ctx.fillStyle = wg;
+    ctx.fillRect(wx, y - h * 0.08, 13, 15);
+    ctx.strokeStyle = '#6d4a2a'; ctx.lineWidth = 2;
+    ctx.strokeRect(wx, y - h * 0.08, 13, 15);
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(wx + 6.5, y - h * 0.08); ctx.lineTo(wx + 6.5, y - h * 0.08 + 15);
+    ctx.moveTo(wx, y - h * 0.08 + 7.5); ctx.lineTo(wx + 13, y - h * 0.08 + 7.5);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,220,140,0.35)';
+    ctx.fillRect(wx - 3, y - h * 0.08 + 15, 19, 4);
+  }
   if (house.chimney) {
     const cx = x + w * 0.26, cy = y - h * 0.62;
     ctx.fillStyle = '#9a8a7a';

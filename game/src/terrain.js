@@ -24,42 +24,99 @@ export function biomeColor(biome, tx, ty) {
   return shades[Math.floor(hash2(tx, ty, 31) * shades.length) % shades.length];
 }
 
+// Polish pass: every biome gets layered material texture — soft
+// tonal patches under fine detail (grass blades, sand grain, dune
+// shading, layered wavelets) so no tile reads as a flat color block.
 function drawTileTexture(ctx, biome, x, y, tx, ty, time) {
   const r1 = hash2(tx, ty, 41), r2 = hash2(tx, ty, 43), r3 = hash2(tx, ty, 47);
   if (biome === 'grass' || biome === 'meadow' || biome === 'forest') {
-    ctx.strokeStyle = biome === 'forest' ? 'rgba(30,70,34,0.5)' : 'rgba(52,110,44,0.45)';
-    ctx.lineWidth = 2;
-    for (let i = 0; i < 3; i++) {
-      const gx = x + 6 + hash2(tx * 3 + i, ty, 53) * (TILE - 12);
-      const gy = y + 10 + hash2(tx, ty * 3 + i, 59) * (TILE - 14);
+    // soft light/shade patch breaks the tile grid
+    ctx.fillStyle = r1 > 0.5 ? 'rgba(255,246,190,0.10)' : 'rgba(20,60,30,0.12)';
+    ctx.beginPath();
+    ctx.ellipse(x + 8 + r2 * 24, y + 8 + r3 * 24, 15 + r1 * 10, 9 + r2 * 6, r3 * 3, 0, 6.29);
+    ctx.fill();
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 6; i++) {
+      const gx = x + 4 + hash2(tx * 5 + i, ty, 53) * (TILE - 8);
+      const gy = y + 8 + hash2(tx, ty * 5 + i, 59) * (TILE - 10);
+      const lean = (hash2(tx + i, ty + i, 61) - 0.5) * 5;
+      ctx.strokeStyle = i % 3 === 0 ? 'rgba(190,230,140,0.55)'
+        : biome === 'forest' ? 'rgba(24,64,32,0.55)' : 'rgba(46,104,40,0.5)';
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
-      ctx.moveTo(gx, gy); ctx.lineTo(gx - 3, gy - 8);
-      ctx.moveTo(gx + 4, gy); ctx.lineTo(gx + 6, gy - 9);
+      ctx.moveTo(gx, gy); ctx.quadraticCurveTo(gx + lean, gy - 5, gx + lean * 1.6, gy - 9);
+      ctx.moveTo(gx + 4, gy); ctx.quadraticCurveTo(gx + 5 + lean, gy - 6, gx + 7 + lean, gy - 10);
       ctx.stroke();
     }
-    if (biome === 'meadow' && r1 > 0.55) {
-      ctx.fillStyle = ['#f6d365', '#f2a7c3', '#ffffff'][Math.floor(r2 * 3) % 3];
-      ctx.beginPath(); ctx.arc(x + 8 + r2 * 24, y + 8 + r3 * 24, 3.2, 0, 6.29); ctx.fill();
+    if (biome === 'meadow' && r1 > 0.45) {
+      for (let i = 0; i < 3; i++) {
+        const fx = x + 6 + hash2(tx * 7 + i, ty, 67) * (TILE - 12);
+        const fy = y + 6 + hash2(tx, ty * 7 + i, 71) * (TILE - 12);
+        ctx.fillStyle = ['#f6d365', '#f2a7c3', '#ffffff', '#e8b4e0'][Math.floor(hash2(tx + i, ty, 73) * 4) % 4];
+        for (let p = 0; p < 5; p++) {
+          const a = p * 1.257;
+          ctx.beginPath(); ctx.arc(fx + Math.cos(a) * 2.6, fy + Math.sin(a) * 2.6, 2.1, 0, 6.29); ctx.fill();
+        }
+        ctx.fillStyle = '#f2b33d';
+        ctx.beginPath(); ctx.arc(fx, fy, 1.7, 0, 6.29); ctx.fill();
+      }
     }
   } else if (biome === 'desert') {
-    ctx.strokeStyle = 'rgba(190,140,70,0.5)';
-    ctx.lineWidth = 2.5;
+    ctx.fillStyle = r1 > 0.5 ? 'rgba(255,240,200,0.14)' : 'rgba(180,130,60,0.12)';
+    ctx.beginPath();
+    ctx.ellipse(x + TILE / 2, y + TILE * 0.7, TILE * 0.62, 11 + r1 * 6, 0, 0, 6.29);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,244,205,0.65)';
+    ctx.lineWidth = 2.2; ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.arc(x + TILE / 2, y + TILE + 6, 16 + r1 * 10, Math.PI * 1.15, Math.PI * 1.85);
     ctx.stroke();
-  } else if (biome === 'snow') {
-    ctx.fillStyle = 'rgba(255,255,255,0.85)';
-    if (r1 > 0.4) { ctx.beginPath(); ctx.arc(x + 8 + r2 * 24, y + 8 + r3 * 24, 2.2, 0, 6.29); ctx.fill(); }
-  } else if (biome === 'beach' || biome === 'shore') {
-    ctx.fillStyle = 'rgba(190,160,100,0.55)';
-    ctx.beginPath(); ctx.arc(x + 8 + r2 * 24, y + 8 + r3 * 24, 2, 0, 6.29); ctx.fill();
-  } else if (biome === 'ocean' || biome === 'lake' || biome === 'river') {
-    const wave = Math.sin(time * 1.6 + tx * 1.3 + ty * 2.1) * 4;
-    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(178,128,58,0.45)';
     ctx.beginPath();
-    ctx.arc(x + TILE / 2 + wave, y + 12 + r1 * 16, 9, Math.PI * 1.1, Math.PI * 1.9);
+    ctx.arc(x + TILE / 2, y + TILE + 11, 16 + r1 * 10, Math.PI * 1.2, Math.PI * 1.8);
     ctx.stroke();
+    ctx.fillStyle = 'rgba(150,105,55,0.5)';
+    for (let i = 0; i < 4; i++) {
+      ctx.beginPath();
+      ctx.arc(x + 5 + hash2(tx * 3 + i, ty, 79) * (TILE - 10),
+        y + 5 + hash2(tx, ty * 3 + i, 83) * (TILE - 10), 1.4, 0, 6.29);
+      ctx.fill();
+    }
+  } else if (biome === 'snow') {
+    ctx.fillStyle = 'rgba(190,215,230,0.35)';
+    ctx.beginPath();
+    ctx.ellipse(x + 10 + r2 * 20, y + 12 + r3 * 18, 14, 7, r1 * 2, 0, 6.29);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    for (let i = 0; i < 3; i++) {
+      if (hash2(tx + i, ty, 89) > 0.35) {
+        ctx.beginPath();
+        ctx.arc(x + 6 + hash2(tx * 3 + i, ty, 97) * (TILE - 12),
+          y + 6 + hash2(tx, ty * 3 + i, 101) * (TILE - 12), 1.9, 0, 6.29);
+        ctx.fill();
+      }
+    }
+  } else if (biome === 'beach' || biome === 'shore') {
+    ctx.fillStyle = 'rgba(255,248,220,0.22)';
+    ctx.beginPath();
+    ctx.ellipse(x + 8 + r2 * 24, y + 10 + r3 * 20, 13, 7, r1 * 3, 0, 6.29);
+    ctx.fill();
+    for (let i = 0; i < 5; i++) {
+      ctx.fillStyle = i % 2 ? 'rgba(190,160,100,0.55)' : 'rgba(255,250,230,0.7)';
+      ctx.beginPath();
+      ctx.arc(x + 4 + hash2(tx * 5 + i, ty, 103) * (TILE - 8),
+        y + 4 + hash2(tx, ty * 5 + i, 107) * (TILE - 8), 1.5, 0, 6.29);
+      ctx.fill();
+    }
+  } else if (biome === 'ocean' || biome === 'lake' || biome === 'river') {
+    for (let i = 0; i < 2; i++) {
+      const wave = Math.sin(time * 1.6 + tx * 1.3 + ty * 2.1 + i * 2.4) * 4;
+      ctx.strokeStyle = i ? 'rgba(160,220,235,0.30)' : 'rgba(255,255,255,0.38)';
+      ctx.lineWidth = 2; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(x + TILE / 2 + wave + (i ? -7 : 5), y + 10 + i * 15 + r1 * 8, 9 - i * 2, Math.PI * 1.08, Math.PI * 1.92);
+      ctx.stroke();
+    }
   }
 }
 
@@ -173,23 +230,58 @@ export function drawRiver(ctx, time) {
 }
 
 export function drawRoads(ctx) {
+  for (const road of ROADS) strokePolyline(ctx, road, 58, 'rgba(120,92,50,0.55)');
   for (const road of ROADS) strokePolyline(ctx, road, 54, '#c9a86a');
   for (const road of ROADS) strokePolyline(ctx, road, 44, '#dec084');
+  for (const road of ROADS) strokePolyline(ctx, road, 30, '#e8cd92');
+  // twin wheel ruts + scattered edge stones give the dirt a surface
   for (const road of ROADS) {
     ctx.save();
-    ctx.globalAlpha = 0.55;
-    strokePolyline(ctx, road, 4, '#b28c52', [18, 22]);
+    ctx.globalAlpha = 0.5;
+    for (const off of [-11, 11]) {
+      const shifted = road.map(([x, y]) => [x + off * 0.4, y + off]);
+      strokePolyline(ctx, shifted, 3.5, '#b28c52', [18, 22]);
+    }
     ctx.restore();
+    for (let i = 0; i < road.length - 1; i++) {
+      const [ax, ay] = road[i], [bx, by] = road[i + 1];
+      const steps = Math.floor(Math.hypot(bx - ax, by - ay) / 46);
+      for (let sIdx = 0; sIdx < steps; sIdx++) {
+        const t = (sIdx + hash2(i * 31 + sIdx, 7, 113)) / Math.max(1, steps);
+        const side = hash2(i + sIdx, 11, 127) > 0.5 ? 1 : -1;
+        const px = ax + (bx - ax) * t + side * (24 + hash2(sIdx, i, 131) * 7);
+        const py = ay + (by - ay) * t + side * 9;
+        ctx.fillStyle = 'rgba(150,138,118,0.85)';
+        ctx.beginPath(); ctx.ellipse(px, py, 4.6, 3.2, t * 3, 0, 6.29); ctx.fill();
+        ctx.fillStyle = 'rgba(255,250,235,0.55)';
+        ctx.beginPath(); ctx.ellipse(px - 1.4, py - 1.2, 2.2, 1.4, t * 3, 0, 6.29); ctx.fill();
+      }
+    }
   }
-  // Town plazas: pale stone discs the roads run into.
+  // Town plazas: cobbled stone discs the roads run into.
   for (const town of TOWNS) {
-    ctx.fillStyle = '#e6d3a3';
+    const grad = ctx.createRadialGradient(town.x - 20, town.y - 16, 10, town.x, town.y, 92);
+    grad.addColorStop(0, '#f0dcb0');
+    grad.addColorStop(1, '#dcc28e');
+    ctx.fillStyle = grad;
     ctx.beginPath(); ctx.ellipse(town.x, town.y, 86, 64, 0, 0, 6.29); ctx.fill();
-    ctx.strokeStyle = 'rgba(160,125,70,0.65)';
+    ctx.strokeStyle = 'rgba(160,125,70,0.4)';
+    ctx.lineWidth = 2;
+    for (const rr of [0.78, 0.55, 0.33]) {
+      ctx.beginPath(); ctx.ellipse(town.x, town.y, 86 * rr, 64 * rr, 0, 0, 6.29); ctx.stroke();
+    }
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(town.x + Math.cos(a) * 28, town.y + Math.sin(a) * 21);
+      ctx.lineTo(town.x + Math.cos(a) * 84, town.y + Math.sin(a) * 62);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(140,108,58,0.8)';
     ctx.lineWidth = 4;
     ctx.beginPath(); ctx.ellipse(town.x, town.y, 86, 64, 0, 0, 6.29); ctx.stroke();
     ctx.fillStyle = 'rgba(160,125,70,0.35)';
-    ctx.beginPath(); ctx.ellipse(town.x, town.y, 34, 25, 0, 0, 6.29); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(town.x, town.y, 26, 19, 0, 0, 6.29); ctx.fill();
   }
 }
 

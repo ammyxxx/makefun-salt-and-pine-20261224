@@ -104,11 +104,31 @@ function collectDrawables(state, view) {
 function drawDecor(ctx, state, view) {
   for (const d of state.world.decor) {
     if (!inView(view, d.x, d.y, 40)) continue;
-    if (d.biome === 'meadow' || d.biome === 'grass') {
-      ctx.fillStyle = ['#f6d365', '#f2a7c3', '#ffffff', '#c39bd3'][Math.floor(d.seed * 4) % 4];
-      ctx.beginPath(); ctx.arc(d.x, d.y, 3.4, 0, 6.29); ctx.fill();
-      ctx.fillStyle = '#f2b33d';
-      ctx.beginPath(); ctx.arc(d.x, d.y, 1.5, 0, 6.29); ctx.fill();
+    if (d.biome === 'meadow' || d.biome === 'grass' || d.biome === 'forest') {
+      // grass tuft under every flower: five curved blades, two tones
+      ctx.lineCap = 'round';
+      for (let i = -2; i <= 2; i++) {
+        ctx.strokeStyle = i % 2 ? 'rgba(52,120,46,0.75)' : 'rgba(120,190,90,0.8)';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(d.x + i * 3.4, d.y + 4);
+        ctx.quadraticCurveTo(d.x + i * 5, d.y - 6, d.x + i * 6.5, d.y - 13 - Math.abs(i) * -2);
+        ctx.stroke();
+      }
+      if (d.biome !== 'forest') {
+        const petal = ['#f6d365', '#f2a7c3', '#ffffff', '#c39bd3'][Math.floor(d.seed * 4) % 4];
+        ctx.fillStyle = petal;
+        for (let p = 0; p < 5; p++) {
+          const a = p * 1.257 + d.seed * 3;
+          ctx.beginPath();
+          ctx.arc(d.x + Math.cos(a) * 3.6, d.y - 8 + Math.sin(a) * 3.6, 2.9, 0, 6.29);
+          ctx.fill();
+        }
+        ctx.fillStyle = '#f2b33d';
+        ctx.beginPath(); ctx.arc(d.x, d.y - 8, 2.1, 0, 6.29); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.75)';
+        ctx.beginPath(); ctx.arc(d.x - 0.8, d.y - 8.8, 0.9, 0, 6.29); ctx.fill();
+      }
     } else if (d.biome === 'desert' && d.seed > 0.72) {
       ctx.strokeStyle = '#7a9a4d'; ctx.lineWidth = 3; ctx.lineCap = 'round';
       for (let i = -1; i <= 1; i++) {
