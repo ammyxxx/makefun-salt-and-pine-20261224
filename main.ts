@@ -6,7 +6,8 @@
 // lit towers for 30 stamina; road rule: foot/beast stay in the road
 // corridor + town plazas + tower grounds, scenery is look-only;
 // camera rule: back-view camera square behind the surveyor (pitch
-// 10deg, cover 8deg, horizon 27.8%, pulled back, offset 0),
+// 10deg, cover 8deg, horizon 27.8%, pulled back, side-offset
+// composition — surveyor at 43.5% across, road/town open right),
 // Z/X or drag turns the view left/right, wheel zooms, compass and
 // minimap wedge turn with it; off-screen entities are culled.
 // 1. Survey quest: meet Elder Maren -> light 5 towers any order -> return
@@ -32,8 +33,9 @@
 //    pines built from a 6-segment bent trunk + 24 branches + 25 needle
 //    pads (no cones), cylinder towers,
 //    per-face sun lighting, five lighting sets (dawn/morning/noon/dusk/
-//    night); six-colour HUD (deep-sea green/pine/salt-paper/dim paper/
-//    salt-crystal gold/tide teal), Salt Isle title screen. Same renderer in browser + shots.
+//    night); deep-teal HUD plaques with double gold edge, rice-paper
+//    chart (muted pigment shades + fibre speckle), adaptive fog tiers
+//    (clear/golden/night/squall), Salt Isle title screen. Same renderer in browser + shots.
 // 6. Honest limits: no save file, no network, no build step; static game/.
 // Salt & Pine hand-in program.
 //

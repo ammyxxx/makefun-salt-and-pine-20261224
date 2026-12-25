@@ -68,7 +68,9 @@ geometry, perspective projection, a heightfield continent with real
 horizon, dusk sun and fog, no engine and no external assets. The
 back-view camera rides square behind the surveyor's back (pitch 10°,
 8° in the cover framing, horizon at 27.8% of screen height, pulled
-back so the back never steals the tower or town ahead) and turns with **Z/X**
+back so the back never steals the tower or town ahead, side-offset
+composition with the surveyor at 43.5% across so the road and town
+open up on the right) and turns with **Z/X**
 or a mouse drag so you can look left and right as you travel. Five biomes, five identities
 you can name from one frame: white salt flat and turquoise sea at
 Brinehaven (shells, starfish, palms, whitewash and teal shutters),
@@ -107,10 +109,11 @@ with satchel and scales, star watcher with a telescope.
   every other HUD element hidden while you talk. **↑/↓** or **1/2/3**
   to choose, **E** or click to confirm; asking about the road opens
   the route panel, or open the map straight from the conversation.
-- **M** opens the parchment map — hillshaded biome chart with surf-edged
-  coastlines, cased roads with dashed centrelines, region lettering,
-  house/tower/landmark glyphs, a pulsing objective beacon, compass rose
-  and scale bar; the corner minimap (painted once to an offscreen
+- **M** opens the rice-paper map — muted pigment-on-paper biome chart
+  with fibre speckle, surf-edged coastlines, cased roads with dashed
+  centrelines, region lettering, house/tower/landmark glyphs, a pulsing
+  objective beacon, compass rose and scale bar, mounted deep-teal with
+  a double gold edge; the corner minimap (painted once to an offscreen
   chart, then blitted), compass and dashed route always point at the
   current objective.
 - **T** rides the beam network: lit towers throw rotating survey beams
@@ -141,8 +144,8 @@ with satchel and scales, star watcher with a telescope.
   non-uniform triangle terrain and water, prism-roof houses, lofted
   beast, cylinder towers with light pillars, a back-view camera
   that fades foreground roofs instead of breaking its pitch, per-face sun lighting,
-  a six-colour HUD (deep-sea green, pine green, salt-paper white, dim
-  salt paper, salt-crystal gold, tide teal) and a conventional start
+  deep-teal HUD plaques with a double gold edge (outer rule, inner
+  hairline, corner ticks) and a conventional start
   screen — centred 盐屿 / SALT & PINE title, one-line English tagline,
   big centred Start Game / Character / Settings menu (Character page
   shows six selectable protagonist designs applied in world and
@@ -154,7 +157,9 @@ with satchel and scales, star watcher with a telescope.
   from the five towns take turns telling the Salt Isle story in
   English — NPC portrait top-left, surveyor on the right,
   Continue / Skip intro — before play begins,
-  exponential aerial-perspective fog, parallax far-ridge silhouettes,
+  adaptive fog tiers (clear noon stays crisp, golden hour softens,
+  night and the incoming squall front close the world in — interpolated
+  exponential aerial perspective, never a fog wall), parallax far-ridge silhouettes,
   procedural tileable textures generated in code and UV-mapped onto
   the 3D faces (grass blades, meadow flowers, needle litter, sand
   ripples, snow sparkle, water glitter, wood planks, stone courses,

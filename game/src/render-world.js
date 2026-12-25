@@ -5,7 +5,7 @@
 // World x/y from world-gen become ground-plane x/z; height is a
 // visual heightfield flattened under roads, towns and towers so
 // gameplay (road corridor, collision, quests) is untouched.
-import { VIEW_W, VIEW_H, lightingAt } from './config.js';
+import { VIEW_W, VIEW_H, lightingAt, fogProfileAt } from './config.js';
 import {
   TOWNS, TOWERS, LANDMARKS, ROADS, RIVERS, DOCK,
   biomeAt, roadDistance,
@@ -366,7 +366,15 @@ function cameraPose(state) {
     ? state.camera.frameY
     : VIEW_H * 0.278 + focal * Math.tan(pitch);
   const horizonY = frameY - focal * Math.tan(pitch);
-  return { yaw, tx, ty, tz, cx, cy, cz, pitchDeg, frameY, horizonY, frameX: state.camera.frameX };
+  // Side-offset composition (Gemini image review): the surveyor
+  // sits left of centre (43.5% across) instead of dead-centre on
+  // the road, so the road, town and tower ahead open up on the
+  // right two-thirds. Still square behind the back — only the
+  // principal point moves. Title cinematic keeps its own framing.
+  const frameX = state.camera.frameX != null
+    ? state.camera.frameX
+    : cinematic ? VIEW_W / 2 : VIEW_W * 0.435;
+  return { yaw, tx, ty, tz, cx, cy, cz, pitchDeg, frameY, horizonY, frameX };
 }
 
 function segDist(px, py, ax, ay, bx, by) {
@@ -425,6 +433,12 @@ class Scene {
     this.lighting = lightingAt(state.dayT);
     this.ambient = this.lighting.ambient;
     this.fogRgb = this.lighting.fog;
+    // Adaptive fog tier: squall strength ramps in over the last
+    // 20 s of the 95 s cycle and holds through the front, so the
+    // world visibly closes in before the slowdown lands.
+    const cycle = ((state.time % 95) + 95) % 95;
+    const squall01 = cycle > 77 ? 1 : Math.max(0, (cycle - 57) / 20);
+    this.fogProfile = fogProfileAt(state.dayT, squall01);
   }
   face(pts, color, alpha = 1, opts = {}) {
     const [a, b, c] = pts;
@@ -476,9 +490,11 @@ class Scene {
       + sunDot * (0.28 + this.day * 0.42)
       + Math.pow(sunDot, 3) * (0.10 + this.day * 0.16) * (opts.spec ? 2.2 : 1);
     if (opts.glow) lit = 1.12; // volumetric light ignores face lighting
-    // Exponential aerial perspective: distant land melts into the
-    // sky colour instead of hitting a hard fog wall.
-    const fog = Math.min(0.86, 1 - Math.exp(-Math.max(0, depth - 650) / 2100));
+    // Exponential aerial perspective on the adaptive tier:
+    // clear noon stays crisp, golden hour softens, night and the
+    // squall front close the world in — never a hard fog wall.
+    const fp = this.fogProfile;
+    const fog = Math.min(fp.max, 1 - Math.exp(-Math.max(0, depth - fp.start) / fp.density));
     this.faces.push({
       pts: clipped.map((p) => {
         const sp = this.proj.toScreen(p);

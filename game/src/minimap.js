@@ -5,14 +5,16 @@ import { currentObjective, surveyPercent } from './quests.js';
 import { FONT_TITLE, FONT_BODY, PALETTE } from './config.js';
 import { hash2 } from './random.js';
 
-// Richer chart palette: three deterministic shades per biome give
-// the parchment map hillshade-like texture instead of flat blocks.
+// Rice-paper chart palette (Gemini image review): the old shades
+// were screen-saturated; these are pigment-on-rice-paper tones —
+// muted teal water, washed greens, ochre dunes — three
+// deterministic shades per biome for hillshade-like texture.
 const MAP_SHADES = {
-  ocean: ['#166B82', '#1B7F96', '#228CA3'], lake: ['#2A7FA3', '#3593B5', '#43A3C2'],
-  river: ['#2A7FA3', '#3593B5', '#43A3C2'], beach: ['#F3E6C8', '#F7EFDB', '#FBF5E4'],
-  shore: ['#E8D6AC', '#EFE0BC', '#F4E8C8'], grass: ['#639A42', '#6FA84A', '#7DB657'],
-  meadow: ['#CFBB42', '#DCC94F', '#E8D86A'], forest: ['#123322', '#173D28', '#1F4D33'],
-  desert: ['#DE8F3E', '#E89B4A', '#F2AC5E'], snow: ['#DCECF5', '#EAF4FA', '#F6FBFE'],
+  ocean: ['#5E8B8A', '#6C9A97', '#7DA9A4'], lake: ['#7FA8A4', '#8FB5AF', '#A3C2BA'],
+  river: ['#7FA8A4', '#8FB5AF', '#A3C2BA'], beach: ['#EFE3C2', '#F4EAD0', '#F8F1DC'],
+  shore: ['#E3D2A4', '#EAD9B2', '#F0E2C0'], grass: ['#8AA468', '#97B075', '#A6BC86'],
+  meadow: ['#D3BE72', '#DEC98A', '#E8D69E'], forest: ['#3E5C46', '#48684F', '#54755A'],
+  desert: ['#D9A05E', '#E2AE6E', '#EBBC82'], snow: ['#E4E7DA', '#EDEFE2', '#F5F6EC'],
 };
 const WATER = new Set(['ocean', 'lake', 'river']);
 
@@ -82,15 +84,35 @@ function paintContinentRaw(ctx, x, y, w, h, step) {
     });
     ctx.stroke(); ctx.setLineDash([]);
   };
-  // Rivers: deep channel under a bright surface line.
-  for (const river of RIVERS) line(river, Math.max(4, w * 0.016), '#1E6E8C');
-  for (const river of RIVERS) line(river, Math.max(2.4, w * 0.009), '#4FB0CC');
-  // Roads: dark casing, pale metalled surface, dashed centre line —
-  // the route network now reads at a glance over every biome.
+  // Rivers: ink-teal channel under a pale surface line, pigment
+  // weights rather than screen cyan.
+  for (const river of RIVERS) line(river, Math.max(4, w * 0.016), '#4E7D7A');
+  for (const river of RIVERS) line(river, Math.max(2.4, w * 0.009), '#93B8B0');
+  // Roads: umber casing, rice-pale surface, dashed centre line —
+  // the route network reads at a glance over every biome.
   for (const road of ROADS) line(road, Math.max(3.4, w * 0.0105), '#8A6238');
-  for (const road of ROADS) line(road, Math.max(2.4, w * 0.0075), '#EAD9A8');
+  for (const road of ROADS) line(road, Math.max(2.4, w * 0.0075), '#EFE0B4');
   if (w > 420) for (const road of ROADS) line(road, 1.4, 'rgba(138,98,56,0.75)', [6, 7]);
-  // Parchment vignette so the chart edges settle into the panel.
+  // Rice-paper finish: warm wash, deterministic fibre speckle and
+  // a soft vignette so the chart reads as pigment soaked into
+  // paper, not flat vector colour. Fibres are hash-placed, so the
+  // cached chart and the headless screenshot agree exactly.
+  ctx.fillStyle = 'rgba(246,239,216,0.16)';
+  ctx.fillRect(x, y, w, h);
+  const fibres = Math.round(w * h / 260);
+  for (let i = 0; i < fibres; i++) {
+    const fx = x + hash2(i, 7, 311) * w;
+    const fy = y + hash2(i, 13, 317) * h;
+    const len = 2 + hash2(i, 19, 331) * 5;
+    const ang = hash2(i, 23, 337) * Math.PI;
+    ctx.strokeStyle = hash2(i, 29, 347) > 0.5
+      ? 'rgba(122,96,52,0.10)' : 'rgba(255,252,240,0.13)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(fx, fy);
+    ctx.lineTo(fx + Math.cos(ang) * len, fy + Math.sin(ang) * len);
+    ctx.stroke();
+  }
   const vg = ctx.createRadialGradient(x + w / 2, y + h / 2, Math.min(w, h) * 0.42,
     x + w / 2, y + h / 2, Math.max(w, h) * 0.72);
   vg.addColorStop(0, 'rgba(90,60,20,0)');
@@ -174,10 +196,15 @@ function playerArrow(ctx, cx, cy, facing, r, state) {
 
 export function drawMinimap(ctx, state, x, y, w, h) {
   ctx.save();
+  // Deep-teal mount with the double gold edge, matching the HUD
+  // plaques: outer rule, inner hairline, rice-paper chart inside.
   ctx.fillStyle = PALETTE.panel;
   ctx.strokeStyle = PALETTE.panelEdge;
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 2.4;
   ctx.beginPath(); ctx.roundRect(x - 6, y - 6, w + 12, h + 12, 14); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = PALETTE.panelKeyline;
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.roundRect(x - 2.5, y - 2.5, w + 5, h + 5, 11); ctx.stroke();
   ctx.beginPath(); ctx.roundRect(x, y, w, h, 9); ctx.clip();
   const { sx, sy } = paintContinent(ctx, x, y, w, h, 52);
   // route to the current objective
@@ -214,9 +241,19 @@ export function drawBigMap(ctx, state, viewW, viewH) {
   const mw = 856, mh = 560;
   const x = (viewW - mw) / 2 - 78, y = 94;
   ctx.save();
-  ctx.fillStyle = PALETTE.parchment;
-  ctx.strokeStyle = '#8a6238'; ctx.lineWidth = 5;
+  // Rice-paper sheet on a deep-teal mount: paper gradient, gold
+  // outer rule and inner hairline, fibre speckle on the margins.
+  ctx.fillStyle = PALETTE.ink;
+  ctx.beginPath(); ctx.roundRect(x - 30, y - 74, mw + 316, mh + 120, 20); ctx.fill();
+  const paper = ctx.createLinearGradient(x, y - 66, x, y + mh + 38);
+  paper.addColorStop(0, '#F8F1DC');
+  paper.addColorStop(0.55, PALETTE.parchment);
+  paper.addColorStop(1, '#EFE2C0');
+  ctx.fillStyle = paper;
+  ctx.strokeStyle = PALETTE.panelEdge; ctx.lineWidth = 2.4;
   ctx.beginPath(); ctx.roundRect(x - 22, y - 66, mw + 300, mh + 104, 18); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = 'rgba(138,98,56,0.45)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.roundRect(x - 15, y - 59, mw + 286, mh + 90, 14); ctx.stroke();
   ctx.fillStyle = PALETTE.ink;
   ctx.font = `bold 34px ${FONT_TITLE}`;
   ctx.textAlign = 'left';
@@ -330,9 +367,9 @@ export function drawBigMap(ctx, state, viewW, viewH) {
     ['#f2b33d', 'Tower lit'], ['#5d6b72', 'Tower dark'],
     ['#f2b33d', 'Beam network (T)'],
     ['#fff7e6', 'Town'], ['#1f7a72', 'Landmark found'],
-    ['#dec084', 'Road (fast)'], ['#3d9db8', 'River / lake'],
-    ['#3f7d43', 'Pine forest'], ['#ecc27e', 'Dunes'],
-    ['#eef4f8', 'Snowfields'], ['#ef6f53', 'You'],
+    ['#dec084', 'Road (fast)'], ['#8fb5af', 'River / lake'],
+    ['#48684f', 'Pine forest'], ['#e2ae6e', 'Dunes'],
+    ['#edefe2', 'Snowfields'], ['#ef6f53', 'You'],
   ];
   rows.forEach(([color, label], i) => {
     const ry = y + 52 + i * 34;

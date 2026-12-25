@@ -3,26 +3,27 @@ export const VIEW_W = 1280;
 export const VIEW_H = 720;
 export const TILE = 40;
 
-// GPT interface final: exactly six HUD colours — deep-sea green,
-// pine green, salt-paper white, dim salt paper, salt-crystal gold
-// and tide teal. Every panel, plate and button draws from these six;
-// gold is reserved for objectives, choices and lit things.
+// Gemini image-review pass: deep-teal panels with a double gold
+// edge (outer rule + inner hairline) over a rice-paper chart. The
+// six-colour family stays; the teal deepens so the gold reads as
+// inlay rather than outline, and the paper warms toward rice.
 export const PALETTE = {
-  ink: '#0C2B28',          // deep-sea green (darkest)
-  pine: '#17504A',         // pine green (panel light)
-  panel: 'rgba(12, 43, 40, 0.93)',
-  panelEdge: '#D8A94E',    // salt-crystal gold
-  parchment: '#F4EEDC',    // salt-paper white
-  parchmentDim: '#CBBFA3', // dim salt paper
-  amber: '#D8A94E',
-  coral: '#D8A94E',        // warnings stay in the six-colour family
-  teal: '#17504A',
+  ink: '#07302C',          // deep teal (darkest)
+  pine: '#0E4A44',         // teal (panel light)
+  panel: 'rgba(7, 48, 44, 0.94)',
+  panelEdge: '#D9B45C',    // salt-crystal gold, outer rule
+  panelKeyline: 'rgba(217, 180, 92, 0.42)', // inner hairline
+  parchment: '#F6EFD8',    // rice paper
+  parchmentDim: '#D8C9A3', // aged rice paper
+  amber: '#D9B45C',
+  coral: '#D9B45C',        // warnings stay in the six-colour family
+  teal: '#0E4A44',
   tide: '#6FB7A5',         // tide teal (secondary accent)
-  deepSea: '#0C2B28',
-  pineForest: '#17504A',
-  sandRock: '#CBBFA3',
-  cream: '#F4EEDC',
-  muted: '#CBBFA3',
+  deepSea: '#07302C',
+  pineForest: '#0E4A44',
+  sandRock: '#D8C9A3',
+  cream: '#F6EFD8',
+  muted: '#D8C9A3',
 };
 
 // Five lighting sets (GPT final): dawn / morning / noon / dusk /
@@ -64,6 +65,38 @@ export function lightingAt(dayT) {
     fog: mixRgb(a.fog, b.fog, k),
     ambient: a.ambient + (b.ambient - a.ambient) * k,
   };
+}
+
+// Adaptive fog tiers (Gemini image review): one fixed exponential
+// curve made noon look hazy and night look clear. Fog now steps by
+// conditions — clear / golden / night / squall — interpolated so
+// tier changes never pop. start = clear-air metres before fog
+// bites, density = exponential falloff length, max = ceiling.
+export const FOG_TIERS = {
+  clear: { start: 900, density: 2600, max: 0.78 },
+  golden: { start: 620, density: 2050, max: 0.86 },
+  night: { start: 430, density: 1550, max: 0.90 },
+  squall: { start: 260, density: 1050, max: 0.94 },
+};
+
+export function fogProfileAt(dayT, squall01 = 0) {
+  const t = ((dayT % 1) + 1) % 1;
+  // Daylight strength peaks at noon (0.5), troughs at night (0.92+).
+  const day = Math.max(0, Math.min(1, 1 - Math.abs(t - 0.5) / 0.42));
+  const golden = Math.max(0, 1 - Math.abs(day - 0.38) / 0.38);
+  const night = Math.max(0, 1 - day / 0.30);
+  const mix = (a, b, k) => a + (b - a) * Math.max(0, Math.min(1, k));
+  const tier = (from, to, k) => ({
+    start: mix(from.start, to.start, k),
+    density: mix(from.density, to.density, k),
+    max: mix(from.max, to.max, k),
+  });
+  let profile = tier(FOG_TIERS.clear, FOG_TIERS.golden, golden);
+  profile = tier(profile, FOG_TIERS.night, night);
+  profile = tier(profile, FOG_TIERS.squall, squall01);
+  profile.name = squall01 > 0.45 ? 'squall'
+    : night > 0.55 ? 'night' : golden > 0.55 ? 'golden' : 'clear';
+  return profile;
 }
 
 export const FONT_TITLE = "Georgia, 'DejaVu Serif', serif";

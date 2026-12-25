@@ -17,14 +17,16 @@ function panel(ctx, x, y, w, h, r = 14) {
   ctx.shadowColor = 'rgba(10, 24, 23, 0.5)';
   ctx.shadowBlur = 20;
   ctx.shadowOffsetY = 7;
-  // vertical gradient glass: lighter at top, deep pine at bottom
+  // Deep-teal lacquer: near-black teal at the base rising to a
+  // lit teal shoulder, so panels sit into dusk/night scenes
+  // instead of floating as bright green slabs (Gemini review).
   const grad = ctx.createLinearGradient(x, y, x, y + h);
-  grad.addColorStop(0, 'rgba(23,80,74,0.94)'); // pine green
-  grad.addColorStop(0.45, PALETTE.panel);       // deep-sea green
-  grad.addColorStop(1, 'rgba(12,43,40,0.97)');
+  grad.addColorStop(0, 'rgba(14,74,68,0.95)'); // lit teal shoulder
+  grad.addColorStop(0.45, PALETTE.panel);       // deep teal
+  grad.addColorStop(1, 'rgba(4,34,31,0.98)');
   ctx.fillStyle = grad;
   ctx.strokeStyle = PALETTE.panelEdge;
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 2.4;
   ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); ctx.stroke();
   ctx.restore();
   // top gloss sheen clipped to the panel
@@ -36,15 +38,23 @@ function panel(ctx, x, y, w, h, r = 14) {
   ctx.fillStyle = sheen;
   ctx.fillRect(x, y, w, h * 0.55);
   ctx.restore();
-  // hairline inner keyline, same amber family on every panel
-  ctx.strokeStyle = 'rgba(216, 169, 78, 0.34)'; // salt-crystal gold keyline
+  // Double gold edge: inner hairline inlay inside the outer rule,
+  // with short corner ticks where the two rules would meet —
+  // lacquered plaque, not a rounded rectangle with a border.
+  ctx.strokeStyle = PALETTE.panelKeyline;
   ctx.lineWidth = 1;
   ctx.beginPath(); ctx.roundRect(x + 5, y + 5, w - 10, h - 10, Math.max(6, r - 5)); ctx.stroke();
-  // corner rivets: tiny amber studs, crafted-object feel
-  ctx.fillStyle = 'rgba(216,169,78,0.8)';
-  for (const [cx, cy] of [[x + 11, y + 11], [x + w - 11, y + 11], [x + 11, y + h - 11], [x + w - 11, y + h - 11]]) {
-    ctx.beginPath(); ctx.arc(cx, cy, 2.1, 0, 6.29); ctx.fill();
+  ctx.strokeStyle = 'rgba(217,180,92,0.9)';
+  ctx.lineWidth = 1.6;
+  const tick = 9;
+  ctx.beginPath();
+  for (const [cx, cy, sx, sy] of [
+    [x + 5, y + 5, 1, 1], [x + w - 5, y + 5, -1, 1],
+    [x + 5, y + h - 5, 1, -1], [x + w - 5, y + h - 5, -1, -1],
+  ]) {
+    ctx.moveTo(cx + sx * tick, cy); ctx.lineTo(cx, cy); ctx.lineTo(cx, cy + sy * tick);
   }
+  ctx.stroke();
 }
 
 function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
