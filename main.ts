@@ -24,7 +24,12 @@
 //    NPC name labels + speech bubbles (render-hud.js/render-world.js).
 //    Art: deep-pine HUD #172C2B / salt #F1EBDD / amber #D1A45F, Georgia
 //    titles + system-ui labels, contact shadows, water gradient+glitter,
-//    tower glow, fog banks, ambient particles capped at 36.
+//    tower glow, fog banks, ambient particles capped at 36. Horizon:
+//    3 parallax far layers (0.08 fog ridge / 0.17 seeded tower chain /
+//    0.28 far treeline, render-world.js drawHorizon, config HORIZON
+//    switches), pseudo-height bright tops + dark sides (entities.js),
+//    corner foreground framing under 8% of frame; presentation only,
+//    zero collision change, horizon band shrinks travelling south.
 // 6. Honest limits: no save file, no network, no build step; static game/.
 // Salt & Pine hand-in program.
 //

@@ -2,7 +2,7 @@
 // name labels, drifting clouds, weather, and the day/night tint.
 // Pure Canvas2D with no DOM access, so Node can render the very same
 // frames for screenshots.
-import { VIEW_W, VIEW_H } from './config.js';
+import { VIEW_W, VIEW_H, HORIZON } from './config.js';
 import { TOWNS, TOWERS, LANDMARKS, DOCK } from './world-gen.js';
 import { drawTerrain, drawRiver, drawRoads, drawBridges, drawDock } from './terrain.js';
 import {
@@ -333,10 +333,11 @@ function drawWaterGlitter(ctx, state, view) {
 // Foreground framing: dark pine silhouettes in the lower corners at
 // dusk/night give the hero shot its third depth layer.
 function drawForegroundFrame(ctx, state) {
+  if (!HORIZON.foreground) return;
   const dark = 1 - daylight(state.dayT);
   if (dark < 0.2) return;
   ctx.save();
-  ctx.fillStyle = `rgba(12,30,28,${0.55 * dark})`;
+  ctx.fillStyle = `rgba(12,30,28,${0.5 * dark})`;
   const pine = (x, baseY, s, flip) => {
     ctx.beginPath();
     ctx.moveTo(x, baseY);
@@ -349,10 +350,12 @@ function drawForegroundFrame(ctx, state) {
     ctx.lineTo(x - flip * 10 * s, baseY);
     ctx.closePath(); ctx.fill();
   };
-  pine(-16, VIEW_H + 8, 1.25, 1);
-  pine(52, VIEW_H + 8, 0.85, 1);
-  pine(VIEW_W + 16, VIEW_H + 8, 1.15, -1);
-  pine(VIEW_W - 58, VIEW_H + 8, 0.8, -1);
+  // Corner-only framing, deliberately small: two pines per side
+  // covering well under 8% of the 1280x720 frame.
+  pine(-14, VIEW_H + 8, 0.78, 1);
+  pine(38, VIEW_H + 8, 0.52, 1);
+  pine(VIEW_W + 14, VIEW_H + 8, 0.72, -1);
+  pine(VIEW_W - 42, VIEW_H + 8, 0.5, -1);
   ctx.restore();
 }
 
@@ -457,6 +460,99 @@ function drawDayTint(ctx, state) {
   ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 }
 
+// --- Horizon pass (verdict A+C+F) -----------------------------------
+// A: three parallax far layers across the TOP of the frame only —
+// fog mountain ridge (0.08), seeded landmark/tower chain (0.17),
+// far treeline (0.28). Every layer fades out downward into the
+// terrain, and the band shrinks as the camera travels south, so it
+// reads as distance, never as a south-facing wall. C: pseudo-height
+// shading lives in entities.js (bright tops / dark sides / contact
+// shadows) over the existing Y-sort. F: corner foreground framing
+// stays under ~8% of the frame. All switches in config HORIZON;
+// nothing here touches collision, movement or quest state.
+function ridgePath(ctx, offset, baseY, amp, seedRow, step) {
+  ctx.beginPath();
+  ctx.moveTo(-step, baseY + 60);
+  const start = Math.floor(offset / step) - 1;
+  for (let i = start; i < start + VIEW_W / step + 3; i++) {
+    const x = i * step - offset;
+    const peak = baseY - amp * (0.35 + hash2(i & 1023, seedRow) * 0.85);
+    ctx.lineTo(x + step * 0.5, peak);
+    ctx.lineTo(x + step, baseY - amp * hash2((i + 7) & 1023, seedRow + 3) * 0.3);
+  }
+  ctx.lineTo(VIEW_W + step, baseY + 60);
+  ctx.closePath();
+}
+
+function drawHorizon(ctx, state) {
+  if (!HORIZON.enabled || state.mapOpen) return;
+  const dark = 1 - daylight(state.dayT);
+  const southShrink = clamp((state.camera.y - 850) * 0.02, -14, 20);
+  const layers = [
+    { f: HORIZON.parallax[0], base: 150 - southShrink, amp: 92, step: 190, seed: 71,
+      top: `rgba(104,138,158,${0.8 - dark * 0.25})` },
+    { f: HORIZON.parallax[1], base: 168 - southShrink, amp: 62, step: 150, seed: 83,
+      top: `rgba(58,92,104,${0.86 - dark * 0.26})` },
+    { f: HORIZON.parallax[2], base: 188 - southShrink, amp: 40, step: 64, seed: 97,
+      top: `rgba(24,53,47,${0.9 - dark * 0.28})` },
+  ];
+  ctx.save();
+  layers.forEach((layer, li) => {
+    const offset = state.camera.x * layer.f;
+    const grad = ctx.createLinearGradient(0, layer.base - layer.amp, 0, layer.base + 58);
+    grad.addColorStop(0, layer.top);
+    grad.addColorStop(1, 'rgba(24,53,47,0)');
+    ctx.fillStyle = grad;
+    ridgePath(ctx, offset, layer.base, layer.amp, layer.seed, layer.step);
+    ctx.fill();
+    if (li === 1) {
+      // Seeded landmark chain: distant tower silhouettes riding the
+      // middle ridge, amber beacon dots for towers already lit.
+      const litCount = state.quest.litTowers.size;
+      const step = 340;
+      const start = Math.floor(offset / step) - 1;
+      for (let i = start; i < start + VIEW_W / step + 2; i++) {
+        const x = i * step - offset + hash2(i & 1023, 61) * 120;
+        const h = 44 + hash2(i & 1023, 67) * 30;
+        const baseY = layer.base - 6 - hash2(i & 1023, 73) * 16;
+        ctx.fillStyle = `rgba(35,63,75,${0.72 - dark * 0.24})`;
+        ctx.beginPath();
+        ctx.moveTo(x - 9, baseY); ctx.lineTo(x - 5, baseY - h);
+        ctx.lineTo(x + 5, baseY - h); ctx.lineTo(x + 9, baseY);
+        ctx.closePath(); ctx.fill();
+        ctx.fillRect(x - 8, baseY - h - 6, 16, 7);
+        const idx = ((i % 5) + 5) % 5;
+        if (idx < litCount) {
+          ctx.fillStyle = 'rgba(255,205,90,0.95)';
+          ctx.beginPath(); ctx.arc(x, baseY - h - 12, 3.2, 0, 6.29); ctx.fill();
+        }
+      }
+    }
+    if (li === 2) {
+      // Far treeline teeth on the nearest ridge.
+      const step = 46;
+      const start = Math.floor(offset / step) - 1;
+      ctx.fillStyle = `rgba(18,44,40,${0.7 - dark * 0.24})`;
+      for (let i = start; i < start + VIEW_W / step + 2; i++) {
+        const x = i * step - offset;
+        const h = 18 + hash2(i & 1023, 59) * 22;
+        const baseY = layer.base + 4;
+        ctx.beginPath();
+        ctx.moveTo(x - 13, baseY); ctx.lineTo(x, baseY - h); ctx.lineTo(x + 13, baseY);
+        ctx.closePath(); ctx.fill();
+      }
+    }
+  });
+  // Mist seam where horizon meets terrain — no hard edge, no wall.
+  const mist = ctx.createLinearGradient(0, 132 - southShrink, 0, 248 - southShrink);
+  mist.addColorStop(0, 'rgba(241,235,221,0)');
+  mist.addColorStop(0.55, `rgba(241,235,221,${0.14 + dark * 0.1})`);
+  mist.addColorStop(1, 'rgba(241,235,221,0)');
+  ctx.fillStyle = mist;
+  ctx.fillRect(0, 132 - southShrink, VIEW_W, 116);
+  ctx.restore();
+}
+
 export function renderScene(ctx, state) {
   const view = viewRect(state);
   ctx.save();
@@ -484,6 +580,7 @@ export function renderScene(ctx, state) {
   drawClouds(ctx, state, view);
   ctx.restore();
 
+  drawHorizon(ctx, state);
   drawDayTint(ctx, state);
   drawForegroundFrame(ctx, state);
   drawWeather(ctx, state);

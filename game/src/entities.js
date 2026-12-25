@@ -1,7 +1,9 @@
 // Everything that stands on the terrain, drawn as 2.5D canvas art with
 // shadows and height: pines, houses, survey towers, the surveyor,
 // Bramble the land-beast, the skiff, townsfolk and wild animals.
-import { FONT_BODY } from './config.js';
+// Pseudo-height (verdict C): bright top faces, dark east sides and
+// contact shadows on every structure, depth by the renderer's Y-sort.
+import { FONT_BODY, HORIZON } from './config.js';
 import { clamp } from './random.js';
 
 // Contact shadow: tight dark core + soft offset halo, grounds every
@@ -51,6 +53,21 @@ export function drawTree(ctx, tree, time) {
       ctx.lineTo(x - w / 2, base);
       ctx.lineTo(x + w / 2, base);
       ctx.closePath(); ctx.fill();
+      if (HORIZON.pseudoHeight) {
+        // Sunlit west edge, shaded east edge on each pine tier.
+        ctx.fillStyle = 'rgba(255,240,190,0.20)';
+        ctx.beginPath();
+        ctx.moveTo(x + sway * (i + 1) * 0.5, top);
+        ctx.lineTo(x - w / 2, base);
+        ctx.lineTo(x - w * 0.12, base);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(10,34,28,0.22)';
+        ctx.beginPath();
+        ctx.moveTo(x + sway * (i + 1) * 0.5, top);
+        ctx.lineTo(x + w * 0.14, base);
+        ctx.lineTo(x + w / 2, base);
+        ctx.closePath(); ctx.fill();
+      }
       if (tree.snow) {
         ctx.fillStyle = 'rgba(255,255,255,0.85)';
         ctx.beginPath();
@@ -183,6 +200,23 @@ export function drawHouse(ctx, house, time) {
   ctx.lineTo(x + w / 2 + 25, y - h * 0.44);
   ctx.lineTo(x + 16, y - h * 0.44 - h * 0.52);
   ctx.closePath(); ctx.fill();
+  if (HORIZON.pseudoHeight) {
+    // Bright west roof slope + lit ridge line: the top face catches
+    // the sun while the east side above stays in shade.
+    ctx.fillStyle = 'rgba(255,240,205,0.30)';
+    ctx.beginPath();
+    ctx.moveTo(x - w / 2 - 9, y - h * 0.28);
+    ctx.lineTo(x, y - h * 0.28 - h * 0.52);
+    ctx.lineTo(x + 16, y - h * 0.44 - h * 0.52);
+    ctx.lineTo(x - w / 2 + 7, y - h * 0.44);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,246,220,0.85)';
+    ctx.lineWidth = 3; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x, y - h * 0.28 - h * 0.52);
+    ctx.lineTo(x + 16, y - h * 0.44 - h * 0.52);
+    ctx.stroke();
+  }
   ctx.strokeStyle = 'rgba(90,50,30,0.55)';
   ctx.lineWidth = 2;
   for (let i = 1; i <= 2; i++) {
@@ -245,7 +279,19 @@ export function drawTower(ctx, tower, lit, time) {
   ctx.beginPath(); ctx.roundRect(x - 10, y - 22, 20, 40, [10, 10, 0, 0]); ctx.fill();
   ctx.fillStyle = lit ? '#ffd97a' : '#4a5a63';
   ctx.beginPath(); ctx.roundRect(x - 7, y - 92, 14, 20, 7); ctx.fill();
-  // battlement platform
+  // battlement platform: bright top face, dark east side (pseudo-height)
+  if (HORIZON.pseudoHeight) {
+    ctx.fillStyle = '#8f7852';
+    ctx.beginPath();
+    ctx.moveTo(x + 36, y - 136); ctx.lineTo(x + 50, y - 148);
+    ctx.lineTo(x + 50, y - 128); ctx.lineTo(x + 36, y - 116);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#e3cda0';
+    ctx.beginPath();
+    ctx.moveTo(x - 36, y - 136); ctx.lineTo(x - 22, y - 148);
+    ctx.lineTo(x + 50, y - 148); ctx.lineTo(x + 36, y - 136);
+    ctx.closePath(); ctx.fill();
+  }
   ctx.fillStyle = '#b39a72';
   ctx.fillRect(x - 36, y - 136, 72, 20);
   for (let i = 0; i < 5; i++) ctx.fillRect(x - 36 + i * 16, y - 150, 10, 16);

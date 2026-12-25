@@ -61,6 +61,11 @@ boots, so choosing a route — road, shore, river, open water — is the game.
   map home. Twenty-four salt crystals and eight landmarks reward wandering.
 - A full day cycle, biome weather (petals, snow, sand, motes), wandering
   townsfolk and animals, and synthesized WebAudio wind and chimes.
+- A layered horizon: three parallax far layers (fog ridge, a seeded
+  distant-tower chain whose beacons light as you relight the real
+  towers, far treeline), pseudo-height shading (bright roofs and tower
+  tops, dark east sides, contact shadows) and corner pine framing —
+  presentation only, no collision change.
 
 ![Lighting Pinewatch](screenshots/3-quest.jpg)
 ![Sailing Mirror Lake](screenshots/4-vehicle.jpg)

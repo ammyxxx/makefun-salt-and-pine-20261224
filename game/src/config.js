@@ -37,6 +37,16 @@ export const TUNING = {
   dayLengthSeconds: 420,
 };
 
+// Horizon pass (GPT five-round verdict A+C+F): three parallax far
+// layers + seeded landmark chain + pseudo-height shading. Pure
+// presentation — independent switches, zero collision/gameplay impact.
+export const HORIZON = {
+  enabled: true,
+  parallax: [0.08, 0.17, 0.28], // fog ridge / landmark chain / far treeline
+  foreground: true, // corner framing, kept under ~8% of the frame
+  pseudoHeight: true, // bright tops, dark sides, contact shadows
+};
+
 export const MODE_LABELS = {
   foot: 'ON FOOT',
   beast: 'RIDING BRAMBLE',
