@@ -7,6 +7,7 @@ import { createVehicles } from './vehicle.js';
 import { createQuestState, checkDiscoveries } from './quests.js';
 import { TUNING, CAMERA, VIEW_W, VIEW_H } from './config.js';
 import { clamp, lerp, makeRng } from './random.js';
+import { BANNER_LINES } from './story.js';
 
 export function createGameState(seed = 20261224) {
   return {
@@ -98,7 +99,7 @@ export function updateGame(state, input, dt) {
   // Squall front: 18s of driving rain every 95s, announced by the HUD.
   const squallNow = (state.time % 95) > 77;
   if (squallNow && !state.weather.squall && state.screen === 'play') {
-    state.quest.banner = { kicker: 'WEATHER RULE', title: 'SQUALL FRONT', sub: 'Driving rain — all travel slows. Roads and lit towers help.', until: state.time + 3 };
+    state.quest.banner = { kicker: 'WEATHER RULE', title: 'SQUALL FRONT', sub: BANNER_LINES.squall, until: state.time + 3 };
   }
   state.weather.squall = squallNow;
   // Ambient particles name the biome: salt spray on the coast,

@@ -6,6 +6,7 @@ import { currentObjective, formatClock, staminaCap, surveyScore, routeOptions } 
 import { findInteraction } from './player.js';
 import { drawMinimap, drawBigMap } from './minimap.js';
 import { clamp, dist } from './random.js';
+import { STORY_ZH, STORY_EN } from './story.js';
 
 function panel(ctx, x, y, w, h, r = 14) {
   ctx.save();
@@ -43,10 +44,12 @@ function panel(ctx, x, y, w, h, r = 14) {
 }
 
 function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
-  const words = text.split(' ');
+  // Word wrap for English, character wrap for Chinese (no spaces).
+  const tokens = /[\u4e00-\u9fff]/.test(text) ? [...text] : text.split(' ');
+  const joiner = /[\u4e00-\u9fff]/.test(text) ? '' : ' ';
   let line = '', yy = y;
-  for (const word of words) {
-    const trial = line ? `${line} ${word}` : word;
+  for (const word of tokens) {
+    const trial = line ? `${line}${joiner}${word}` : word;
     if (ctx.measureText(trial).width > maxWidth && line) {
       ctx.fillText(line, x, yy);
       line = word; yy += lineHeight;
@@ -285,23 +288,24 @@ export function drawDialogue(ctx, state, viewW, viewH) {
 export function drawTitleScreen(ctx, state, viewW, viewH) {
   ctx.fillStyle = 'rgba(10,30,38,0.42)';
   ctx.fillRect(0, 0, viewW, viewH);
-  panel(ctx, 64, 92, 560, 520, 22);
+  panel(ctx, 56, 36, 640, 648, 22);
   ctx.textAlign = 'left';
   ctx.fillStyle = PALETTE.amber;
-  ctx.font = `bold 17px ${FONT_BODY}`;
-  ctx.fillText('SQUALL EVERY 95s · BEAM FAST-TRAVEL · 5 TOWERS', 104, 150);
+  ctx.font = `bold 15px ${FONT_BODY}`;
+  ctx.fillText('盐屿 · THE SALT ISLE — SQUALL EVERY 95s · 5 TOWERS', 96, 86);
   ctx.fillStyle = PALETTE.cream;
-  ctx.font = `bold 76px ${FONT_TITLE}`;
-  ctx.fillText('SALT &', 100, 226);
-  ctx.fillText('PINE', 100, 302);
-  ctx.font = `18px ${FONT_BODY}`;
-  ctx.fillStyle = '#d8e6e0';
-  wrapText(ctx,
-    'The five survey towers have gone dark and the continent has slipped off its own map. ' +
-    'Walk, ride Bramble the land-beast, or sail the Mirror Lake skiff across pine forest, ' +
-    'dunes, snowfields and the salt coast — and light every beacon.',
-    104, 348, 478, 27);
-  ctx.font = `bold 16px ${FONT_BODY}`;
+  ctx.font = `bold 56px ${FONT_TITLE}`;
+  ctx.fillText('SALT & PINE', 94, 148);
+  // Chinese original, unaltered, then the English counterpart.
+  ctx.font = `16px ${FONT_BODY}`;
+  ctx.fillStyle = '#f1ebdd';
+  let y = 186;
+  for (const line of STORY_ZH) y = wrapText(ctx, line, 96, y, 562, 23) + 29;
+  ctx.font = `italic 13.5px ${FONT_BODY}`;
+  ctx.fillStyle = '#b9cdc4';
+  y += 2;
+  for (const line of STORY_EN.slice(0, 2)) y = wrapText(ctx, line, 96, y, 562, 19) + 23;
+  ctx.font = `bold 14px ${FONT_BODY}`;
   ctx.fillStyle = PALETTE.cream;
   const lines = [
     'WASD / arrows — move        Shift — sprint',
@@ -310,13 +314,13 @@ export function drawTitleScreen(ctx, state, viewW, viewH) {
     'M — parchment map        T — beam travel between lit towers',
     'Stay on the roads — the scenery is for looking at',
   ];
-  lines.forEach((line, i) => ctx.fillText(line, 104, 478 + i * 30));
+  lines.forEach((line, i) => ctx.fillText(line, 96, y + 18 + i * 23));
   const pulse = 0.72 + Math.sin(state.time * 3.2) * 0.28;
   ctx.save();
   ctx.globalAlpha = pulse;
   ctx.fillStyle = PALETTE.amber;
-  ctx.font = `bold 24px ${FONT_TITLE}`;
-  ctx.fillText('Press ENTER or click to begin the survey', 104, 578);
+  ctx.font = `bold 23px ${FONT_TITLE}`;
+  ctx.fillText('Press ENTER or click to begin the survey', 96, 664);
   ctx.restore();
 }
 

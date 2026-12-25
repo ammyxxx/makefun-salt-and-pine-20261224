@@ -4,6 +4,7 @@
 import { TOWERS, LANDMARKS, ELDER, WORLD, TOWNS, CRYSTAL_TOTAL, biomeAt } from './world-gen.js';
 import { TUNING } from './config.js';
 import { dist } from './random.js';
+import { BANNER_LINES } from './story.js';
 
 export function createQuestState() {
   return {
@@ -69,7 +70,7 @@ export function talkToElder(state) {
       ],
       index: 0,
     };
-    showBanner(state, 'QUEST UPDATED', 'Light the five survey towers — 0/5');
+    showBanner(state, 'QUEST UPDATED', BANNER_LINES.quest);
   } else if (q.stage === 'return-home') {
     q.stage = 'complete';
     q.finishedAt = state.time;
@@ -96,10 +97,10 @@ export function lightTower(state, tower) {
   state.bursts.push({ x: tower.x, y: tower.y - 120, t: 0, color: tower.banner });
   if (q.litTowers.size >= TOWERS.length) {
     q.stage = 'return-home';
-    showBanner(state, 'ALL FIVE TOWERS LIT', 'Return the finished map to Elder Maren in Saltmere.', 4.5);
+    showBanner(state, 'ALL FIVE TOWERS LIT', BANNER_LINES.allLit, 4.5);
   } else {
-    showBanner(state, `${tower.short.toUpperCase()} LIT`,
-      `${String(q.litTowers.size).padStart(2, '0')}/05 burning — press T at a lit tower to ride the beam.`,
+    showBanner(state, `${tower.short.toUpperCase()} LIT ${String(q.litTowers.size).padStart(2, '0')}/05`,
+      BANNER_LINES.towerLit,
       3.4, q.litTowers.size >= 2 ? 'BEAM NETWORK OPEN' : 'SURVEY PROGRESS');
   }
   return true;
@@ -164,7 +165,7 @@ export function checkDiscoveries(state) {
     if (q.discovered.has(lm.id)) continue;
     if (dist(state.player.x, state.player.y, lm.x, lm.y) < TUNING.discoverRadius) {
       q.discovered.add(lm.id);
-      showBanner(state, 'LANDMARK DISCOVERED', `${lm.name} — ${q.discovered.size}/${LANDMARKS.length} found.`);
+      showBanner(state, 'LANDMARK DISCOVERED', `${lm.name} ${q.discovered.size}/${LANDMARKS.length} — ${BANNER_LINES.landmark}`);
       state.events.push('discover');
     }
   }
@@ -174,9 +175,9 @@ export function checkDiscoveries(state) {
       crystal.taken = true;
       q.crystals += 1;
       if (q.crystals % 6 === 0) {
-        showBanner(state, 'CRYSTAL UPGRADE', `${q.crystals}/${CRYSTAL_TOTAL} — stamina cap +25, stride +6% (tier ${q.crystals / 6}).`, 3.2);
+        showBanner(state, 'CRYSTAL UPGRADE', `${q.crystals}/${CRYSTAL_TOTAL} stamina +25, stride +6% — ${BANNER_LINES.crystal}`, 3.2);
       } else {
-        showBanner(state, 'SALT CRYSTAL', `${q.crystals}/${CRYSTAL_TOTAL} collected.`, 2.2);
+        showBanner(state, 'SALT CRYSTAL', `${q.crystals}/${CRYSTAL_TOTAL} — ${BANNER_LINES.crystal}`, 2.2);
       }
       state.events.push('crystal');
     }
@@ -206,7 +207,7 @@ export function fastTravel(state) {
   if (p.mode === 'beast') { state.vehicles.beast.x = p.x; state.vehicles.beast.y = p.y; }
   state.camera.x = p.x; state.camera.y = p.y;
   state.bursts.push({ x: next.x, y: next.y - 120, t: 0, color: next.banner });
-  showBanner(state, 'BEAM TRAVEL', `${here.short} → ${next.short} · network ${lit.length}/5 towers`, 2.8);
+  showBanner(state, 'BEAM TRAVEL', `${here.short} → ${next.short} ${lit.length}/5 — ${BANNER_LINES.beam}`, 2.8);
   state.events.push('tower');
   return true;
 }
