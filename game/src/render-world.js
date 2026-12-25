@@ -170,6 +170,17 @@ function paintTile(kind, g) {
       g.strokeStyle = i % 4 ? 'rgba(255,240,190,0.4)' : 'rgba(255,255,255,0.6)';
       g.lineWidth = 2.2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 7 + R(i, 103) * 11, y); g.stroke();
     });
+    // Long current streaks along +u: on river ribbons u runs
+    // downstream, so these read as flow lines, not surface noise.
+    for (let i = 0; i < 18; i++) wrapped(g, (dx, dy) => {
+      const y = dy + R(i, 105) * TEX, len = 26 + R(i, 106) * 42;
+      const x = dx + R(i, 107) * TEX;
+      g.strokeStyle = i % 3 ? 'rgba(215,245,252,0.34)' : 'rgba(255,255,255,0.5)';
+      g.lineWidth = 2.6; g.lineCap = 'round'; g.beginPath();
+      g.moveTo(x, y);
+      g.quadraticCurveTo(x + len / 2, y + (R(i, 108) - 0.5) * 7, x + len, y);
+      g.stroke();
+    });
   } else if (kind === 'wood') {
     for (let plank = 0; plank < 4; plank++) {
       const y0 = plank * 32;
@@ -572,9 +583,10 @@ class Scene {
         ? [x / sc, y / sc]
         : anx >= any ? [y / sc, -z / sc] : [x / sc, -z / sc]);
     }
-    if (tex === 'water' || tex === 'foam') {
+    if ((tex === 'water' || tex === 'foam') && !opts.noDrift) {
       // Flowing surface: UVs drift with time so waves and foam
       // travel across the water instead of sitting printed on it.
+      // River ribbons pass their own downstream UVs + noDrift.
       const fu = this.time * (tex === 'water' ? 0.05 : 0.028);
       const fv = this.time * (tex === 'water' ? 0.02 : -0.036);
       uvs = uvs.map(([u, v]) => [u + fu, v + fv]);
@@ -973,6 +985,7 @@ function townAt(x, y) {
 }
 function ribbon(scene, line, width, color, lift, state, maxDist = 2100, tex = null, opts = {}) {
   const p = state.player;
+  let arc = 0; // arclength along the line, for downstream flow UVs
   for (let i = 0; i < line.length - 1; i++) {
     const [ax, ay] = line[i], [bx, by] = line[i + 1];
     const len = dist(ax, ay, bx, by);
@@ -994,6 +1007,17 @@ function ribbon(scene, line, width, color, lift, state, maxDist = 2100, tex = nu
       const H = flatZ != null ? () => flatZ
         : (x, y) => Math.max(heightAt(x, y), -2) + lift;
       const segTex = town ? 'paving' : tex;
+      // Downstream flow (zhi: 水流流动感): u runs along the line
+      // and slides backwards with time, so the printed waves and
+      // foam physically travel downstream along the river instead
+      // of drifting diagonally across it. Centre runs fastest.
+      let flowUvs = null;
+      if (opts.flow && segTex) {
+        const sc = TEX_SCALE[segTex] || 100;
+        const u0 = (arc + len * t0 - state.time * opts.flow) / sc;
+        const u1 = (arc + len * t1 - state.time * opts.flow) / sc;
+        flowUvs = [[u0, -w / sc], [u0, w / sc], [u1, w / sc], [u1, -w / sc]];
+      }
       scene.quad(
         [x0 + nx * w, y0 + ny * w, H(x0 + nx * w, y0 + ny * w)],
         [x0 - nx * w, y0 - ny * w, H(x0 - nx * w, y0 - ny * w)],
@@ -1001,8 +1025,10 @@ function ribbon(scene, line, width, color, lift, state, maxDist = 2100, tex = nu
         [x1 + nx * w, y1 + ny * w, H(x1 + nx * w, y1 + ny * w)],
         town ? town.plaza[opts.paveShade || 0] : color, opts.alpha ?? 1,
         { bias: opts.bias ?? 560, noStroke: true, tex: segTex,
-          texAlways: segTex === 'paving', spec: segTex === 'water' });
+          texAlways: segTex === 'paving', spec: segTex === 'water',
+          uvs: flowUvs, noDrift: !!flowUvs });
     }
+    arc += len;
   }
 }
 
@@ -1081,10 +1107,13 @@ function buildRoadsAndTowns(scene, state) {
   for (const road of ROADS) ribbon(scene, road, 62, '#C9A86A', 1.6, state, 2100, 'dirt', { paveTowns: true, paveShade: 1 });
   for (const road of ROADS) ribbon(scene, road, 40, '#DDBE82', 2.2, state, 2100, 'dirt', { paveTowns: true, paveShade: 0, bias: 548 });
   for (const river of RIVERS) {
-    ribbon(scene, river, 88, '#FFFFFF', 0, state, 2100, 'foam', { flatZ: -2.1, alpha: 0.30, bias: 575 });
-    ribbon(scene, river, 74, '#2E8AA8', 0.4, state, 2100, 'water', { alpha: 0.92 });
-    ribbon(scene, river, 34, '#EAFBFF', 0, state, 2100, 'foam', { flatZ: -1.15, alpha: 0.34, bias: 545 });
+    // Flow speeds in world units/s, slowest at the banks, fastest
+    // mid-stream — the shear itself reads as current.
+    ribbon(scene, river, 88, '#FFFFFF', 0, state, 2100, 'foam', { flatZ: -2.1, alpha: 0.30, bias: 575, flow: 62 });
+    ribbon(scene, river, 74, '#2E8AA8', 0.4, state, 2100, 'water', { alpha: 0.92, flow: 98 });
+    ribbon(scene, river, 34, '#EAFBFF', 0, state, 2100, 'foam', { flatZ: -1.15, alpha: 0.34, bias: 545, flow: 132 });
   }
+  buildRiverFlow(scene, state);
   buildShoreFoam(scene, state);
   for (const b of state.world.bridges) {
     if (dist(state.player.x, state.player.y, b.x0, b.y0) > 1900) continue;
@@ -1119,22 +1148,141 @@ function buildRoadsAndTowns(scene, state) {
 }
 
 
-// Animated shore foam: a breathing white lace line where sea meets
-// salt beach and where each lake meets its shore, plus a fainter
-// second breaker line offshore. Width and offset pulse with time.
+// River current made visible (zhi: 水流流动感): elongated foam
+// streaks in three lanes ride downstream along the polyline,
+// faster mid-stream, fading in and out as they run; short ripple
+// chevrons between them point downstream. Positions are pure
+// functions of state.time, so browser and Node frames agree.
+function buildRiverFlow(scene, state) {
+  const p = state.player, t = state.time;
+  for (let r = 0; r < RIVERS.length; r++) {
+    const river = RIVERS[r];
+    const segs = [];
+    let total = 0;
+    for (let i = 0; i < river.length - 1; i++) {
+      const len = dist(river[i][0], river[i][1], river[i + 1][0], river[i + 1][1]);
+      segs.push({ a: river[i], b: river[i + 1], len, s0: total });
+      total += len;
+    }
+    const at = (s) => { // point + unit tangent at arclength s
+      const seg = segs.find((g) => s <= g.s0 + g.len) || segs[segs.length - 1];
+      const k = clamp((s - seg.s0) / (seg.len || 1), 0, 1);
+      const tx = (seg.b[0] - seg.a[0]) / (seg.len || 1);
+      const ty = (seg.b[1] - seg.a[1]) / (seg.len || 1);
+      return [seg.a[0] + (seg.b[0] - seg.a[0]) * k,
+        seg.a[1] + (seg.b[1] - seg.a[1]) * k, tx, ty];
+    };
+    const lanes = [
+      { off: -21, speed: 74, w: 7.5, alpha: 0.62 },
+      { off: 0, speed: 128, w: 10.5, alpha: 0.85 },
+      { off: 21, speed: 74, w: 7.5, alpha: 0.62 },
+      { off: -10, speed: 104, w: 6, alpha: 0.55 },
+      { off: 11, speed: 104, w: 6, alpha: 0.55 },
+    ];
+    const spacing = 168;
+    lanes.forEach((lane, li) => {
+      const drift = (t * lane.speed) % spacing;
+      const count = Math.ceil(total / spacing) + 1;
+      for (let k = 0; k < count; k++) {
+        const s = k * spacing + drift + li * 47;
+        if (s > total - 30) continue;
+        const jitter = (hash2(k * 3 + li * 17, r * 31 + li, 601) - 0.5) * 9;
+        const dashLen = 52 + hash2(k + li * 7, r * 13 + li, 603) * 44;
+        const [x, y, tx, ty] = at(s);
+        if (dist(p.x, p.y, x, y) > 2000) continue;
+        const nx = -ty, ny = tx;
+        const cx = x + nx * (lane.off + jitter), cy = y + ny * (lane.off + jitter);
+        const [ex, ey] = at(Math.min(total, s + dashLen));
+        const eOff = lane.off + jitter;
+        const fade = 0.55 + 0.45 * Math.sin(t * 2.1 + k * 1.7 + li * 2.3);
+        // Tapered streak: wide head, narrow tail, foam texture
+        // flowing along it so the dash itself streams.
+        const hw = lane.w / 2;
+        scene.quad(
+          [cx + nx * hw, cy + ny * hw, -0.55],
+          [cx - nx * hw, cy - ny * hw, -0.55],
+          [ex + nx * eOff - nx * hw * 0.35, ey + ny * eOff - ny * hw * 0.35, -0.55],
+          [ex + nx * eOff + nx * hw * 0.35, ey + ny * eOff + ny * hw * 0.35, -0.55],
+          '#FFFFFF', lane.alpha * fade,
+          { bias: 538, noStroke: true,
+            uvs: [[s / 72 - t * lane.speed / 72, -0.1], [s / 72 - t * lane.speed / 72, 0.1],
+              [(s + dashLen) / 72 - t * lane.speed / 72, 0.05],
+              [(s + dashLen) / 72 - t * lane.speed / 72, -0.05]],
+            noDrift: true });
+      }
+    });
+    // Ripple chevrons: little V wakes opening upstream, apex
+    // downstream, sliding with the mid-stream current.
+    const cSpacing = 236, cDrift = (t * 112) % cSpacing;
+    for (let k = 0; k < Math.ceil(total / cSpacing) + 1; k++) {
+      const s = k * cSpacing + cDrift + 90;
+      if (s > total - 40) continue;
+      const [x, y, tx, ty] = at(s);
+      if (dist(p.x, p.y, x, y) > 2000) continue;
+      const nx = -ty, ny = tx;
+      const off = (hash2(k * 5, r * 7, 607) - 0.5) * 26;
+      const cx = x + nx * off, cy = y + ny * off;
+      const fade = 0.5 + 0.5 * Math.sin(t * 1.8 + k * 2.1);
+      for (const side of [1, -1]) {
+        scene.quad(
+          [cx, cy, -0.45],
+          [cx + nx * side * 4, cy + ny * side * 4, -0.45],
+          [cx - tx * 34 + nx * side * 20, cy - ty * 34 + ny * side * 20, -0.45],
+          [cx - tx * 38 + nx * side * 16, cy - ty * 38 + ny * side * 16, -0.45],
+          '#FFFFFF', 0.52 * fade, { bias: 536, noStroke: true });
+      }
+    }
+  }
+}
+
+// Animated shore foam + travelling breakers (zhi: 海浪推岸):
+// three crest lines are born offshore, run east toward the beach
+// growing and brightening, then break into the shore lace, which
+// surges up the sand and falls back. Lake shores keep a gentle
+// breathing lace. All phases derive from state.time.
 function buildShoreFoam(scene, state) {
   const p = state.player, t = state.time;
+  const crestPeriod = 5.6; // seconds per wave set reaching shore
   for (let y = Math.max(0, p.y - 2100); y < Math.min(3400, p.y + 2100); y += 58) {
-    const pulse = Math.sin(t * 1.35 + y * 0.016);
-    const x = coastX(y) - 8 + pulse * 13;
+    // Shore lace: surges landward as each crest arrives, then
+    // retreats — offset, width and alpha share the crest phase.
+    const phase = ((t / crestPeriod + y * 0.00035) % 1 + 1) % 1;
+    const surge = Math.pow(Math.max(0, Math.sin(phase * Math.PI * 2 - 0.6)), 1.6);
+    const x = coastX(y) - 26 + surge * 34 + Math.sin(t * 1.35 + y * 0.016) * 5;
     if (dist(p.x, p.y, x, y) > 2200) continue;
-    ribbon(scene, [[x, y], [coastX(y + 58) - 8 + Math.sin(t * 1.35 + (y + 58) * 0.016) * 13, y + 58]],
-      36 + pulse * 9, '#FFFFFF', 0, state, 2400, 'foam',
-      { flatZ: -5.55, alpha: 0.52, bias: 522 });
-    const x2 = coastX(y) - 74 + Math.sin(t * 1.05 + y * 0.013 + 1.7) * 16;
-    ribbon(scene, [[x2, y], [coastX(y + 58) - 74 + Math.sin(t * 1.05 + (y + 58) * 0.013 + 1.7) * 16, y + 58]],
-      24, '#EAFBFF', 0, state, 2400, 'foam',
-      { flatZ: -5.8, alpha: 0.30, bias: 526 });
+    const xNext = coastX(y + 58) - 26
+      + Math.pow(Math.max(0, Math.sin((((t / crestPeriod + (y + 58) * 0.00035) % 1)) * Math.PI * 2 - 0.6)), 1.6) * 34
+      + Math.sin(t * 1.35 + (y + 58) * 0.016) * 5;
+    ribbon(scene, [[x, y], [xNext, y + 58]],
+      30 + surge * 26, '#FFFFFF', 0, state, 2400, 'foam',
+      { flatZ: -5.5, alpha: 0.40 + surge * 0.34, bias: 522 });
+    // Travelling crests: prog 0 = born 230 out, 1 = breaking.
+    for (let c = 0; c < 3; c++) {
+      const prog = (((t / crestPeriod + c / 3 + y * 0.00035) % 1) + 1) % 1;
+      const off = -230 + prog * 218;
+      const scallop = Math.sin(y * 0.021 - t * 2.2 + c * 1.9) * 9;
+      const cx2 = coastX(y) + off + scallop;
+      const progN = (((t / crestPeriod + c / 3 + (y + 58) * 0.00035) % 1) + 1) % 1;
+      const cx2n = coastX(y + 58) - 230 + progN * 218
+        + Math.sin((y + 58) * 0.021 - t * 2.2 + c * 1.9) * 9;
+      // Fade in offshore, peak just before breaking, dissolve
+      // into the shore lace; gaps along the crest keep it lacy.
+      const gap = hash2(Math.floor(y / 174), c * 7 + Math.floor(t / crestPeriod), 611);
+      const alpha = Math.sin(Math.min(1, prog * 1.12) * Math.PI) * 0.85
+        * (gap > 0.82 ? 0.25 : 1);
+      if (alpha < 0.03) continue;
+      ribbon(scene, [[cx2, y], [cx2n, y + 58]],
+        16 + prog * 22, '#FFFFFF', 0, state, 2400, 'foam',
+        { flatZ: -5.45 + prog * 0.35, alpha, bias: 524 });
+      // Solid wash under the lace so the crest reads at distance.
+      ribbon(scene, [[cx2 - 6, y], [cx2n - 6, y + 58]],
+        20 + prog * 26, '#DFF6FA', 0, state, 2400, null,
+        { flatZ: -5.6 + prog * 0.35, alpha: alpha * 0.42, bias: 528 });
+      // Bright crest lip on the leading (shoreward) edge.
+      ribbon(scene, [[cx2 + 9 + prog * 8, y], [cx2n + 9 + progN * 8, y + 58]],
+        6 + prog * 7, '#FFFFFF', 0, state, 2400, null,
+        { flatZ: -5.3 + prog * 0.35, alpha: alpha * 0.75, bias: 520 });
+    }
   }
   for (const lake of LAKES) {
     if (dist(p.x, p.y, lake.x, lake.y) > 2400) continue;
