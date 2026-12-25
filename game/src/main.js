@@ -10,7 +10,7 @@ import { createGameState, updateGame, resetGame } from './state.js';
 import { renderScene } from './render-world.js';
 import { createInput, attachInput } from './input.js';
 import { performInteraction } from './player.js';
-import { fastTravel, chooseDialogue, moveDialogueChoice } from './quests.js';
+import { fastTravel, chooseDialogue, moveDialogueChoice, startOpeningDialogue } from './quests.js';
 import { createAudio } from './audio.js';
 import { applyShotScenario } from './shots.js';
 import {
@@ -52,8 +52,12 @@ function enterPlay() {
 }
 function titleAction(action) {
   if (action === 'start') {
-    // Start Game begins the survey, or resumes it after Esc pause.
+    // First Start Game: opening visual-novel scene — townsfolk tell
+    // the Salt Isle story line by line (skippable), then play.
+    // After an Esc pause, Start Game simply resumes the survey.
+    const firstStart = !state.title.started;
     enterPlay();
+    if (firstStart) startOpeningDialogue(state);
   } else if (action === 'settings-change') {
     audio.setEnabled(state.title.sound);
     if (state.title.sound) audio.ensureStarted();
@@ -126,6 +130,10 @@ attachInput(canvas, state, input, {
   onEscape: () => {
     if (state.screen === 'title') { closeTitleSettings(state); return; }
     if (state.mapOpen) { state.mapOpen = false; return; }
+    if (state.quest.dialogue && state.quest.dialogue.kind === 'opening') {
+      state.quest.dialogue = null; // Esc skips the intro
+      return;
+    }
     if (state.screen === 'play' && !state.quest.dialogue) {
       // Pause back to the start menu; Start Game resumes this survey.
       state.screen = 'title';

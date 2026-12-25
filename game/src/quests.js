@@ -4,7 +4,7 @@
 import { TOWERS, LANDMARKS, ELDER, WORLD, TOWNS, CRYSTAL_TOTAL, biomeAt } from './world-gen.js';
 import { TUNING } from './config.js';
 import { dist } from './random.js';
-import { BANNER_LINES } from './story.js';
+import { BANNER_LINES, STORY_EN } from './story.js';
 
 export function createQuestState() {
   return {
@@ -59,6 +59,15 @@ export function dialogueChoices(dlg) {
   if (!dlg) return [];
   if (dlg.choices) return dlg.choices;
   const last = dlg.index >= dlg.lines.length - 1;
+  // Opening story (zhi): townsfolk tell it line by line, skippable.
+  if (dlg.kind === 'opening') {
+    return last
+      ? [{ label: 'Begin the survey ▸', action: 'leave' }]
+      : [
+        { label: 'Continue ▸', action: 'continue' },
+        { label: 'Skip intro', action: 'leave' },
+      ];
+  }
   // Three choices always (GPT three-block dialogue): press on,
   // ask / check the map, or leave — 1/2/3, arrows, click, E.
   if (!last) {
@@ -80,7 +89,7 @@ export function dialogueChoiceIndex(dlg) {
   if (!choices.length) return 0;
   // Default to the safe option (continue / leave) so plain E-mashing
   // through a conversation never opens panels by accident.
-  const idx = dlg.choiceIndex ?? choices.length - 1;
+  const idx = dlg.choiceIndex ?? (dlg.kind === 'opening' ? 0 : choices.length - 1);
   return Math.max(0, Math.min(choices.length - 1, idx));
 }
 
@@ -111,6 +120,39 @@ export function chooseDialogue(state, idx) {
     q.dialogue = null;
   }
   return true;
+}
+
+// Opening visual-novel scene (zhi): pressing Start Game does not drop
+// you straight into the world — townsfolk from the five towns take
+// turns telling the Salt Isle story (English), NPC portrait top-left,
+// surveyor on the right, then play begins. Skippable at any line.
+export function startOpeningDialogue(state) {
+  const byName = (name) => state.world.npcs.find((n) => n.name === name);
+  // One teller per town, Elder Maren opens and closes the tale.
+  // Long story sentences split across consecutive dialogue lines
+  // (same teller) so no line overflows the dialogue box.
+  const script = [
+    ['Maren', STORY_EN[0]],
+    ['Sella', STORY_EN[1]],
+    ['Ivo', 'This land was called the Salt Isle in old times. At the spring equinox they sacrificed to the sea;'],
+    ['Ivo', 'salt officials held the permits, and the salt-making households delivered their salt. Tide-signals and tower-lights stood by the Five Phases.'],
+    ['Runa', 'Now Grain Rain brings no rain, and Frost’s Descent brings rain instead; the seasons hang upside down.'],
+    ['Runa', 'Every ninety-five breaths a storm must come, and every traveller is slowed.'],
+    ['Zara', 'On the register, the vermilion seal of the old salt permit has not faded.'],
+    ['Zara', 'Eight landmarks answer in secret to the Eight Trigrams; twenty-four crystals accord with the twenty-four solar terms.'],
+    ['Maren', STORY_EN[5]],
+  ];
+  const tellers = script.map(([name]) => byName(name)).filter(Boolean);
+  state.quest.dialogue = {
+    kind: 'opening',
+    speaker: 'Elder Maren',
+    speakers: tellers.map((n) => (n.elder ? `Elder ${n.name}` : n.name)),
+    npcs: tellers,
+    lines: script.map(([, line]) => line),
+    index: 0,
+    choiceIndex: 0,
+  };
+  return state.quest.dialogue;
 }
 
 export function showBanner(state, title, sub, seconds = 3.4, kicker = 'WORLD RULE') {

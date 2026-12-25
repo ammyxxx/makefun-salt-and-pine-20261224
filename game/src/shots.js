@@ -5,6 +5,7 @@
 // frame) on the doubled continent, cover shot with the view turned.
 import { TOWERS } from './world-gen.js';
 import { updateTitle } from './title.js';
+import { startOpeningDialogue } from './quests.js';
 
 function setQuestProgress(state, litIds, crystals, landmarkIds) {
   state.quest.stage = 'light-towers';
@@ -95,13 +96,24 @@ export function applyShotScenario(state, name) {
     state.weather.kind = 'motes';
   } else if (name === 'title') {
     // Conventional start screen mid-cinematic: orbiting the second
-    // tower, townsfolk carousel on its third card, Start selected.
+    // tower, Start Game selected, no NPC carousel.
     state.screen = 'title';
     placePlayer(state, 2470, 1930, 'foot', 1, 0, 0);
     state.camera = { x: 2470, y: 1930, zoom: 1.65, angle: 0, yaw: -Math.PI / 2 };
     state.title.orbitT = 9.6;
     state.title.menuIndex = 0;
     updateTitle(state, 0);
+  } else if (name === 'opening') {
+    // Opening visual-novel scene just after Start Game: second
+    // teller (Sella of Brinehaven) mid-story, NPC top-left,
+    // surveyor bottom-right, Continue / Skip intro choices.
+    placePlayer(state, 2470, 1930, 'foot', 1, 0, 0);
+    state.camera = { x: 2470, y: 1930, zoom: 1.65, angle: -1.04 + Math.PI / 2, yaw: -1.04 };
+    state.dayT = 0.62;
+    state.time = 44;
+    state.weather.kind = 'petals';
+    startOpeningDialogue(state);
+    state.quest.dialogue.index = 1;
   }
   return state;
 }

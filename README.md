@@ -136,8 +136,11 @@ headscarf, guide with straw hat and scroll.
   dialogue; sound + camera speed in Settings; Esc pauses back to it,
   Start Game resumes) —
   over an opening cinematic that orbits the five towers in
-  turn while a townsfolk carousel introduces all 20 NPCs by portrait,
-  name, town and one line (no gameplay HUD on the title screen),
+  turn (no gameplay HUD, no NPC carousel on the title screen);
+  pressing Start Game opens a visual-novel scene where townsfolk
+  from the five towns take turns telling the Salt Isle story in
+  English — NPC portrait top-left, surveyor on the right,
+  Continue / Skip intro — before play begins,
   distance fog and a dusk sky — same renderer in the browser and in
   the screenshots, gameplay untouched.
 

@@ -10,7 +10,7 @@ import { drawPortrait } from './entities.js';
 import { findInteraction } from './player.js';
 import { drawMinimap, drawBigMap } from './minimap.js';
 import { clamp, dist } from './random.js';
-import { menuItems, settingsItems, tourTower, carouselNpc, CHARACTERS, selectedCharacter } from './title.js';
+import { menuItems, settingsItems, tourTower, CHARACTERS, selectedCharacter } from './title.js';
 
 function panel(ctx, x, y, w, h, r = 14) {
   ctx.save();
@@ -307,9 +307,11 @@ export function drawDialogue(ctx, state, viewW, viewH) {
   const dlg = state.quest.dialogue;
   if (!dlg) return;
   // Resolve who is speaking so the portrait is that exact townsfolk.
-  const npc = dlg.npc
-    || state.world.npcs.find((n) => n.name === dlg.speaker)
-    || (dlg.speaker === 'Elder Maren' ? state.world.npcs.find((n) => n.elder) : null);
+  // Opening scene: a different townsfolk tells each line.
+  const speaker = (dlg.speakers && dlg.speakers[dlg.index]) || dlg.speaker;
+  const npc = (dlg.npcs && dlg.npcs[dlg.index]) || dlg.npc
+    || state.world.npcs.find((n) => n.name === speaker)
+    || (speaker === 'Elder Maren' ? state.world.npcs.find((n) => n.elder) : null);
   // Three-block visual-novel stage (GPT image review): NPC portrait
   // top-left, surveyor bottom-right, dialogue box centre-bottom,
   // three choices. Every other HUD element is hidden (drawHud).
@@ -342,12 +344,12 @@ export function drawDialogue(ctx, state, viewW, viewH) {
     ctx.fillText('?  →', npcX + cardW / 2, npcY + 88);
   }
   ctx.font = `bold 15px ${FONT_BODY}`;
-  const npcNameW = Math.min(cardW - 24, ctx.measureText(dlg.speaker).width + 30);
+  const npcNameW = Math.min(cardW - 24, ctx.measureText(speaker).width + 30);
   ctx.fillStyle = PALETTE.amber;
   ctx.beginPath(); ctx.roundRect(npcX + cardW / 2 - npcNameW / 2, npcY + 12, npcNameW, 30, 9); ctx.fill();
   ctx.fillStyle = PALETTE.ink;
   ctx.textAlign = 'center';
-  ctx.fillText(dlg.speaker, npcX + cardW / 2, npcY + 33);
+  ctx.fillText(speaker, npcX + cardW / 2, npcY + 33);
 
   // Block 2 — the surveyor, bottom-right, facing the speaker.
   const heroX = viewW - 36 - cardW, heroY = viewH - 180 - cardH;
@@ -372,11 +374,11 @@ export function drawDialogue(ctx, state, viewW, viewH) {
   const textX = boxX + 34, textW = boxW - 68;
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   ctx.font = `bold 21px ${FONT_TITLE}`;
-  const nameW = ctx.measureText(dlg.speaker).width + 36;
+  const nameW = ctx.measureText(speaker).width + 36;
   ctx.fillStyle = PALETTE.amber;
   ctx.beginPath(); ctx.roundRect(textX, boxY + 20, nameW, 38, 10); ctx.fill();
   ctx.fillStyle = PALETTE.ink;
-  ctx.fillText(dlg.speaker, textX + 18, boxY + 47);
+  ctx.fillText(speaker, textX + 18, boxY + 47);
   ctx.fillStyle = PALETTE.muted;
   ctx.font = `bold 13px ${FONT_BODY}`;
   ctx.textAlign = 'right';
@@ -421,9 +423,9 @@ export function drawDialogue(ctx, state, viewW, viewH) {
 // Conventional start screen (zhi): title and big menu centred —
 // 盐屿 / SALT & PINE up top, one-line English tagline, then just
 // Start Game / Character / Settings. Behind it the opening
-// cinematic orbits the five towers, captioned top-right, while
-// the townsfolk carousel (portrait, name, one line) runs
-// bottom-right. No gameplay HUD anywhere on this screen.
+// cinematic orbits the five towers, captioned top-right. No NPC
+// carousel (zhi) — townsfolk introduce the story in the opening
+// dialogue after Start Game. No gameplay HUD on this screen.
 export function drawTitleScreen(ctx, state, viewW, viewH) {
   const cx = viewW / 2;
   // Centre shade band so the centred title/menu read over the live
@@ -519,40 +521,6 @@ export function drawTitleScreen(ctx, state, viewW, viewH) {
     ctx.fillStyle = i === index ? PALETTE.amber : 'rgba(244,238,220,0.35)';
     ctx.beginPath(); ctx.arc(viewW - 96 + i * 20, 94, i === index ? 6 : 4, 0, 6.29); ctx.fill();
   }
-
-  // ---- Bottom-right: townsfolk carousel ----
-  const { npc, index: npcIndex, phase } = carouselNpc(state);
-  const fade = clamp(Math.min(phase / 0.09, (1 - phase) / 0.09), 0, 1);
-  const slide = (1 - fade) * 26;
-  ctx.save();
-  ctx.globalAlpha = 0.25 + fade * 0.75;
-  const cardW = 400, cardH = 196;
-  const cardX = viewW - 48 - cardW + slide, cardY = viewH - 40 - cardH;
-  panel(ctx, cardX, cardY, cardW, cardH, 18);
-  portraitCard(ctx, cardX + 16, cardY + 18, 112, cardH - 36, npc.color);
-  drawPortrait(ctx, {
-    x: cardX + 72, y: cardY + cardH - 36, scale: 1.45, facing: 1,
-    coat: npc.color, hat: npc.look ? npc.look.hat : 'hair', look: npc.look || {},
-  });
-  const tx = cardX + 144;
-  ctx.fillStyle = PALETTE.muted;
-  ctx.font = `bold 11px ${FONT_BODY}`;
-  ctx.fillText(`MEET THE TOWNSFOLK · ${npcIndex + 1} / ${state.world.npcs.length}`, tx, cardY + 40);
-  ctx.fillStyle = PALETTE.cream;
-  ctx.font = `bold 25px ${FONT_TITLE}`;
-  ctx.fillText(npc.elder ? `Elder ${npc.name}` : npc.name, tx, cardY + 72);
-  ctx.fillStyle = PALETTE.amber;
-  ctx.font = `bold 14px ${FONT_BODY}`;
-  ctx.fillText(npc.town || '', tx, cardY + 94);
-  ctx.fillStyle = PALETTE.cream;
-  ctx.font = `15px ${FONT_BODY}`;
-  wrapText(ctx, `“${npc.line}”`, tx, cardY + 120, cardW - 168, 21);
-  // carousel progress
-  ctx.fillStyle = 'rgba(244,238,220,0.22)';
-  ctx.beginPath(); ctx.roundRect(tx, cardY + cardH - 24, cardW - 168, 5, 3); ctx.fill();
-  ctx.fillStyle = PALETTE.amber;
-  ctx.beginPath(); ctx.roundRect(tx, cardY + cardH - 24, (cardW - 168) * phase, 5, 3); ctx.fill();
-  ctx.restore();
 
   // ---- Character page: six protagonist designs, 3x2 grid ----
   if (state.title.characterOpen) {

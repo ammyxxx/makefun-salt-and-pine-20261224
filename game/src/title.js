@@ -1,14 +1,14 @@
 // Conventional start screen (zhi): centred title, one-line
 // tagline, and just three big buttons — Start Game / Character /
 // Settings — over an opening cinematic that orbits the five
-// survey towers while the townsfolk carousel runs bottom-right.
+// survey towers. No NPC carousel here (zhi): townsfolk introduce
+// the story in the opening dialogue after Start Game instead.
 // Character page: six protagonist designs, selectable, applied
 // to the surveyor in the world and in dialogue portraits.
 import { TOWERS } from './world-gen.js';
 import { clamp, lerp } from './random.js';
 
 export const TOUR_SECONDS = 7;      // per tower, incl. the glide to the next
-export const NPC_SECONDS = 4;       // per townsfolk card
 export const SPEED_OPTIONS = [
   { label: 'Slow', value: 0.7 },
   { label: 'Normal', value: 1 },
@@ -66,12 +66,6 @@ export function tourTower(state) {
   return { tower: TOWERS[index], index, local: t % TOUR_SECONDS };
 }
 
-export function carouselNpc(state) {
-  const t = state.title.orbitT;
-  const index = Math.floor(t / NPC_SECONDS) % state.world.npcs.length;
-  return { npc: state.world.npcs[index], index, phase: (t % NPC_SECONDS) / NPC_SECONDS };
-}
-
 const smooth = (t) => t * t * (3 - 2 * t);
 
 // Advance the opening cinematic: orbit each tower, glide to the next
@@ -95,7 +89,7 @@ export function updateTitle(state, dt) {
   state.camera.pitchDeg = 24;
   // Frame the tower right of the centred menu, not behind it.
   state.camera.frameX = 905;
-  state.camera.frameY = 425; // tower clear of the carousel card
+  state.camera.frameY = 425; // tower framed clear of the centred menu
   state.camera.yaw = yaw;
   state.camera.angle = yaw + Math.PI / 2;
   state.camera.x = focusX;
