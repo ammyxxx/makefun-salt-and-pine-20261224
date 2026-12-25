@@ -43,6 +43,11 @@ attachInput(canvas, state, input, {
   onBeamTravel: () => {
     if (state.screen === 'play' && !state.mapOpen) fastTravel(state);
   },
+  onRouteChoice: () => {
+    if (state.screen === 'play' && !state.mapOpen) {
+      state.quest.showRouteChoice = !state.quest.showRouteChoice;
+    }
+  },
   onToggleMap: () => {
     if (state.screen === 'play') state.mapOpen = !state.mapOpen;
   },

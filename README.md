@@ -1,4 +1,10 @@
-# Salt & Pine — 5 districts, 5 towers, 1 beam network
+# SALT & PINE — squall every 95s, beam fast-travel, 5 towers to relight
+
+**The rule:** a squall front rolls in every 95 seconds and slows every
+travel mode (the skiff most) — the HUD counts it down, so every route
+is a timing decision. Lit towers join a beam network: press **T** to
+ride the light between them for 30 stamina. Press **Q** to compare
+routes by distance, time, risk and reward before you commit.
 
 **Scale, up front:** 5 districts (towns) · 5 survey towers · 8 landmarks ·
 24 salt crystals · 10 named NPCs · 10 wild animals · 2 vehicles (Bramble

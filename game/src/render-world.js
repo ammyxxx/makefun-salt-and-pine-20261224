@@ -142,8 +142,37 @@ function drawLabels(ctx, state, view) {
     }
   }
   for (const npc of state.world.npcs) {
-    if (dist(state.player.x, state.player.y, npc.x, npc.y) < 200 && inView(view, npc.x, npc.y, 40)) {
+    if (dist(state.player.x, state.player.y, npc.x, npc.y) < 360 && inView(view, npc.x, npc.y, 40)) {
       drawLabel(ctx, npc.x, npc.y - 104, npc.name, npc.elder ? '#c39bd3' : '#b9cdc9', 0.82);
+    }
+  }
+  // Speech bubble over whoever is talking: name + line, in-world.
+  const dlg = state.quest.dialogue;
+  if (dlg) {
+    const speaker = state.world.npcs.find((n) => n.name === dlg.speaker)
+      || (dlg.speaker === 'Elder Maren' ? { x: 1295, y: 888 } : null);
+    if (speaker && inView(view, speaker.x, speaker.y, 320)) {
+      const line = dlg.lines[dlg.index] || '';
+      const short = line.length > 64 ? `${line.slice(0, 64)}…` : line;
+      ctx.save();
+      ctx.font = 'bold 17px system-ui, sans-serif';
+      const w = Math.max(ctx.measureText(short).width, ctx.measureText(dlg.speaker).width) + 36;
+      const bx = speaker.x - w / 2, by = speaker.y - 196;
+      ctx.shadowColor = 'rgba(10,24,23,0.45)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 4;
+      ctx.fillStyle = 'rgba(241,235,221,0.96)';
+      ctx.beginPath(); ctx.roundRect(bx, by, w, 62, 14); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.beginPath();
+      ctx.moveTo(speaker.x - 10, by + 62); ctx.lineTo(speaker.x + 10, by + 62);
+      ctx.lineTo(speaker.x, by + 80); ctx.closePath(); ctx.fill();
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#a86f1d';
+      ctx.font = 'bold 13px system-ui, sans-serif';
+      ctx.fillText(dlg.speaker.toUpperCase(), bx + 18, by + 22);
+      ctx.fillStyle = '#233f4b';
+      ctx.font = 'bold 17px system-ui, sans-serif';
+      ctx.fillText(short, bx + 18, by + 46);
+      ctx.restore();
     }
   }
   const beast = state.vehicles.beast;
@@ -245,6 +274,88 @@ function drawBirdsAndFireflies(ctx, state) {
   ctx.restore();
 }
 
+// Dusk long shadows: at golden hour every tree, house and tower throws
+// a long eastward shadow — the orange-teal hero frame's depth cue.
+function goldenAmount(state) {
+  const sun = Math.sin(state.dayT * Math.PI * 2 - Math.PI / 2);
+  return clamp(1 - Math.abs(sun) * 2.2, 0, 1) * (sun > -0.3 ? 1 : 0);
+}
+function drawLongShadows(ctx, state, view) {
+  const g = goldenAmount(state);
+  if (g < 0.12) return;
+  ctx.save();
+  ctx.fillStyle = `rgba(24,44,54,${0.20 * g})`;
+  const streak = (x, y, len, wid) => {
+    ctx.beginPath();
+    ctx.moveTo(x - wid, y);
+    ctx.lineTo(x + len, y + len * 0.34);
+    ctx.lineTo(x + len, y + len * 0.34 + wid * 1.6);
+    ctx.lineTo(x + wid, y + wid * 1.2);
+    ctx.closePath(); ctx.fill();
+  };
+  for (const tree of state.world.trees) {
+    if (inView(view, tree.x, tree.y, 60)) streak(tree.x, tree.y + 6, 120 * g + 30, 9);
+  }
+  for (const house of state.world.houses) {
+    if (inView(view, house.x, house.y, 60)) streak(house.x, house.y + 20, 150 * g + 40, 26);
+  }
+  for (const tower of TOWERS) {
+    if (inView(view, tower.x, tower.y, 120)) streak(tower.x, tower.y + 16, 260 * g + 60, 30);
+  }
+  const p = state.player;
+  streak(p.x, p.y + 12, 110 * g + 26, 14);
+  ctx.restore();
+}
+
+// Sun glitter on open water: short amber dashes that twinkle with time,
+// strongest at golden hour — the cover's sparkle path.
+function drawWaterGlitter(ctx, state, view) {
+  const g = 0.35 + goldenAmount(state) * 0.65;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 90; i++) {
+    const hx = hash2(i, 31) * 2600, hy = hash2(i, 47) * 1700;
+    if (!inView(view, hx, hy, 20)) continue;
+    // only where the continent is water: west sea + Mirror Lake
+    const inSea = hx < 300 + 75 * Math.sin(hy * 0.0042 + 1.2);
+    const inLake = ((hx - 1960) / 305) ** 2 + ((hy - 1040) / 195) ** 2 < 0.92;
+    if (!inSea && !inLake) continue;
+    const tw = 0.5 + 0.5 * Math.sin(state.time * 2.6 + i * 1.7);
+    ctx.strokeStyle = `rgba(255,196,96,${0.5 * g * tw})`;
+    ctx.lineWidth = 2.4;
+    const len = 14 + hash2(i, 53) * 26;
+    ctx.beginPath(); ctx.moveTo(hx - len / 2, hy); ctx.lineTo(hx + len / 2, hy); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// Foreground framing: dark pine silhouettes in the lower corners at
+// dusk/night give the hero shot its third depth layer.
+function drawForegroundFrame(ctx, state) {
+  const dark = 1 - daylight(state.dayT);
+  if (dark < 0.2) return;
+  ctx.save();
+  ctx.fillStyle = `rgba(12,30,28,${0.55 * dark})`;
+  const pine = (x, baseY, s, flip) => {
+    ctx.beginPath();
+    ctx.moveTo(x, baseY);
+    for (let i = 0; i < 4; i++) {
+      const wdt = (86 - i * 17) * s, yy = baseY - i * 62 * s;
+      ctx.lineTo(x + flip * wdt, yy - 30 * s);
+      ctx.lineTo(x + flip * wdt * 0.35, yy - 44 * s);
+    }
+    ctx.lineTo(x + flip * 6 * s, baseY - 268 * s);
+    ctx.lineTo(x - flip * 10 * s, baseY);
+    ctx.closePath(); ctx.fill();
+  };
+  pine(-16, VIEW_H + 8, 1.25, 1);
+  pine(52, VIEW_H + 8, 0.85, 1);
+  pine(VIEW_W + 16, VIEW_H + 8, 1.15, -1);
+  pine(VIEW_W - 58, VIEW_H + 8, 0.8, -1);
+  ctx.restore();
+}
+
 function drawClouds(ctx, state, view) {
   for (const cloud of state.clouds) {
     if (!inView(view, cloud.x, cloud.y, 420)) continue;
@@ -317,14 +428,20 @@ function drawDayTint(ctx, state) {
   const light = daylight(state.dayT);
   const dark = clamp(1 - light, 0, 0.72);
   if (dark > 0.02) {
-    ctx.fillStyle = `rgba(18,28,66,${dark * 0.62})`;
+    ctx.fillStyle = `rgba(14,24,62,${dark * 0.80})`;
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   }
   // golden wash near dawn and dusk
   const sun = Math.sin(state.dayT * Math.PI * 2 - Math.PI / 2);
   const golden = clamp(1 - Math.abs(sun) * 2.6, 0, 1) * (sun > -0.25 ? 1 : 0);
   if (golden > 0.03) {
-    ctx.fillStyle = `rgba(255,154,60,${golden * 0.22})`;
+    // orange-teal split: warm wash overall, teal shade in the east
+    ctx.fillStyle = `rgba(255,138,42,${golden * 0.30})`;
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    const teal = ctx.createLinearGradient(VIEW_W * 0.35, 0, VIEW_W, 0);
+    teal.addColorStop(0, 'rgba(18,74,84,0)');
+    teal.addColorStop(1, `rgba(18,74,84,${golden * 0.30})`);
+    ctx.fillStyle = teal;
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
     // low sun glow bleeding in from the west edge
     const sunGlow = ctx.createRadialGradient(0, VIEW_H * 0.42, 40, 0, VIEW_H * 0.42, VIEW_W * 0.72);
@@ -355,6 +472,8 @@ export function renderScene(ctx, state) {
   drawBridges(ctx, state.world.bridges);
   drawDock(ctx, DOCK);
   drawDecor(ctx, state, view);
+  drawWaterGlitter(ctx, state, view);
+  drawLongShadows(ctx, state, view);
   if (state.screen !== 'title') drawRouteLine(ctx, state);
   for (const item of collectDrawables(state, view)) item.draw(ctx);
   drawTowerBeams(ctx, state);
@@ -366,6 +485,7 @@ export function renderScene(ctx, state) {
   ctx.restore();
 
   drawDayTint(ctx, state);
+  drawForegroundFrame(ctx, state);
   drawWeather(ctx, state);
   drawHud(ctx, state, VIEW_W, VIEW_H);
   void hash2;

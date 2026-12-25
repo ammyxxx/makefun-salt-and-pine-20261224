@@ -1,7 +1,7 @@
 // The survey quest: meet Elder Maren, light the five towers in any
 // order you like, then bring the finished map home. Side discoveries
 // (landmarks, salt crystals) are tracked beside the main chain.
-import { TOWERS, LANDMARKS, ELDER, WORLD } from './world-gen.js';
+import { TOWERS, LANDMARKS, ELDER, WORLD, TOWNS, biomeAt } from './world-gen.js';
 import { TUNING } from './config.js';
 import { dist } from './random.js';
 
@@ -13,6 +13,9 @@ export function createQuestState() {
     crystals: 0,
     banner: null,                 // { title, sub, until }
     dialogue: null,               // { speaker, lines, index }
+    visitedRegions: new Set(),    // region ids, +25 survey points each
+    regionToast: null,            // { name, until } fading region name
+    showRouteChoice: false,       // route decision panel (Q / signposts)
     startedAt: 0,
     finishedAt: null,
   };
@@ -102,8 +105,61 @@ export function lightTower(state, tower) {
   return true;
 }
 
+// Region discovery: entering a town or a new biome fades its name in
+// and banks +25 survey points — the map filling in, quantified.
+const BIOME_NAMES = {
+  forest: 'Pine Forest', meadow: 'Saltmeadow', desert: 'Dune Sea',
+  snow: 'Snowfields', beach: 'Salt Coast', shore: 'Salt Coast',
+  grass: 'Green Lowlands', ocean: 'Open Sea', lake: 'Mirror Lake',
+  river: 'The River', mountain: 'Crown Highlands',
+};
+export function checkRegions(state) {
+  const q = state.quest;
+  const p = state.player;
+  let id = null, name = null;
+  for (const town of TOWNS) {
+    if (dist(p.x, p.y, town.x, town.y) < 210) { id = `town:${town.id}`; name = town.name; break; }
+  }
+  if (!id) {
+    const biome = biomeAt(p.x, p.y);
+    id = `biome:${biome}`; name = BIOME_NAMES[biome] || biome;
+  }
+  if (id && !q.visitedRegions.has(id)) {
+    q.visitedRegions.add(id);
+    q.regionToast = { name, points: 25, until: state.time + 3.2 };
+    state.events.push('discover');
+  }
+}
+
+// Route decision, quantified like the strong entries do it: every
+// objective offers a road route vs a beam/boat shortcut with distance,
+// time, squall risk and reward stated before you commit.
+export function routeOptions(state) {
+  const obj = currentObjective(state);
+  const p = state.player;
+  const meters = Math.max(1, Math.round(dist(p.x, p.y, obj.x, obj.y) / 5));
+  const squallIn = Math.max(0, 77 - (state.time % 95));
+  const roadMin = Math.max(1, Math.round(meters / 42));
+  const lit = state.quest.litTowers.size;
+  return [
+    {
+      name: 'COAST ROAD', dist: `${meters} m`, time: `~${roadMin} min ride`,
+      risk: squallIn < 25 ? `squall in ${Math.round(squallIn)}s — roads hold speed` : 'low — road bonus all the way',
+      reward: 'crystals + landmarks en route',
+    },
+    {
+      name: lit >= 2 ? 'BEAM NETWORK (T)' : 'MIRROR LAKE SKIFF',
+      dist: lit >= 2 ? `${lit}/5 towers linked` : 'dock east of Saltmere',
+      time: lit >= 2 ? 'instant, 30 stamina' : `~${Math.max(1, Math.round(meters / 68))} min sail`,
+      risk: lit >= 2 ? 'none — but skips the ground' : 'high in squall — skiff slows most',
+      reward: lit >= 2 ? 'arrive fresh for the climb' : 'lake crystals, surveyed water',
+    },
+  ];
+}
+
 export function checkDiscoveries(state) {
   const q = state.quest;
+  checkRegions(state);
   for (const lm of LANDMARKS) {
     if (q.discovered.has(lm.id)) continue;
     if (dist(state.player.x, state.player.y, lm.x, lm.y) < TUNING.discoverRadius) {
@@ -161,6 +217,7 @@ export function surveyScore(state) {
   const seconds = q.finishedAt !== null && q.finishedAt !== undefined
     ? Math.max(1, q.finishedAt - (q.startedAt || 0)) : null;
   const points = q.litTowers.size * 1000 + q.discovered.size * 250 + q.crystals * 60
+    + (q.visitedRegions ? q.visitedRegions.size * 25 : 0)
     + (seconds ? Math.max(0, 1800 - Math.round(seconds)) : 0);
   const grade = points >= 8200 ? 'S — Master Surveyor' : points >= 7000 ? 'A — Chief Cartographer'
     : points >= 5800 ? 'B — Road Warden' : 'C — Apprentice Surveyor';

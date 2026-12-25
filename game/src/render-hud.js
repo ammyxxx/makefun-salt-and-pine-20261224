@@ -2,7 +2,7 @@
 // interaction prompt, dialogue, banners, title and ending screens.
 import { PALETTE, FONT_TITLE, FONT_BODY, MODE_LABELS } from './config.js';
 import { TOWERS, LANDMARKS } from './world-gen.js';
-import { currentObjective, formatClock, staminaCap, surveyScore } from './quests.js';
+import { currentObjective, formatClock, staminaCap, surveyScore, routeOptions } from './quests.js';
 import { findInteraction } from './player.js';
 import { drawMinimap, drawBigMap } from './minimap.js';
 import { clamp, dist } from './random.js';
@@ -131,7 +131,7 @@ export function drawControlsHint(ctx, viewW, viewH) {
   ctx.fillStyle = PALETTE.cream;
   ctx.font = `bold 14px ${FONT_BODY}`;
   ctx.textAlign = 'center';
-  ctx.fillText('WASD · Shift sprint · E interact · T beam · M map', viewW - 213, viewH - 34);
+  ctx.fillText('WASD · E interact · T beam · Q routes · M map', viewW - 213, viewH - 34);
 }
 
 export function drawInteractPrompt(ctx, state, viewW, viewH) {
@@ -167,23 +167,87 @@ export function drawBanner(ctx, state, viewW) {
   ctx.font = `bold 16px ${FONT_BODY}`;
   const subW = ctx.measureText(banner.sub).width;
   const w = Math.max(titleW, subW) + 72;
-  panel(ctx, viewW / 2 - w / 2, 70, w, 104, 16);
+  panel(ctx, viewW / 2 - w / 2, 104, w, 104, 16);
   ctx.textAlign = 'center';
   ctx.fillStyle = PALETTE.muted;
   ctx.font = `bold 12px ${FONT_BODY}`;
-  ctx.fillText(kicker.split('').join('  '), viewW / 2, 96);
+  ctx.fillText(kicker.split('').join('  '), viewW / 2, 130);
   ctx.fillStyle = PALETTE.amber;
   ctx.font = `bold 34px ${FONT_TITLE}`;
-  ctx.fillText(banner.title, viewW / 2, 132);
+  ctx.fillText(banner.title, viewW / 2, 166);
   ctx.fillStyle = PALETTE.cream;
   ctx.font = `bold 16px ${FONT_BODY}`;
-  ctx.fillText(banner.sub, viewW / 2, 158);
+  ctx.fillText(banner.sub, viewW / 2, 192);
+  ctx.restore();
+}
+
+// Squall forecast: the 95s weather rule as a visible countdown bar
+// under the compass, so timing a route is a decision, not a surprise.
+export function drawSquallBar(ctx, state, viewW) {
+  const cycle = state.time % 95;
+  const active = cycle > 77;
+  const remain = active ? 95 - cycle : 77 - cycle;
+  const w = 340, x = viewW / 2 - w / 2, y = 64;
+  panel(ctx, x, y, w, 30, 10);
+  ctx.fillStyle = 'rgba(255,247,230,0.18)';
+  ctx.beginPath(); ctx.roundRect(x + 10, y + 19, w - 20, 6, 3); ctx.fill();
+  const frac = active ? remain / 18 : 1 - remain / 77;
+  ctx.fillStyle = active ? '#ef6f53' : remain < 20 ? '#f2b33d' : '#5aa7d6';
+  ctx.beginPath(); ctx.roundRect(x + 10, y + 19, Math.max(8, (w - 20) * clamp(frac, 0, 1)), 6, 3); ctx.fill();
+  ctx.textAlign = 'center';
+  ctx.fillStyle = active ? '#ffb59d' : PALETTE.cream;
+  ctx.font = `bold 12px ${FONT_BODY}`;
+  ctx.fillText(active
+    ? `SQUALL — all travel slowed · clears in ${Math.ceil(remain)}s`
+    : `squall front in ${Math.ceil(remain)}s · every 95s`, viewW / 2, y + 15);
+}
+
+// Route decision panel (Q): distance / time / risk / reward for the
+// road vs the shortcut, numbers first — the choice is the gameplay.
+export function drawRouteChoice(ctx, state, viewW, viewH) {
+  if (!state.quest.showRouteChoice) return;
+  const opts = routeOptions(state);
+  const w = 620, h = 196, x = viewW / 2 - w / 2, y = viewH - h - 150;
+  panel(ctx, x, y, w, h, 16);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = PALETTE.muted;
+  ctx.font = `bold 12px ${FONT_BODY}`;
+  ctx.fillText('CHOOSE YOUR ROUTE — Q to close', x + 28, y + 32);
+  opts.forEach((opt, i) => {
+    const oy = y + 58 + i * 68;
+    ctx.fillStyle = i === 0 ? PALETTE.amber : '#7fe3dc';
+    ctx.font = `bold 19px ${FONT_TITLE}`;
+    ctx.fillText(`${i + 1}. ${opt.name}`, x + 28, oy);
+    ctx.fillStyle = PALETTE.cream;
+    ctx.font = `bold 14px ${FONT_BODY}`;
+    ctx.fillText(`${opt.dist} · ${opt.time}`, x + 330, oy);
+    ctx.fillStyle = '#d8e6e0';
+    ctx.font = `13px ${FONT_BODY}`;
+    ctx.fillText(`risk: ${opt.risk}   reward: ${opt.reward}`, x + 28, oy + 24);
+  });
+}
+
+// Region name fading in with its +25 survey points.
+export function drawRegionToast(ctx, state, viewW) {
+  const toast = state.quest.regionToast;
+  if (!toast || state.time > toast.until) return;
+  const remain = toast.until - state.time;
+  ctx.save();
+  ctx.globalAlpha = clamp(Math.min(remain / 0.9, (3.2 - remain) / 0.5), 0, 1);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = PALETTE.cream;
+  ctx.font = `bold 40px ${FONT_TITLE}`;
+  ctx.shadowColor = 'rgba(10,24,23,0.8)'; ctx.shadowBlur = 14;
+  ctx.fillText(toast.name.toUpperCase(), viewW / 2, 216);
+  ctx.font = `bold 15px ${FONT_BODY}`;
+  ctx.fillStyle = PALETTE.amber;
+  ctx.fillText(`✦ region surveyed  +${toast.points}`, viewW / 2, 242);
   ctx.restore();
 }
 
 export function drawDialogue(ctx, state, viewW, viewH) {
   const dlg = state.quest.dialogue;
-  if (!dlg) return;
+  if (!dlg || state.quest.showRouteChoice) return; // bubble carries it
   panel(ctx, viewW / 2 - 380, viewH - 196, 760, 128, 16);
   ctx.textAlign = 'left';
   ctx.fillStyle = PALETTE.amber;
@@ -205,7 +269,7 @@ export function drawTitleScreen(ctx, state, viewW, viewH) {
   ctx.textAlign = 'left';
   ctx.fillStyle = PALETTE.amber;
   ctx.font = `bold 17px ${FONT_BODY}`;
-  ctx.fillText('AN OPEN-WORLD SURVEY', 104, 150);
+  ctx.fillText('SQUALL EVERY 95s · BEAM FAST-TRAVEL · 5 TOWERS', 104, 150);
   ctx.fillStyle = PALETTE.cream;
   ctx.font = `bold 76px ${FONT_TITLE}`;
   ctx.fillText('SALT &', 100, 226);
@@ -290,10 +354,13 @@ export function drawHud(ctx, state, viewW, viewH) {
   }
   drawQuestCard(ctx, state);
   drawCompass(ctx, state, viewW);
+  drawSquallBar(ctx, state, viewW);
+  drawRegionToast(ctx, state, viewW);
   drawMinimap(ctx, state, viewW - 286, 16, 268, 176);
   drawStatusBar(ctx, state, viewH);
   drawControlsHint(ctx, viewW, viewH);
   drawBanner(ctx, state, viewW);
+  drawRouteChoice(ctx, state, viewW, viewH);
   drawInteractPrompt(ctx, state, viewW, viewH);
   drawDialogue(ctx, state, viewW, viewH);
   if (state.screen === 'ending') drawEndingScreen(ctx, state, viewW, viewH);

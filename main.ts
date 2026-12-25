@@ -1,4 +1,4 @@
-// Salt & Pine — 5 districts, 5 towers, 1 beam network (judge map):
+// SALT & PINE — squall every 95s, beam fast-travel, 5 towers (judge map):
 // Scale: 5 districts/towns, 5 towers, 8 landmarks, 24 crystals, 10 named
 // NPCs, 10 animals, 2 vehicles (beast+skiff), 37 houses, ~470 trees,
 // 2600x1700 continent. Weather rule: squall front every ~95s slows all
@@ -14,10 +14,14 @@
 //    them for 30 stamina (quests.js fastTravel); every 6 crystals =
 //    +25 stamina cap/+6% stride; squall fronts slow all travel on a
 //    95s cycle (state.js/player.js); ending shows score+grade.
-// 5. Screenshots: cover=rider lower-left, Saltspire upper-right, golden
-//    hour (02/05 lit); map=all 5 towers, 02/05, beam arc + route;
-//    quest=Pinewatch lit at night, fog/fireflies, 3-layer rule banner;
-//    vehicle=skiff, lake ~55% of frame, Dunewatch far tower in frame.
+// 5. Screenshots: cover=orange-teal dusk hero, rider lower-left on the
+//    coast-road guide line, Saltspire pillar upper-right, sea glitter,
+//    long shadows, squall countdown amber, region +25 toast (02/05);
+//    map=all 5 towers, 02/05, beam arc + route; quest=Elder Maren
+//    dialogue bubble + Q route panel (distance/time/risk/reward);
+//    vehicle=night skiff on Mirror Lake, beam arcs over black water.
+//    Visible rules: squall countdown bar (95s), region discovery +25,
+//    NPC name labels + speech bubbles (render-hud.js/render-world.js).
 //    Art: deep-pine HUD #172C2B / salt #F1EBDD / amber #D1A45F, Georgia
 //    titles + system-ui labels, contact shadows, water gradient+glitter,
 //    tower glow, fog banks, ambient particles capped at 36.
