@@ -96,7 +96,7 @@ headscarf, guide with straw hat and scroll.
 - **E** interacts: talk to townsfolk, light a tower, mount Bramble, board
   or leave the skiff, read road signs. Conversations are visual-novel
   style: the NPC's portrait stands at the top-left of the dialogue box,
-  the surveyor on the right, with name, line and choices — **↑/↓** or
+  the surveyor at the bottom-right, with name, line and choices — **↑/↓** or
   **1/2** to choose, **E** or click to confirm; asking about the road
   opens the route panel.
 - **M** opens the parchment map; the corner minimap, compass and dashed
@@ -113,7 +113,8 @@ headscarf, guide with straw hat and scroll.
   Saltspire, Frostwatch and Dunewatch in any order, then bring the finished
   map home. Forty-eight roadside salt crystals and sixteen landmarks
   reward the long roads.
-- A full day cycle, biome weather (salt spray, forest spores, meadow
+- A full day cycle in five lighting sets (dawn, morning, noon, dusk,
+  night — sky, fog and ambient interpolated), biome weather (salt spray, forest spores, meadow
   petals, snow, sand), wandering
   townsfolk and animals, and synthesized WebAudio wind and chimes.
 - True 3D presentation at one honest scale (24 units = 1 m, entities
@@ -123,6 +124,9 @@ headscarf, guide with straw hat and scroll.
   non-uniform triangle terrain and water, prism-roof houses, lofted
   beast, cylinder towers with light pillars, a back-view camera
   that fades foreground roofs instead of breaking its pitch, per-face sun lighting,
+  a six-colour HUD (deep-sea green, pine green, salt-paper white, dim
+  salt paper, salt-crystal gold, tide teal) and a Salt Isle title
+  screen with giant vertical 盐屿, a gold seal and five tower lights,
   distance fog and a dusk sky — same renderer in the browser and in
   the screenshots, gameplay untouched.
 

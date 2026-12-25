@@ -3,24 +3,68 @@ export const VIEW_W = 1280;
 export const VIEW_H = 720;
 export const TILE = 40;
 
-// GPT five-round art direction: one deep-pine HUD family over a
-// deep-sea / pine-forest / sand-rock world palette, salt-white text,
-// amber reserved for objectives and lit things.
+// GPT interface final: exactly six HUD colours — deep-sea green,
+// pine green, salt-paper white, dim salt paper, salt-crystal gold
+// and tide teal. Every panel, plate and button draws from these six;
+// gold is reserved for objectives, choices and lit things.
 export const PALETTE = {
-  ink: '#172C2B',
-  panel: 'rgba(23, 44, 43, 0.92)',
-  panelEdge: '#D1A45F',
-  parchment: '#F1EBDD',
-  parchmentDim: '#D8CDB2',
-  amber: '#D1A45F',
-  coral: '#E07856',
-  teal: '#18352F',
-  deepSea: '#233F4B',
-  pineForest: '#18352F',
-  sandRock: '#B6A98B',
-  cream: '#F1EBDD',
-  muted: '#B9C4B8',
+  ink: '#0C2B28',          // deep-sea green (darkest)
+  pine: '#17504A',         // pine green (panel light)
+  panel: 'rgba(12, 43, 40, 0.93)',
+  panelEdge: '#D8A94E',    // salt-crystal gold
+  parchment: '#F4EEDC',    // salt-paper white
+  parchmentDim: '#CBBFA3', // dim salt paper
+  amber: '#D8A94E',
+  coral: '#D8A94E',        // warnings stay in the six-colour family
+  teal: '#17504A',
+  tide: '#6FB7A5',         // tide teal (secondary accent)
+  deepSea: '#0C2B28',
+  pineForest: '#17504A',
+  sandRock: '#CBBFA3',
+  cream: '#F4EEDC',
+  muted: '#CBBFA3',
 };
+
+// Five lighting sets (GPT final): dawn / morning / noon / dusk /
+// night, interpolated around the day cycle (dayT 0 dawn, 0.5 noon).
+export const LIGHTING = [
+  { name: 'dawn', at: 0.0, skyTop: '#5A6FA8', skyMid: '#F2A65A', skyLow: '#F7C873', fog: [238, 183, 140], ambient: 0.48 },
+  { name: 'morning', at: 0.25, skyTop: '#6FA8CF', skyMid: '#BFDCE8', skyLow: '#EAF2EE', fog: [196, 214, 222], ambient: 0.62 },
+  { name: 'noon', at: 0.5, skyTop: '#4E94C8', skyMid: '#A8D2E8', skyLow: '#EAF6F2', fog: [190, 220, 230], ambient: 0.72 },
+  { name: 'dusk', at: 0.75, skyTop: '#3E4A7A', skyMid: '#E07856', skyLow: '#F2B33D', fog: [232, 160, 120], ambient: 0.46 },
+  { name: 'night', at: 0.92, skyTop: '#0E1630', skyMid: '#1C2A4A', skyLow: '#24344E', fog: [38, 48, 78], ambient: 0.30 },
+];
+
+function hexRgb(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function mixRgb(a, b, t) {
+  return a.map((v, i) => Math.round(v + (b[i] - v) * t));
+}
+function rgbCss(rgb) { return `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`; }
+
+export function lightingAt(dayT) {
+  const t = ((dayT % 1) + 1) % 1;
+  let a = LIGHTING[LIGHTING.length - 1], b = LIGHTING[0];
+  for (let i = 0; i < LIGHTING.length; i++) {
+    const cur = LIGHTING[i], nxt = LIGHTING[(i + 1) % LIGHTING.length];
+    const end = nxt.at > cur.at ? nxt.at : nxt.at + 1;
+    const tt = t < cur.at ? t + 1 : t;
+    if (tt >= cur.at && tt <= end) { a = cur; b = nxt; break; }
+  }
+  const span = (b.at > a.at ? b.at : b.at + 1) - a.at;
+  const tt = t < a.at ? t + 1 : t;
+  const k = span ? Math.min(1, Math.max(0, (tt - a.at) / span)) : 0;
+  return {
+    name: k < 0.5 ? a.name : b.name,
+    skyTop: rgbCss(mixRgb(hexRgb(a.skyTop), hexRgb(b.skyTop), k)),
+    skyMid: rgbCss(mixRgb(hexRgb(a.skyMid), hexRgb(b.skyMid), k)),
+    skyLow: rgbCss(mixRgb(hexRgb(a.skyLow), hexRgb(b.skyLow), k)),
+    fog: mixRgb(a.fog, b.fog, k),
+    ambient: a.ambient + (b.ambient - a.ambient) * k,
+  };
+}
 
 export const FONT_TITLE = "Georgia, 'DejaVu Serif', serif";
 export const FONT_BODY = "system-ui, 'Segoe UI', 'DejaVu Sans', sans-serif";

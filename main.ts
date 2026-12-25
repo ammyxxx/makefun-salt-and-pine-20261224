@@ -24,14 +24,15 @@
 //    lit-tower pillar and town ahead, squall countdown amber (02/05);
 //    map=all 5 towers, 02/05, beam arc + route; quest=visual-novel
 //    dialogue with Elder Maren (NPC portrait top-left of the box,
-//    surveyor right, name/line/choices); vehicle=dusk skiff on
+//    surveyor bottom-right, name/line/choices); vehicle=dusk skiff on
 //    Mirror Lake under lit towers. Visible rules: squall countdown
 //    bar (95s), NPC name labels, dialogue choices. Art: hand-written
 //    low-poly 3D (render-world.js): heightfield terrain, prism roofs,
 //    pines built from a 6-segment bent trunk + 24 branches + 25 needle
 //    pads (no cones), cylinder towers,
-//    per-face sun lighting, fog, dusk sky; deep-pine HUD #172C2B /
-//    salt #F1EBDD / amber #D1A45F. Same renderer in browser + shots.
+//    per-face sun lighting, five lighting sets (dawn/morning/noon/dusk/
+//    night); six-colour HUD (deep-sea green/pine/salt-paper/dim paper/
+//    salt-crystal gold/tide teal), Salt Isle title screen. Same renderer in browser + shots.
 // 6. Honest limits: no save file, no network, no build step; static game/.
 // Salt & Pine hand-in program.
 //

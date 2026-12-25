@@ -5,7 +5,7 @@
 // World x/y from world-gen become ground-plane x/z; height is a
 // visual heightfield flattened under roads, towns and towers so
 // gameplay (road corridor, collision, quests) is untouched.
-import { VIEW_W, VIEW_H } from './config.js';
+import { VIEW_W, VIEW_H, lightingAt } from './config.js';
 import {
   TOWNS, TOWERS, LANDMARKS, ROADS, RIVERS, DOCK,
   biomeAt, roadDistance,
@@ -128,8 +128,11 @@ class Scene {
     const sunA = -2.25 + state.dayT * 1.1;
     this.sun = [Math.cos(sunA) * 0.72, Math.sin(sunA) * 0.72, 0.42 + day * 0.62];
     const sl = Math.hypot(...this.sun); this.sun = this.sun.map((v) => v / sl);
-    this.ambient = 0.36 + day * 0.34;
-    this.fogRgb = day > 0.55 ? [196, 214, 222] : day > 0.3 ? [238, 183, 140] : [38, 48, 78];
+    // Five lighting sets (dawn/morning/noon/dusk/night) drive
+    // ambient + fog; drawSky reads the same set for the sky.
+    this.lighting = lightingAt(state.dayT);
+    this.ambient = this.lighting.ambient;
+    this.fogRgb = this.lighting.fog;
   }
   face(pts, color, alpha = 1, opts = {}) {
     const [a, b, c] = pts;
@@ -723,9 +726,8 @@ function buildAnimal(scene, animal) {
 function drawSky(ctx, state, proj) {
   const day = daylight(state.dayT);
   const dusk = clamp(1 - Math.abs(day - 0.45) * 2.6, 0, 1);
-  const top = day > 0.6 ? '#7FB2D9' : day > 0.32 ? '#5A6FA8' : '#141C33';
-  const mid = dusk > 0.4 ? '#F2A65A' : day > 0.6 ? '#CFE4EE' : '#2A3552';
-  const low = dusk > 0.4 ? '#F7C873' : day > 0.6 ? '#EAF2EE' : '#1C2742';
+  const lighting = lightingAt(state.dayT);
+  const top = lighting.skyTop, mid = lighting.skyMid, low = lighting.skyLow;
   const grad = ctx.createLinearGradient(0, 0, 0, VIEW_H * 0.72);
   grad.addColorStop(0, top); grad.addColorStop(0.62, mid); grad.addColorStop(1, low);
   ctx.fillStyle = grad; ctx.fillRect(0, 0, VIEW_W, VIEW_H);

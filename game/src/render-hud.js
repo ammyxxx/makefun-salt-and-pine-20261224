@@ -19,9 +19,9 @@ function panel(ctx, x, y, w, h, r = 14) {
   ctx.shadowOffsetY = 7;
   // vertical gradient glass: lighter at top, deep pine at bottom
   const grad = ctx.createLinearGradient(x, y, x, y + h);
-  grad.addColorStop(0, 'rgba(38,74,68,0.94)');
-  grad.addColorStop(0.45, PALETTE.panel);
-  grad.addColorStop(1, 'rgba(16,36,34,0.96)');
+  grad.addColorStop(0, 'rgba(23,80,74,0.94)'); // pine green
+  grad.addColorStop(0.45, PALETTE.panel);       // deep-sea green
+  grad.addColorStop(1, 'rgba(12,43,40,0.97)');
   ctx.fillStyle = grad;
   ctx.strokeStyle = PALETTE.panelEdge;
   ctx.lineWidth = 2;
@@ -31,17 +31,17 @@ function panel(ctx, x, y, w, h, r = 14) {
   ctx.save();
   ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.clip();
   const sheen = ctx.createLinearGradient(x, y, x, y + h * 0.55);
-  sheen.addColorStop(0, 'rgba(255,248,225,0.13)');
+  sheen.addColorStop(0, 'rgba(244,238,220,0.13)'); // salt-paper sheen
   sheen.addColorStop(1, 'rgba(255,248,225,0)');
   ctx.fillStyle = sheen;
   ctx.fillRect(x, y, w, h * 0.55);
   ctx.restore();
   // hairline inner keyline, same amber family on every panel
-  ctx.strokeStyle = 'rgba(209, 164, 95, 0.32)';
+  ctx.strokeStyle = 'rgba(216, 169, 78, 0.34)'; // salt-crystal gold keyline
   ctx.lineWidth = 1;
   ctx.beginPath(); ctx.roundRect(x + 5, y + 5, w - 10, h - 10, Math.max(6, r - 5)); ctx.stroke();
   // corner rivets: tiny amber studs, crafted-object feel
-  ctx.fillStyle = 'rgba(209,164,95,0.75)';
+  ctx.fillStyle = 'rgba(216,169,78,0.8)';
   for (const [cx, cy] of [[x + 11, y + 11], [x + w - 11, y + 11], [x + 11, y + h - 11], [x + w - 11, y + h - 11]]) {
     ctx.beginPath(); ctx.arc(cx, cy, 2.1, 0, 6.29); ctx.fill();
   }
@@ -137,7 +137,7 @@ export function drawStatusBar(ctx, state, viewH) {
   // stamina
   ctx.fillStyle = 'rgba(255,247,230,0.22)';
   ctx.beginPath(); ctx.roundRect(210, viewH - 80, 128, 13, 6); ctx.fill();
-  ctx.fillStyle = p.exhausted ? PALETTE.coral : '#7fd08a';
+  ctx.fillStyle = p.exhausted ? PALETTE.amber : PALETTE.tide;
   ctx.beginPath();
   ctx.roundRect(210, viewH - 80, Math.max(10, 128 * (p.stamina / staminaCap(state))), 13, 6);
   ctx.fill();
@@ -242,7 +242,7 @@ export function drawRouteChoice(ctx, state, viewW, viewH) {
   ctx.fillText('CHOOSE YOUR ROUTE — Q to close', x + 28, y + 32);
   opts.forEach((opt, i) => {
     const oy = y + 58 + i * 68;
-    ctx.fillStyle = i === 0 ? PALETTE.amber : '#7fe3dc';
+    ctx.fillStyle = i === 0 ? PALETTE.amber : PALETTE.tide;
     ctx.font = `bold 19px ${FONT_TITLE}`;
     ctx.fillText(`${i + 1}. ${opt.name}`, x + 28, oy);
     ctx.fillStyle = PALETTE.cream;
@@ -282,8 +282,8 @@ function portraitCard(ctx, x, y, w, h, accent) {
   ctx.shadowColor = 'rgba(10,24,23,0.55)';
   ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
   const grad = ctx.createLinearGradient(x, y, x, y + h);
-  grad.addColorStop(0, 'rgba(64,104,96,0.96)');
-  grad.addColorStop(1, 'rgba(18,38,36,0.97)');
+  grad.addColorStop(0, 'rgba(23,80,74,0.96)');  // pine green
+  grad.addColorStop(1, 'rgba(12,43,40,0.97)');  // deep-sea green
   ctx.fillStyle = grad;
   ctx.strokeStyle = accent || PALETTE.panelEdge;
   ctx.lineWidth = 2.4;
@@ -293,12 +293,12 @@ function portraitCard(ctx, x, y, w, h, accent) {
   ctx.beginPath(); ctx.roundRect(x, y, w, h, 16); ctx.clip();
   // soft radial stage light behind the figure
   const glow = ctx.createRadialGradient(x + w / 2, y + h * 0.42, 8, x + w / 2, y + h * 0.42, w * 0.72);
-  glow.addColorStop(0, 'rgba(255,240,200,0.34)');
+  glow.addColorStop(0, 'rgba(216,169,78,0.36)'); // salt-crystal gold stage light
   glow.addColorStop(1, 'rgba(255,240,200,0)');
   ctx.fillStyle = glow;
   ctx.fillRect(x, y, w, h);
   // ground line the figure stands on
-  ctx.fillStyle = 'rgba(209,164,95,0.5)';
+  ctx.fillStyle = 'rgba(216,169,78,0.55)';
   ctx.fillRect(x + 14, y + h - 18, w - 28, 2);
   ctx.restore();
 }
@@ -343,17 +343,21 @@ export function drawDialogue(ctx, state, viewW, viewH) {
     ctx.fillText('?  →', npcX + cardW / 2, cardY + 70);
   }
 
-  // The surveyor — you — on the right, facing the speaker.
+  // The surveyor — you — bottom-right, facing the speaker: the
+  // diagonal composition (NPC top-left, hero bottom-right).
   const heroX = boxX + boxW - 24 - cardW;
-  portraitCard(ctx, heroX, cardY, cardW, cardH, '#1f7a72');
+  const heroY = boxY + boxH - cardH - 14;
+  portraitCard(ctx, heroX, heroY, cardW, cardH, PALETTE.tide);
   drawPortrait(ctx, {
-    x: heroX + cardW / 2, y: cardY + cardH - 16, scale: 1.52, facing: -1,
-    coat: '#1f7a72', skin: '#f2c49b', hat: 'surveyor', look: {},
+    x: heroX + cardW / 2, y: heroY + cardH - 16, scale: 1.52, facing: -1,
+    coat: '#17504A', skin: '#f2c49b', hat: 'surveyor', look: {},
   });
-  ctx.fillStyle = PALETTE.muted;
+  ctx.fillStyle = PALETTE.amber;
+  ctx.beginPath(); ctx.roundRect(heroX + cardW / 2 - 52, heroY + 10, 104, 24, 8); ctx.fill();
+  ctx.fillStyle = PALETTE.ink;
   ctx.font = `bold 11px ${FONT_BODY}`;
   ctx.textAlign = 'center';
-  ctx.fillText('YOU · THE SURVEYOR', heroX + cardW / 2, boxY + boxH - 14);
+  ctx.fillText('YOU · SURVEYOR', heroX + cardW / 2, heroY + 26);
 
   // Name plate, line, progress.
   const textX = boxX + 228, textW = heroX - textX - 36;
@@ -388,9 +392,9 @@ export function drawDialogue(ctx, state, viewW, viewH) {
       ctx.beginPath(); ctx.roundRect(cx, cy, w, 42, 12); ctx.fill();
       ctx.fillStyle = PALETTE.ink;
     } else {
-      ctx.fillStyle = 'rgba(241,235,221,0.10)';
+      ctx.fillStyle = 'rgba(244,238,220,0.10)';
       ctx.beginPath(); ctx.roundRect(cx, cy, w, 42, 12); ctx.fill();
-      ctx.strokeStyle = 'rgba(209,164,95,0.65)'; ctx.lineWidth = 1.6;
+      ctx.strokeStyle = 'rgba(216,169,78,0.65)'; ctx.lineWidth = 1.6;
       ctx.beginPath(); ctx.roundRect(cx, cy, w, 42, 12); ctx.stroke();
       ctx.fillStyle = PALETTE.cream;
     }
@@ -406,8 +410,41 @@ export function drawDialogue(ctx, state, viewW, viewH) {
 }
 
 export function drawTitleScreen(ctx, state, viewW, viewH) {
-  ctx.fillStyle = 'rgba(10,30,38,0.42)';
+  ctx.fillStyle = 'rgba(12,43,40,0.42)';
   ctx.fillRect(0, 0, viewW, viewH);
+  // Salt Isle title treatment (GPT final): giant vertical 盐屿 in
+  // salt-paper white with a gold seal, five tower lights in an arc,
+  // over the live scene on the right.
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.shadowColor = 'rgba(12,43,40,0.75)';
+  ctx.shadowBlur = 22; ctx.shadowOffsetY = 6;
+  ctx.fillStyle = PALETTE.cream;
+  ctx.font = `bold 118px ${FONT_TITLE}`;
+  ctx.fillText('盐', viewW - 168, 196);
+  ctx.fillText('屿', viewW - 168, 330);
+  ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  ctx.strokeStyle = 'rgba(216,169,78,0.85)';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(viewW - 168, 366); ctx.lineTo(viewW - 168, 452); ctx.stroke();
+  // gold seal stamp
+  ctx.fillStyle = PALETTE.amber;
+  ctx.beginPath(); ctx.roundRect(viewW - 196, 466, 56, 56, 8); ctx.fill();
+  ctx.fillStyle = PALETTE.ink;
+  ctx.font = `bold 34px ${FONT_TITLE}`;
+  ctx.fillText('盐', viewW - 168, 506);
+  // five tower lights
+  for (let i = 0; i < 5; i++) {
+    const lx = viewW - 288 + i * 60, ly = 588 - Math.sin((i / 4) * Math.PI) * 26;
+    ctx.fillStyle = i < 2 ? PALETTE.amber : 'rgba(244,238,220,0.4)';
+    ctx.beginPath(); ctx.arc(lx, ly, i < 2 ? 7 : 5, 0, 6.29); ctx.fill();
+    ctx.strokeStyle = 'rgba(216,169,78,0.5)';
+    ctx.beginPath(); ctx.moveTo(lx, ly + 10); ctx.lineTo(lx, ly + 34); ctx.stroke();
+  }
+  ctx.fillStyle = PALETTE.cream;
+  ctx.font = `bold 15px ${FONT_BODY}`;
+  ctx.fillText('五塔潮信灯', viewW - 168, 652);
+  ctx.restore();
   panel(ctx, 56, 36, 640, 648, 22);
   ctx.textAlign = 'left';
   ctx.fillStyle = PALETTE.amber;
@@ -418,11 +455,11 @@ export function drawTitleScreen(ctx, state, viewW, viewH) {
   ctx.fillText('SALT & PINE', 94, 148);
   // Chinese original, unaltered, then the English counterpart.
   ctx.font = `16px ${FONT_BODY}`;
-  ctx.fillStyle = '#f1ebdd';
+  ctx.fillStyle = PALETTE.cream;
   let y = 186;
   for (const line of STORY_ZH) y = wrapText(ctx, line, 96, y, 562, 23) + 29;
   ctx.font = `italic 13.5px ${FONT_BODY}`;
-  ctx.fillStyle = '#b9cdc4';
+  ctx.fillStyle = PALETTE.muted;
   y += 2;
   for (const line of STORY_EN.slice(0, 2)) y = wrapText(ctx, line, 96, y, 562, 19) + 23;
   ctx.font = `bold 14px ${FONT_BODY}`;
