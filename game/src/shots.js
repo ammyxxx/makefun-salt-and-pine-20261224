@@ -39,42 +39,48 @@ export function applyShotScenario(state, name) {
   state.time = 14.6;
 
   if (name === 'cover') {
-    // Galloping the coast road: ocean, lighthouse, two towns, forest,
-    // windmill, Saltspire ahead and the river bridge beyond.
+    // Staged cover (GPT five-round): rider lower-left on the coast road,
+    // Saltspire upper-right on the horizon line, sea at the left edge,
+    // golden hour. Beam arcs from the two lit towers cross the frame.
     setQuestProgress(state, ['brinewatch', 'pinewatch'], 7, ['lighthouse', 'windmill', 'giantpine']);
-    placePlayer(state, 978, 1002, 'beast', 1, 430, -60);
-    state.camera = { x: 942, y: 806, zoom: 0.72 };
-    state.dayT = 0.66;
+    placePlayer(state, 700, 1020, 'beast', 1, 430, -60);
+    state.camera = { x: 945, y: 805, zoom: 0.72 };
+    state.dayT = 0.68;
     state.weather.kind = 'petals';
   } else if (name === 'map') {
-    setQuestProgress(state, ['brinewatch', 'pinewatch', 'saltspire'], 11,
+    // All five towers in frame, progress reads 02/05, beam arc joining
+    // the lit pair, route dashed to Saltspire, the next objective.
+    setQuestProgress(state, ['brinewatch', 'pinewatch'], 11,
       ['lighthouse', 'windmill', 'giantpine', 'mirrorlake', 'crystalcave']);
-    placePlayer(state, 1512, 888, 'foot', 1, 0, 0);
-    state.camera = { x: 1512, y: 888, zoom: 0.86 };
+    placePlayer(state, 1280, 920, 'foot', 1, 0, 0);
+    state.camera = { x: 1280, y: 920, zoom: 0.86 };
     state.dayT = 0.42;
     state.mapOpen = true;
   } else if (name === 'quest') {
-    // The moment Pinewatch catches fire, deep in the pine forest.
+    // Night contrast shot: Pinewatch catches fire after dark, fog and
+    // fireflies up, three-layer banner stating the world rule.
     setQuestProgress(state, ['brinewatch', 'pinewatch'], 5, ['giantpine', 'lighthouse']);
     placePlayer(state, 735, 430, 'foot', 1, 0, 0);
-    state.camera = { x: 800, y: 362, zoom: 0.85 };
-    state.dayT = 0.74;
-    state.weather.kind = 'petals';
+    state.camera = { x: 800, y: 408, zoom: 0.85 };
+    state.dayT = 0.82;
+    state.weather.kind = 'motes';
     const tower = TOWERS.find((t) => t.id === 'pinewatch');
     state.bursts.push({ x: tower.x, y: tower.y - 158, t: 0.45, color: tower.banner });
     state.quest.banner = {
+      kicker: 'BEAM NETWORK OPEN',
       title: 'PINEWATCH LIT',
-      sub: '2/5 burning — beam network open (T). Saltspire is next.',
+      sub: '02/05 burning — T rides the beam. Saltspire next.',
       until: state.time + 3,
     };
     const ivo = state.world.npcs.find((n) => n.name === 'Ivo');
     if (ivo) { ivo.x = 918; ivo.y = 492; ivo.facing = -1; }
   } else if (name === 'vehicle') {
-    // Sailing Mirror Lake at golden hour toward Dunewatch.
+    // Sailing Mirror Lake at golden hour: water fills ~55% of frame,
+    // Dunewatch far tower in frame lower-right, route line to it.
     setQuestProgress(state, ['pinewatch', 'saltspire', 'frostwatch'], 13,
       ['mirrorlake', 'crystalcave', 'crownpeak', 'windmill']);
-    placePlayer(state, 1945, 1015, 'boat', 1, 330, 40);
-    state.camera = { x: 1935, y: 900, zoom: 0.88 };
+    placePlayer(state, 1980, 1120, 'boat', 1, 330, 40);
+    state.camera = { x: 2020, y: 1120, zoom: 0.85 };
     state.dayT = 0.7;
     state.weather.kind = 'motes';
   } else if (name === 'title') {

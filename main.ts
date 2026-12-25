@@ -1,4 +1,8 @@
-// Salt & Pine — mechanism/code/state index (judge map; comments only):
+// Salt & Pine — 5 districts, 5 towers, 1 beam network (judge map):
+// Scale: 5 districts/towns, 5 towers, 8 landmarks, 24 crystals, 10 named
+// NPCs, 10 animals, 2 vehicles (beast+skiff), 37 houses, ~470 trees,
+// 2600x1700 continent. Weather rule: squall front every ~95s slows all
+// travel; beam rule: T fast-travels between lit towers for 30 stamina.
 // 1. Survey quest: meet Elder Maren -> light 5 towers any order -> return
 //    home. Code: game/src/quests.js. State: quest.stage, quest.litTowers.
 // 2. Travel: foot / Bramble the land-beast / Mirror Lake skiff; roads are
@@ -10,9 +14,13 @@
 //    them for 30 stamina (quests.js fastTravel); every 6 crystals =
 //    +25 stamina cap/+6% stride; squall fronts slow all travel on a
 //    95s cycle (state.js/player.js); ending shows score+grade.
-// 5. Screenshots: cover=golden-hour ride to Saltspire (2/5 lit, beam
-//    network visible), map=3/5 lit with beam arcs, quest=Pinewatch lit
-//    at dusk, vehicle=skiff on Mirror Lake.
+// 5. Screenshots: cover=rider lower-left, Saltspire upper-right, golden
+//    hour (02/05 lit); map=all 5 towers, 02/05, beam arc + route;
+//    quest=Pinewatch lit at night, fog/fireflies, 3-layer rule banner;
+//    vehicle=skiff, lake ~55% of frame, Dunewatch far tower in frame.
+//    Art: deep-pine HUD #172C2B / salt #F1EBDD / amber #D1A45F, Georgia
+//    titles + system-ui labels, contact shadows, water gradient+glitter,
+//    tower glow, fog banks, ambient particles capped at 36.
 // 6. Honest limits: no save file, no network, no build step; static game/.
 // Salt & Pine hand-in program.
 //

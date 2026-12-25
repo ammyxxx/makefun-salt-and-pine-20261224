@@ -202,11 +202,12 @@ function drawTowerBeams(ctx, state) {
     ctx.lineTo(fx + Math.cos(angle - 0.055) * 520, fy + Math.sin(angle - 0.055) * 150);
     ctx.lineTo(fx + Math.cos(angle + 0.055) * 520, fy + Math.sin(angle + 0.055) * 150);
     ctx.closePath(); ctx.fill();
-    const glow = ctx.createRadialGradient(fx, fy, 4, fx, fy, 72);
-    glow.addColorStop(0, 'rgba(255,240,190,0.45)');
-    glow.addColorStop(1, 'rgba(255,240,190,0)');
+    const glow = ctx.createRadialGradient(fx, fy, 4, fx, fy, 118);
+    glow.addColorStop(0, 'rgba(255,240,190,0.55)');
+    glow.addColorStop(0.45, 'rgba(209,164,95,0.22)');
+    glow.addColorStop(1, 'rgba(209,164,95,0)');
     ctx.fillStyle = glow;
-    ctx.beginPath(); ctx.arc(fx, fy, 72, 0, 6.29); ctx.fill();
+    ctx.beginPath(); ctx.arc(fx, fy, 118, 0, 6.29); ctx.fill();
   }
   ctx.restore();
 }
@@ -232,7 +233,7 @@ function drawBirdsAndFireflies(ctx, state) {
   }
   if (dark > 0.25) {
     ctx.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < 70; i++) {
+    for (let i = 0; i < 36; i++) { // ambient particle budget: ≤36
       const hx = hash2(i, 7) * 2600, hy = hash2(i, 13) * 1700;
       const x = hx + Math.sin(state.time * 0.9 + i * 2.1) * 26;
       const y = hy + Math.cos(state.time * 0.7 + i * 1.7) * 18;
@@ -260,10 +261,31 @@ function drawClouds(ctx, state, view) {
   }
 }
 
+// Low fog banks drifting over coast and lake at dawn/dusk: three soft
+// salt-white bands, alpha tied to darkness so noon stays clear.
+function drawFog(ctx, state, view) {
+  const dark = 1 - daylight(state.dayT);
+  if (dark < 0.18) return;
+  ctx.save();
+  for (let i = 0; i < 3; i++) {
+    const fy = view.y0 + (view.y1 - view.y0) * (0.22 + i * 0.3)
+      + Math.sin(state.time * 0.12 + i * 2.1) * 26;
+    const fx = (view.x0 + view.x1) / 2 + Math.sin(state.time * 0.07 + i * 1.7) * 180;
+    const grad = ctx.createRadialGradient(fx, fy, 30, fx, fy, 620);
+    grad.addColorStop(0, `rgba(241,235,221,${0.16 * dark})`);
+    grad.addColorStop(1, 'rgba(241,235,221,0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.ellipse(fx, fy, 620, 92, 0, 0, 6.29);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 function drawWeather(ctx, state) {
   const kind = state.weather.kind;
   ctx.save();
-  for (const drop of state.weather.drops) {
+  for (const drop of state.weather.drops.slice(0, 36)) { // particle budget ≤36
     const speed = kind === 'rain' ? 330 : kind === 'snow' ? 26 : kind === 'sand' ? 90 : 38;
     const x = ((drop.x * VIEW_W + state.time * speed * drop.s + Math.sin(state.time + drop.drift) * 22) % (VIEW_W + 40)) - 20;
     const y = ((drop.y * VIEW_H + state.time * speed * 0.72 * drop.s) % (VIEW_H + 40)) - 20;
@@ -338,6 +360,7 @@ export function renderScene(ctx, state) {
   drawTowerBeams(ctx, state);
   drawBirdsAndFireflies(ctx, state);
   for (const burst of state.bursts) drawBurst(ctx, burst);
+  drawFog(ctx, state, view);
   drawLabels(ctx, state, view);
   drawClouds(ctx, state, view);
   ctx.restore();

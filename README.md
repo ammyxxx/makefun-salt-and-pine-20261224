@@ -1,4 +1,14 @@
-# Salt & Pine — an open-world survey
+# Salt & Pine — 5 districts, 5 towers, 1 beam network
+
+**Scale, up front:** 5 districts (towns) · 5 survey towers · 8 landmarks ·
+24 salt crystals · 10 named NPCs · 10 wild animals · 2 vehicles (Bramble
+the land-beast + the Mirror Lake skiff) · 37 houses · ~470 trees · one
+2600×1700 continent. **World rules:** lit towers join a beam network —
+press **T** at a lit tower to fast-travel the beam for 30 stamina; a
+squall front rolls in every ~95 s and slows every travel mode (skiff
+most); roads are faster than fields, snow and sand slow boots; every 6
+crystals permanently upgrade stamina + stride. Event banners state the
+rule they announce (beam network, squall front, crystal upgrade).
 
 [![make.fun](https://make.fun/badge/best-open-world-game-20261224-0000.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000)
 [![rank](https://make.fun/badge/best-open-world-game-20261224-0000/ammyxxx/makefun-salt-and-pine-20261224/rank.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000/leaderboard)

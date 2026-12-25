@@ -92,7 +92,7 @@ export function updateGame(state, input, dt) {
   // Squall front: 18s of driving rain every 95s, announced by the HUD.
   const squallNow = (state.time % 95) > 77;
   if (squallNow && !state.weather.squall && state.screen === 'play') {
-    state.quest.banner = { title: 'SQUALL FRONT', sub: 'Driving rain — all travel slows. Roads and lit towers help.', until: state.time + 3 };
+    state.quest.banner = { kicker: 'WEATHER RULE', title: 'SQUALL FRONT', sub: 'Driving rain — all travel slows. Roads and lit towers help.', until: state.time + 3 };
   }
   state.weather.squall = squallNow;
   state.weather.kind = squallNow ? 'rain' : biome === 'snow' ? 'snow'

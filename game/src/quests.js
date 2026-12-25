@@ -48,8 +48,8 @@ export function currentObjective(state) {
   return { label: 'The continent is mapped. Wander free, surveyor.', x: state.player.x, y: state.player.y, kind: 'done' };
 }
 
-export function showBanner(state, title, sub, seconds = 3.4) {
-  state.quest.banner = { title, sub, until: state.time + seconds };
+export function showBanner(state, title, sub, seconds = 3.4, kicker = 'WORLD RULE') {
+  state.quest.banner = { title, sub, kicker, until: state.time + seconds };
 }
 
 export function talkToElder(state) {
@@ -95,7 +95,9 @@ export function lightTower(state, tower) {
     q.stage = 'return-home';
     showBanner(state, 'ALL FIVE TOWERS LIT', 'Return the finished map to Elder Maren in Saltmere.', 4.5);
   } else {
-    showBanner(state, `${tower.short.toUpperCase()} LIT`, `${q.litTowers.size}/5 survey towers burning.`);
+    showBanner(state, `${tower.short.toUpperCase()} LIT`,
+      `${String(q.litTowers.size).padStart(2, '0')}/05 burning — press T at a lit tower to ride the beam.`,
+      3.4, q.litTowers.size >= 2 ? 'BEAM NETWORK OPEN' : 'SURVEY PROGRESS');
   }
   return true;
 }

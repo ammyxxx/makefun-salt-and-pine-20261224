@@ -4,17 +4,19 @@ import { TILE } from './config.js';
 import { ROADS, RIVER, TOWNS, LAKE, biomeAt, coastX, lakeFactor, riverDistance } from './world-gen.js';
 import { hash2, clamp } from './random.js';
 
+// World palette anchored on deep sea #233F4B, pine forest #18352F
+// and sand-rock #B6A98B; mid-tones are tints of those three.
 const BIOME_COLORS = {
-  ocean: ['#2e7fa8', '#2a76a0', '#3589b2'],
-  lake: ['#3d9db8', '#3793ae', '#45a6c0'],
-  river: ['#3d9db8', '#3793ae', '#45a6c0'],
-  beach: ['#eed9a4', '#e7d096', '#f4e2b2'],
-  shore: ['#e3d29b', '#dcc78e', '#ead9a8'],
-  grass: ['#79b657', '#71ad50', '#83c060'],
-  meadow: ['#8cc464', '#84ba5c', '#95cc6e'],
-  forest: ['#4e8a4c', '#477f45', '#558f50'],
-  desert: ['#ecc27e', '#e5b96f', '#f2cc8c'],
-  snow: ['#eef4f8', '#e4edf4', '#f7fbfd'],
+  ocean: ['#2A5A6E', '#233F4B', '#32667A'],
+  lake: ['#2E6B7E', '#2A5F70', '#38788C'],
+  river: ['#2E6B7E', '#2A5F70', '#38788C'],
+  beach: ['#D9C69C', '#CDBA90', '#E4D2A8'],
+  shore: ['#C9B98F', '#B6A98B', '#D3C29C'],
+  grass: ['#6FA653', '#659C4B', '#7AB15C'],
+  meadow: ['#82B85E', '#79AC55', '#8DC168'],
+  forest: ['#2E5C40', '#274F37', '#356848'],
+  desert: ['#DDBB82', '#D2AC6E', '#E6C891'],
+  snow: ['#EDF2F0', '#E0E9E6', '#F5F8F6'],
 };
 
 export function biomeColor(biome, tx, ty) {
@@ -81,7 +83,11 @@ export function drawTerrain(ctx, view, time) {
 // coastline and Mirror Lake is a true ellipse, so shores never stair-step.
 export function drawWaterBodies(ctx, view, time) {
   if (view.x0 < 560) {
-    ctx.fillStyle = '#2e7fa8';
+    const sea = ctx.createLinearGradient(view.x0, 0, 560, 0);
+    sea.addColorStop(0, '#233F4B');
+    sea.addColorStop(0.75, '#2A5A6E');
+    sea.addColorStop(1, '#3A7A8C');
+    ctx.fillStyle = sea;
     ctx.beginPath();
     ctx.moveTo(view.x0 - 60, view.y0 - 60);
     for (let y = view.y0 - 60; y <= view.y1 + 60; y += 30) ctx.lineTo(coastX(y), y);
@@ -104,11 +110,21 @@ export function drawWaterBodies(ctx, view, time) {
     ctx.fillStyle = '#e3d29b';
     ctx.beginPath(); ctx.ellipse(LAKE.x, LAKE.y, LAKE.rx + 26, LAKE.ry + 20, 0, 0, 6.29); ctx.fill();
     const grad = ctx.createRadialGradient(LAKE.x - 60, LAKE.y - 40, 40, LAKE.x, LAKE.y, LAKE.rx);
-    grad.addColorStop(0, '#4db2c9');
-    grad.addColorStop(1, '#2f8cab');
+    grad.addColorStop(0, '#4A8A9C');
+    grad.addColorStop(0.55, '#2E6B7E');
+    grad.addColorStop(1, '#233F4B');
     ctx.fillStyle = grad;
     ctx.beginPath(); ctx.ellipse(LAKE.x, LAKE.y, LAKE.rx, LAKE.ry, 0, 0, 6.29); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+    // sun glitter path: short amber dashes drifting on the surface
+    ctx.strokeStyle = 'rgba(209,164,95,0.55)';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 14; i++) {
+      const gx = LAKE.x - 190 + (i % 5) * 62 + Math.sin(time * 1.4 + i * 2.3) * 9;
+      const gy = LAKE.y - 92 + Math.floor(i / 5) * 64 + (i % 3) * 13;
+      ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx + 24 + (i % 3) * 8, gy); ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(241,235,221,0.5)';
     ctx.lineWidth = 3;
     for (let i = 0; i < 6; i++) {
       const a = i * 1.13 + 0.4;

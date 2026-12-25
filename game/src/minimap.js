@@ -5,9 +5,9 @@ import { currentObjective, surveyPercent } from './quests.js';
 import { FONT_TITLE, FONT_BODY, PALETTE } from './config.js';
 
 const MAP_COLORS = {
-  ocean: '#2e7fa8', lake: '#3d9db8', river: '#3d9db8', beach: '#eed9a4',
-  shore: '#e3d29b', grass: '#79b657', meadow: '#8cc464', forest: '#3f7d43',
-  desert: '#ecc27e', snow: '#eef4f8',
+  ocean: '#233F4B', lake: '#2E6B7E', river: '#2E6B7E', beach: '#D9C69C',
+  shore: '#B6A98B', grass: '#6FA653', meadow: '#82B85E', forest: '#2E5C40',
+  desert: '#DDBB82', snow: '#EDF2F0',
 };
 
 function paintContinent(ctx, x, y, w, h, step) {
@@ -110,7 +110,8 @@ export function drawBigMap(ctx, state, viewW, viewH) {
   ctx.fillText('THE CONTINENT OF SALT & PINE', x - 2, y - 26);
   ctx.font = `bold 17px ${FONT_BODY}`;
   ctx.fillStyle = '#7a5a30';
-  ctx.fillText(`Surveyed ${surveyPercent(state)}%  ·  Towers lit ${state.quest.litTowers.size}/5  ·  Landmarks ${state.quest.discovered.size}/8  ·  Crystals ${state.quest.crystals}/24`, x, y + mh + 32);
+  const lit2 = String(state.quest.litTowers.size).padStart(2, '0');
+  ctx.fillText(`Surveyed ${surveyPercent(state)}%  ·  Towers lit ${lit2}/05  ·  Landmarks ${state.quest.discovered.size}/8  ·  Crystals ${state.quest.crystals}/24  ·  Beam network (T) joins lit towers`, x, y + mh + 32);
 
   ctx.beginPath(); ctx.roundRect(x, y, mw, mh, 10); ctx.clip();
   const { sx, sy } = paintContinent(ctx, x, y, mw, mh, 22);

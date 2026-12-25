@@ -8,10 +8,19 @@ import { drawMinimap, drawBigMap } from './minimap.js';
 import { clamp, dist } from './random.js';
 
 function panel(ctx, x, y, w, h, r = 14) {
+  ctx.save();
+  ctx.shadowColor = 'rgba(10, 24, 23, 0.45)';
+  ctx.shadowBlur = 18;
+  ctx.shadowOffsetY = 6;
   ctx.fillStyle = PALETTE.panel;
   ctx.strokeStyle = PALETTE.panelEdge;
-  ctx.lineWidth = 2.5;
+  ctx.lineWidth = 2;
   ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); ctx.stroke();
+  ctx.restore();
+  // hairline inner keyline, same amber family on every panel
+  ctx.strokeStyle = 'rgba(209, 164, 95, 0.28)';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.roundRect(x + 5, y + 5, w - 10, h - 10, Math.max(6, r - 5)); ctx.stroke();
 }
 
 function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
@@ -48,7 +57,8 @@ export function drawQuestCard(ctx, state) {
   ctx.fillStyle = PALETTE.amber;
   ctx.font = `bold 15px ${FONT_BODY}`;
   const towerPips = TOWERS.map((t) => (q.litTowers.has(t.id) ? '●' : '○')).join(' ');
-  ctx.fillText(`${towerPips}   ${meters} m to objective`, 36, 120);
+  const lit2 = String(q.litTowers.size).padStart(2, '0');
+  ctx.fillText(`${towerPips}  TOWERS ${lit2}/05   ${meters} m to objective`, 36, 120);
 }
 
 export function drawCompass(ctx, state, viewW) {
@@ -149,19 +159,25 @@ export function drawBanner(ctx, state, viewW) {
   const remain = banner.until - state.time;
   ctx.save();
   ctx.globalAlpha = clamp(remain / 0.6, 0, 1);
-  ctx.font = `bold 30px ${FONT_TITLE}`;
+  // Three-layer event banner: world-rule kicker, Georgia event title,
+  // consequence line — the banner teaches the rule it announces.
+  const kicker = banner.kicker || 'WORLD RULE';
+  ctx.font = `bold 34px ${FONT_TITLE}`;
   const titleW = ctx.measureText(banner.title).width;
   ctx.font = `bold 16px ${FONT_BODY}`;
   const subW = ctx.measureText(banner.sub).width;
-  const w = Math.max(titleW, subW) + 64;
-  panel(ctx, viewW / 2 - w / 2, 74, w, 82, 16);
+  const w = Math.max(titleW, subW) + 72;
+  panel(ctx, viewW / 2 - w / 2, 70, w, 104, 16);
   ctx.textAlign = 'center';
+  ctx.fillStyle = PALETTE.muted;
+  ctx.font = `bold 12px ${FONT_BODY}`;
+  ctx.fillText(kicker.split('').join('  '), viewW / 2, 96);
   ctx.fillStyle = PALETTE.amber;
-  ctx.font = `bold 30px ${FONT_TITLE}`;
-  ctx.fillText(banner.title, viewW / 2, 112);
+  ctx.font = `bold 34px ${FONT_TITLE}`;
+  ctx.fillText(banner.title, viewW / 2, 132);
   ctx.fillStyle = PALETTE.cream;
   ctx.font = `bold 16px ${FONT_BODY}`;
-  ctx.fillText(banner.sub, viewW / 2, 140);
+  ctx.fillText(banner.sub, viewW / 2, 158);
   ctx.restore();
 }
 

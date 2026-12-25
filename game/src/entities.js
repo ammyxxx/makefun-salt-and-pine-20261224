@@ -4,23 +4,31 @@
 import { FONT_BODY } from './config.js';
 import { clamp } from './random.js';
 
+// Contact shadow: tight dark core + soft offset halo, grounds every
+// entity on the terrain instead of floating over it.
 export function drawShadow(ctx, x, y, rx, ry) {
-  ctx.fillStyle = 'rgba(24,48,40,0.28)';
-  ctx.beginPath(); ctx.ellipse(x + rx * 0.35, y + ry * 0.4, rx, ry, 0, 0, 6.29); ctx.fill();
+  ctx.fillStyle = 'rgba(24,53,47,0.18)';
+  ctx.beginPath(); ctx.ellipse(x + rx * 0.45, y + ry * 0.55, rx * 1.25, ry * 1.3, 0, 0, 6.29); ctx.fill();
+  ctx.fillStyle = 'rgba(18,38,34,0.34)';
+  ctx.beginPath(); ctx.ellipse(x + rx * 0.3, y + ry * 0.35, rx, ry, 0, 0, 6.29); ctx.fill();
 }
 
-export function drawLabel(ctx, x, y, text, accent = '#f2b33d', scale = 1) {
+export function drawLabel(ctx, x, y, text, accent = '#D1A45F', scale = 1) {
   ctx.save();
   ctx.font = `bold ${Math.round(17 * scale)}px ${FONT_BODY}`;
   const w = ctx.measureText(text).width + 22 * scale;
   const h = 28 * scale;
-  ctx.fillStyle = 'rgba(16,38,46,0.86)';
+  ctx.shadowColor = 'rgba(10,24,23,0.4)';
+  ctx.shadowBlur = 10;
+  ctx.shadowOffsetY = 3;
+  ctx.fillStyle = 'rgba(23,44,43,0.92)';
   ctx.strokeStyle = accent;
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.roundRect(x - w / 2, y - h / 2, w, h, 9 * scale);
   ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#fff7e6';
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#F1EBDD';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(text, x, y + 1);
