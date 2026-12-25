@@ -1,5 +1,7 @@
 # SALT & PINE — squall every 95s, beam fast-travel, 5 towers to relight
 
+*Where the tide recedes.*
+
 **The rule:** a squall front rolls in every 95 seconds and slows every
 travel mode (the skiff most) — the HUD counts it down, so every route
 is a timing decision. Lit towers join a beam network: press **T** to

@@ -450,9 +450,12 @@ export function drawTitleScreen(ctx, state, viewW, viewH) {
   ctx.fillStyle = PALETTE.amber;
   ctx.font = `bold 30px ${FONT_TITLE}`;
   ctx.fillText('SALT & PINE', 238, 150);
+  ctx.fillStyle = PALETTE.muted;
+  ctx.font = `italic 17px ${FONT_TITLE}`;
+  ctx.fillText('Where the tide recedes', 238, 176);
   ctx.strokeStyle = 'rgba(216,169,78,0.65)';
   ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(88, 172); ctx.lineTo(470, 172); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(88, 188); ctx.lineTo(470, 188); ctx.stroke();
   // gold seal
   ctx.fillStyle = PALETTE.amber;
   ctx.beginPath(); ctx.roundRect(500, 104, 52, 52, 8); ctx.fill();
@@ -464,7 +467,7 @@ export function drawTitleScreen(ctx, state, viewW, viewH) {
 
   ctx.font = `16px ${FONT_BODY}`;
   ctx.fillStyle = PALETTE.cream;
-  let y = 204;
+  let y = 216;
   const intro = [
     'The tide withdrew, leaving white salt on the flats like tear-tracks the earth had not yet dried. Deep in the pines, five high towers went dark, one after another.',
     'Every ninety-five breaths a squall slows every road. Light the five towers, join their beams, and put the continent back on its own map.',

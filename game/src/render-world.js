@@ -271,6 +271,18 @@ class Scene {
       this.tri([x, y, z - thick * 1.4], bot[n], bot[i], color, alpha);
     }
   }
+  // Solid canopy cluster: overlapping flattened low-poly spheres so
+  // a crown reads as volume, not a flat pad, from the back view.
+  cluster(x, y, z, r, color, alpha = 1, seed = 0) {
+    const offs = [[0, 0, 0.35, 1], [-0.62, 0.18, -0.1, 0.68], [0.62, -0.14, -0.05, 0.72],
+      [-0.3, -0.5, 0.18, 0.6], [0.34, 0.48, 0.22, 0.58], [0, 0, 0.78, 0.62]];
+    offs.forEach(([ox, oy, oz, k], i) => {
+      const a = seed * 6.28 + i * 1.13;
+      this.sphere(x + (ox * Math.cos(a) - oy * Math.sin(a)) * r,
+        y + (ox * Math.sin(a) + oy * Math.cos(a)) * r,
+        z + oz * r * 0.55, r * k, color, alpha, r * k * 0.62, 7);
+    });
+  }
   draw(ctx) {
     this.faces.sort((a, b) => b.depth - a.depth);
     for (const f of this.faces) {
@@ -408,10 +420,29 @@ function buildHouse(scene, house) {
   const c = Math.cos(yaw), s = Math.sin(yaw);
   const P = (lx, ly, lz) => [house.x + lx * c - ly * s, house.y + lx * s + ly * c, z + lz];
   const hw = w / 2 + 5, hd = d / 2 + 5;
-  scene.quad(P(-hw, -hd, h), P(hw, -hd, h), P(hw, 0, rh), P(-hw, 0, rh), house.roof, alpha);
-  scene.quad(P(hw, hd, h), P(-hw, hd, h), P(-hw, 0, rh), P(hw, 0, rh), house.roof, alpha);
+  // Segmented roof: each slope built in three tile panels with a
+  // stepped lip, so the roof reads as laid tiles, not one prism.
+  for (let seg = 0; seg < 3; seg++) {
+    const x0 = -hw + (seg / 3) * hw * 2, x1 = -hw + ((seg + 1) / 3) * hw * 2;
+    const lip = seg % 2 ? 1.1 : 0;
+    scene.quad(P(x0, -hd, h + lip), P(x1, -hd, h + lip), P(x1, 0, rh + lip), P(x0, 0, rh + lip), house.roof, alpha);
+    scene.quad(P(x1, hd, h + lip), P(x0, hd, h + lip), P(x0, 0, rh + lip), P(x1, 0, rh + lip), house.roof, alpha);
+    // Salt erosion: white crust streaks creeping down the panels.
+    const sx = x0 + (x1 - x0) * (0.25 + house.seed * 0.4);
+    scene.tri(P(sx, -hd + 1, h + 1.4), P(sx + 7, -hd + 1, h + 1.4),
+      P(sx + 3, -hd * 0.35, h + (rh - h) * 0.62), '#F4EFE0', alpha * 0.85);
+    scene.tri(P(sx + 5, hd - 1, h + 1.4), P(sx - 2, hd - 1, h + 1.4),
+      P(sx + 1, hd * 0.4, h + (rh - h) * 0.55), '#EFE6D2', alpha * 0.8);
+  }
   scene.tri(P(-hw, -hd, h), P(-hw, 0, rh), P(-hw, hd, h), house.wall, alpha);
   scene.tri(P(hw, hd, h), P(hw, 0, rh), P(hw, -hd, h), house.wall, alpha);
+  // Salt-crust band eating the wall base + erosion patches.
+  scene.box(house.x, house.y, z, w + 2.4, d + 2.4, 6.5, '#EFE6D2', yaw, null, alpha * 0.92);
+  for (let i = 0; i < 3; i++) {
+    const ex = -w * 0.32 + i * w * 0.3 + house.seed * 6;
+    scene.quad(P(ex, d / 2 + 0.9, 5), P(ex + 9, d / 2 + 0.9, 5),
+      P(ex + 6, d / 2 + 0.9, 15 + (i % 2) * 6), P(ex + 2, d / 2 + 0.9, 13), '#F4EFE0', alpha * 0.75);
+  }
   if (house.chimney) {
     const cp = P(w * 0.24, 0, 0);
     scene.box(cp[0], cp[1], z + rh - 10, 8, 8, 22, '#9A8A7A', yaw, null, alpha);
@@ -463,14 +494,18 @@ function buildPine(scene, x, y, z, H, seed, greens, alpha, time, detail) {
       const col = greens[(wI + b) % greens.length];
       // Thin flat pads with air between whorls: layered branches,
       // never a solid cone silhouette.
-      scene.pad(tip[0] - Math.cos(ang) * padLen * 0.18, tip[1] - Math.sin(ang) * padLen * 0.18,
-        tip[2] + 1.6, ang, padLen, padWid, 1.5 - t * 0.5, col, alpha);
+      const px = tip[0] - Math.cos(ang) * padLen * 0.18;
+      const py = tip[1] - Math.sin(ang) * padLen * 0.18;
+      scene.pad(px, py, tip[2] + 1.6, ang, padLen, padWid, 1.5 - t * 0.5, col, alpha);
+      // Solid needle cluster at each branch tip (near/mid LOD).
+      if (detail >= 1) scene.cluster(px, py, tip[2] + 2.4, padLen * 0.52, col, alpha, seed + wI * 0.37 + b * 0.61);
     }
   }
   // Crown pad (the 25th on full detail).
   const topPt = trunkPts[6];
   scene.pad(topPt[0], topPt[1], topPt[2] + 1.6, leanA, H * 0.085, H * 0.065, 1.6,
     greens[greens.length - 1], alpha);
+  scene.cluster(topPt[0], topPt[1], topPt[2] + 3, H * 0.07, greens[greens.length - 1], alpha, seed + 2.2);
 }
 
 function buildTree(scene, tree, time) {
@@ -517,22 +552,39 @@ function buildTree(scene, tree, time) {
     scene.pad(tree.x + sway, tree.y, z + H * 0.56, tree.seed * 6.28, H * 0.34, H * 0.3, H * 0.07, greens[1], alpha);
     scene.pad(tree.x - H * 0.1 + sway, tree.y + H * 0.05, z + H * 0.72, tree.seed * 4, H * 0.28, H * 0.25, H * 0.065, greens[0], alpha);
     scene.pad(tree.x + H * 0.08 + sway, tree.y - H * 0.04, z + H * 0.87, tree.seed * 9, H * 0.2, H * 0.18, H * 0.055, greens[2], alpha);
+    // Solid canopy clusters give the crown real volume.
+    scene.cluster(tree.x + sway, tree.y, z + H * 0.6, H * 0.3, greens[1], alpha, tree.seed);
+    scene.cluster(tree.x - H * 0.12 + sway, tree.y + H * 0.06, z + H * 0.76, H * 0.24, greens[0], alpha, tree.seed + 1.3);
+    scene.cluster(tree.x + H * 0.09 + sway, tree.y - H * 0.05, z + H * 0.9, H * 0.18, greens[2], alpha, tree.seed + 2.6);
   }
 }
 
 function buildTower(scene, tower, lit, time) {
   const z = heightAt(tower.x, tower.y);
   const top = TOWER_M * M; // 7.06 m
-  scene.cylinder(tower.x, tower.y, z, 30, 22, top - 37, '#E8E0CC', 9);
-  scene.cylinder(tower.x, tower.y, z + top - 37, 27, 27, 18, tower.banner, 9);
-  scene.cone(tower.x, tower.y, z + top - 19, 29, 19, '#8A4A3A', 9);
+  // Octagonal shaft with stacked colour bands (banner / salt-white).
+  scene.cylinder(tower.x, tower.y, z, 30, 25, top * 0.42, '#E8E0CC', 8);
+  scene.cylinder(tower.x, tower.y, z + top * 0.42, 25.6, 24, top * 0.13, tower.banner, 8, false);
+  scene.cylinder(tower.x, tower.y, z + top * 0.55, 24, 22.5, top * 0.16, '#E8E0CC', 8, false);
+  scene.cylinder(tower.x, tower.y, z + top * 0.71, 23.2, 22.4, top * 0.07, tower.banner, 8, false);
   scene.box(tower.x, tower.y + 27, z, 19, 11, 36, '#6D4A2A');
+  // Gallery disc + lamp room: glass drum, frame posts, cone cap.
+  const lampZ = z + top * 0.78;
+  scene.cylinder(tower.x, tower.y, lampZ - 4, 29, 29, 4.5, '#8A6238', 8);
+  scene.cylinder(tower.x, tower.y, lampZ, 19, 19, top * 0.13, lit ? '#FFD98A' : '#9FB4BC', 8, false, lit ? 0.96 : 0.9);
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+    scene.box(tower.x + Math.cos(a) * 19.5, tower.y + Math.sin(a) * 19.5,
+      lampZ - 1, 3.4, 3.4, top * 0.13 + 2, '#5A4230', a);
+  }
+  scene.cylinder(tower.x, tower.y, lampZ + top * 0.13, 22, 22, 3.5, '#8A6238', 8);
+  scene.cone(tower.x, tower.y, lampZ + top * 0.13 + 3, 26, top * 0.09, '#8A4A3A', 8);
   const pulse = 1 + Math.sin(time * 2.6) * 0.12;
   if (lit) {
-    scene.sphere(tower.x, tower.y, z + top + 4, 10 * pulse, '#FFD98A');
+    scene.sphere(tower.x, tower.y, lampZ + top * 0.065, 9.5 * pulse, '#FFE9B0');
     scene.cylinder(tower.x, tower.y, z + top, 9, 22, 700, '#FFE9B0', 8, false, 0.30);
   } else {
-    scene.sphere(tower.x, tower.y, z + top, 7, '#8A94A0');
+    scene.sphere(tower.x, tower.y, lampZ + top * 0.065, 6.5, '#8A94A0');
   }
 }
 
@@ -602,7 +654,35 @@ function buildPerson(scene, x, y, opts) {
     const pos = P(side * 20 * sc, (side > 0 ? -swing : swing) * 0.7 * sc);
     scene.box(pos[0], pos[1], z + 30 * sc + bob * sc, 9 * sc, 9 * sc, 32 * sc, coat, yaw);
   }
+  // Backpack behind the torso: body, flap, straps, rolled map.
+  const pack = P(0, -15 * sc);
+  scene.box(pack[0], pack[1], z + 30 * sc + bob * sc, 24 * sc, 11 * sc, 32 * sc, '#7A4A2A', yaw);
+  const flap = P(0, -20.5 * sc);
+  scene.box(flap[0], flap[1], z + 50 * sc + bob * sc, 25 * sc, 3 * sc, 13 * sc, '#96603A', yaw);
+  for (const side of [1, -1]) {
+    const strap = P(side * 9 * sc, 10.5 * sc);
+    scene.box(strap[0], strap[1], z + 34 * sc + bob * sc, 5 * sc, 3 * sc, 26 * sc, '#5A3A20', yaw);
+  }
+  const roll = P(6 * sc, -17 * sc);
+  scene.cylinder(roll[0], roll[1], z + 58 * sc + bob * sc, 4.4 * sc, 4.4 * sc, 22 * sc, '#F1EBDD', 7);
   scene.sphere(x, y, z + 76 * sc + bob * sc, 13.5 * sc, skin, 1, 13.5 * sc, 9);
+  // Facial geometry: nose, eyes, brows, ears — a face, not a ball.
+  const nose = P(0, 13 * sc);
+  scene.box(nose[0], nose[1], z + 72 * sc + bob * sc, 4.6 * sc, 4.6 * sc, 6 * sc, skin, yaw);
+  for (const side of [1, -1]) {
+    const eye = P(side * 5.6 * sc, 11.8 * sc);
+    scene.sphere(eye[0], eye[1], z + 78 * sc + bob * sc, 1.9 * sc, '#241A12', 1, 1.9 * sc, 6);
+    const brow = P(side * 5.6 * sc, 12.2 * sc);
+    scene.box(brow[0], brow[1], z + 82.5 * sc + bob * sc, 6.4 * sc, 2.2 * sc, 2.2 * sc, hair || '#3A2A1E', yaw);
+    const ear = P(side * 13 * sc, 0);
+    scene.sphere(ear[0], ear[1], z + 75 * sc + bob * sc, 3.6 * sc, skin, 1, 4.4 * sc, 6);
+  }
+  // Scarf: neck wrap plus a fluttering tail behind.
+  const scarfCol = trim || '#E07840';
+  scene.cylinder(x, y, z + 62 * sc + bob * sc, 13.5 * sc, 12 * sc, 7 * sc, scarfCol, 8);
+  const flutter = Math.sin(phase * 1.6) * 4 * sc;
+  const tail = P(flutter, -17 * sc);
+  scene.box(tail[0], tail[1], z + 42 * sc + bob * sc, 10 * sc, 3.4 * sc, 22 * sc, scarfCol, yaw + flutter * 0.02);
   if (hat === 'hood') scene.cone(x, y, z + 78 * sc + bob * sc, 17 * sc, 26 * sc, coat, 7);
   else if (hat === 'straw' || hat === 'souwester') {
     scene.cylinder(x, y, z + 86 * sc + bob * sc, 23 * sc, 23 * sc, 4 * sc, hat === 'straw' ? '#E3C878' : '#F2B33D', 8);
@@ -680,6 +760,25 @@ function buildBeast(scene, beast, rider, state) {
   // Saddle blanket + seat; rider hips rest on it, legs outside.
   scene.box(x, y, z + 23 + bob, 15.4, 17.5, 3.5, '#B3542E', yaw);
   scene.box(x, y, z + 26 + bob, 11.9, 10.5, 2.8, '#7A4A2A', yaw);
+  // Full tack: girth strap, pommel + cantle, stirrups, saddle bags,
+  // bridle and reins up to the rider's hands.
+  scene.box(x, y, z + 8 + bob, 4.6, 19.5, 21, '#5A3A20', yaw);
+  const pommel = P(10, 0, 0), cantle = P(-10, 0, 0);
+  scene.box(pommel[0], pommel[1], z + 28.5 + bob, 3.5, 9, 5.6, '#96603A', yaw);
+  scene.box(cantle[0], cantle[1], z + 28.5 + bob, 3.5, 10, 6.3, '#96603A', yaw);
+  for (const side of [1, -1]) {
+    const strap = P(1, side * 13.5, 0);
+    scene.box(strap[0], strap[1], z + 13 + bob, 2.4, 1.8, 13, '#5A3A20', yaw);
+    const iron = P(1, side * 14.5, 0);
+    scene.box(iron[0], iron[1], z + 11.5 + bob, 7, 2, 2.4, '#8A94A0', yaw);
+    const bag = P(-14, side * 12.5, 0);
+    scene.box(bag[0], bag[1], z + 16 + bob, 10.5, 5.6, 11, '#7A4A2A', yaw);
+    const bagFlap = P(-14, side * 15.6, 0);
+    scene.box(bagFlap[0], bagFlap[1], z + 23.5 + bob, 11, 1.6, 5, '#96603A', yaw);
+    scene.beam(P(38, side * 5, 34), P(6, side * 7, 44), 0.85, '#5A3A20');
+  }
+  const bridle = P(44, 0, 0);
+  scene.box(bridle[0], bridle[1], z + 18.5 + bob, 4.2, 10.5, 3.2, '#B3542E', yaw);
   if (rider) {
     buildPerson(scene, x, y, {
       coat: '#2E5C50', skin: '#E8B48C', hair: '#2C2118', hat: 'none',
@@ -704,8 +803,22 @@ function buildBoat(scene, boat, rider, state) {
   scene.quad(P(-58, -24, 26), P(-58, 24, 26), P(-44, 13, 2), P(-44, -13, 2), '#644626');
   scene.box(x, y, z + 17, 49, 25, 4.2, '#A87C4A', yaw);
   scene.cylinder(x - 3, y, z + 18, 2.5, 1.8, 66, '#6D4A2A', 6);
+  // Triangular sails: main + jib, each with stitched seam panels.
   scene.tri(P(-4, 7, 116), P(-4, 2, 34), P(-52, -13, 40), '#F1EBDD', 0.98);
+  scene.tri(P(-4, 7, 116), P(-28, -5, 62), P(-4, 2, 34), '#E4D6B8', 0.98);
   scene.tri(P(-4, 7, 116), P(36, -9, 44), P(-4, 2, 34), '#E8DCC2', 0.98);
+  scene.tri(P(-4, 7, 116), P(16, -3, 58), P(-4, 2, 34), '#F6EFE0', 0.98);
+  scene.beam(P(-4, 7, 116), P(-52, -13, 40), 1.1, '#8A6238');
+  scene.beam(P(-4, 7, 116), P(36, -9, 44), 1.1, '#8A6238');
+  // Salt sacks stacked on deck: squashed sacks with tied necks.
+  for (const [sx, sy, sz, sr] of [[-34, -10, 30, 11], [-34, 9, 30, 10], [-20, 0, 30, 10.5], [-27, 0, 42, 9.5], [18, 10, 30, 9]]) {
+    const sp = P(sx, sy, sz);
+    scene.sphere(sp[0], sp[1], sp[2], sr * 0.7, '#EFE6D2', 1, sr * 0.48, 8);
+    const neck = P(sx, sy, sz + sr * 0.95);
+    scene.cone(neck[0], neck[1], neck[2], sr * 0.24, sr * 0.5, '#D8C8A8', 6);
+  }
+  const barrel = P(30, -12, 28);
+  scene.cylinder(barrel[0], barrel[1], barrel[2], 7, 7, 15, '#8A6238', 8);
   scene.sphere(x - 3, y, z + 86, 4.2, '#FFD98A');
   if (rider) {
     buildPerson(scene, x - 28, y + 8, {

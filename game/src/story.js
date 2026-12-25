@@ -20,6 +20,8 @@ export const STORY_EN = [
   'Seas become mulberry fields: this is the Salt Isle’s calamity, and also its unfinished way.',
 ];
 
+export const TAGLINE = 'Where the tide recedes';
+
 // Short banner lines: Chinese first, English after, same image.
 export const BANNER_LINES = {
   squall: '每隔九十五息，暴风雨必至 · Every ninety-five breaths, the storm must come — all travel slows',
