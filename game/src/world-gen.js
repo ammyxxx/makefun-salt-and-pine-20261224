@@ -348,6 +348,7 @@ export function buildWorld(seed = 20261224) {
     const y = 60 + rng() * (WORLD.h - 120);
     let biome = biomeAt(x, y);
     if (WATER_BIOMES.has(biome) || !clearOfRoad(x, y, 58) || !clearOfPlaces(x, y, 150)) continue;
+    if (world.houses.some((h) => dist(x, y, h.x, h.y) < 92)) continue; // never inside a roof
     // Town-edge vegetation follows the town's biome (matches the
     // painted ground disc), so no green round trees in the snow camp
     // and blossom, not plain green, around Saltmere.
@@ -370,6 +371,7 @@ export function buildWorld(seed = 20261224) {
     const x = 60 + rng() * (WORLD.w - 120), y = 60 + rng() * (WORLD.h - 120);
     const biome = biomeAt(x, y);
     if (WATER_BIOMES.has(biome) || !clearOfRoad(x, y, 40)) continue;
+    if (world.houses.some((h) => dist(x, y, h.x, h.y) < 74)) continue;
     const rock = { x, y, s: 0.6 + rng() * 1.1, seed: rng(), snow: biome === 'snow' };
     world.rocks.push(rock);
     if (rock.s > 0.95) world.blockers.push({ x, y, r: 15 * rock.s });

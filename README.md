@@ -86,11 +86,14 @@ headscarf, guide with straw hat and scroll.
 - A full day cycle, biome weather (salt spray, forest spores, meadow
   petals, snow, sand), wandering
   townsfolk and animals, and synthesized WebAudio wind and chimes.
-- True 3D presentation: low-poly terrain heightfield flattened under
-  roads and towns, prism-roof houses, cone pines, cylinder towers with
-  light pillars, a third-person camera with house collision, per-face
-  sun lighting, distance fog and a dusk sky — same renderer in the
-  browser and in the screenshots, gameplay untouched.
+- True 3D presentation at one honest scale (24 units = 1 m: surveyor
+  1.7 m, ordinary pines 4 m, big trees 7 m, houses 5 m to the roof
+  ridge, towers 22 m, Bramble 1.45 m at the shoulder): jittered
+  non-uniform triangle terrain and water, prism-roof houses, lofted
+  beast, cylinder towers with light pillars, a third-person camera
+  that lifts over and fades foreground roofs, per-face sun lighting,
+  distance fog and a dusk sky — same renderer in the browser and in
+  the screenshots, gameplay untouched.
 
 ![Lighting Pinewatch](screenshots/3-quest.jpg)
 ![Sailing Mirror Lake](screenshots/4-vehicle.jpg)

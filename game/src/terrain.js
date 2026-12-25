@@ -17,7 +17,7 @@ const BIOME_COLORS = {
   beach: ['#F7EFDB', '#F2E6C8', '#FCF6E6'],
   shore: ['#EFE0BC', '#E6D3A4', '#F6EAC6'],
   grass: ['#6FA84A', '#639C40', '#7BB456'],
-  meadow: ['#D9C84E', '#CCB83E', '#E6D65E'],
+  meadow: ['#C7B84B', '#BBA83E', '#D3C258'],
   forest: ['#173D28', '#12331F', '#1D4A30'],
   desert: ['#E89B4A', '#DE8A38', '#F2AC5C'],
   snow: ['#EAF4FA', '#DCECF6', '#F6FBFE'],

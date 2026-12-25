@@ -49,7 +49,7 @@ export function applyShotScenario(state, name) {
     placePlayer(state, 1750, 2055, 'beast', -1, -420, 60);
     // 3D hero frame: third-person behind the rider, looking NW up the
     // spur road at lit Brinewatch with the salt sea on the left.
-    state.camera = { x: 1750, y: 2055, zoom: 1.3, angle: -1.43, yaw: -2.72 };
+    state.camera = { x: 1750, y: 2055, zoom: 1.55, angle: -1.43, yaw: -2.72 };
     state.dayT = 0.76;
     state.time = 58; // squall front in 19s: countdown bar turns amber
     state.weather.kind = 'salt';
@@ -69,8 +69,8 @@ export function applyShotScenario(state, name) {
     // Saltmere at close zoom, route decision panel open, view turned
     // a little so the plaza reads at an angle.
     setQuestProgress(state, ['brinewatch', 'pinewatch'], 13, ['giantpine', 'lighthouse', 'windmill']);
-    placePlayer(state, 2545, 1785, 'foot', 1, 0, 60);
-    state.camera = { x: 2545, y: 1785, zoom: 1.35, angle: 3.04, yaw: 1.47 };
+    placePlayer(state, 2552, 1868, 'foot', 1, 0, -60);
+    state.camera = { x: 2552, y: 1868, zoom: 1.85, angle: 0.22, yaw: -1.35 };
     state.dayT = 0.55;
     state.time = 44; // squall in 33s
     state.weather.kind = 'petals';
@@ -87,7 +87,7 @@ export function applyShotScenario(state, name) {
     setQuestProgress(state, ['pinewatch', 'saltspire', 'frostwatch'], 25,
       ['mirrorlake', 'crystalcave', 'crownpeak', 'windmill']);
     placePlayer(state, 3820, 2210, 'boat', 1, 330, 90);
-    state.camera = { x: 3820, y: 2210, zoom: 1.12, angle: 2.47, yaw: 0.9 };
+    state.camera = { x: 3820, y: 2210, zoom: 1.28, angle: 2.47, yaw: 0.9 };
     state.dayT = 0.83;
     state.time = 30;
     state.weather.kind = 'motes';
