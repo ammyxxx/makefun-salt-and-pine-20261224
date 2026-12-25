@@ -7,7 +7,7 @@
 // gameplay (road corridor, collision, quests) is untouched.
 import { VIEW_W, VIEW_H, lightingAt, fogProfileAt } from './config.js';
 import {
-  TOWNS, TOWERS, LANDMARKS, ROADS, RIVERS, DOCK,
+  TOWNS, TOWERS, LANDMARKS, ROADS, RIVERS, DOCK, TOWN_LANES,
   biomeAt, roadDistance,
 } from './world-gen.js';
 import { paintBiomeAt, biomeColor } from './terrain.js';
@@ -932,7 +932,13 @@ function buildRoadsAndTowns(scene, state) {
   }
   for (const town of TOWNS) {
     if (dist(state.player.x, state.player.y, town.x, town.y) > 2200) continue;
-    const seg = 18, r = 150;
+    // Settlement lanes: shore lane / ger ring / forest side lanes /
+    // compound rows / ayiwang alley grid, under the houses.
+    for (const lane of TOWN_LANES[town.id]) {
+      ribbon(scene, lane.map(([dx, dy]) => [town.x + dx, town.y + dy]),
+        town.id === 'dunecamp' ? 24 : 32, town.plaza[1], 3.4, state, 2100, 'dirt');
+    }
+    const seg = 18, r = { brinehaven: 140, saltmere: 125, pinehollow: 115, frostcamp: 130, dunecamp: 135 }[town.id];
     for (let i = 0; i < seg; i++) {
       const a0 = (i / seg) * Math.PI * 2, a1 = ((i + 1) / seg) * Math.PI * 2;
       scene.tri([town.x, town.y, heightAt(town.x, town.y) + 2.4],
@@ -1041,233 +1047,457 @@ function buildSaltPans(scene, state) {
   }
 }
 
-// Houses (zhi: at least 3x person height, each town its own
-// architecture). Person = 1.26 m, so every roofline clears
-// 3.78 m: salt-coast whitewash + red tile + salt storehouse,
-// meadow timber cottage + flower garden, pine log cabin with a
-// steep mossy point, snow thick walls + tiny windows + fat
-// chimney, dune adobe flat roof + parapet + arched door.
+// Houses (zhi: at least 3x person height, Chinese vernacular base).
+// Person = 1.26 m, so every roofline clears 3.78 m: Jiaodong
+// sea-grass stone house, Mongolian ger, mukeleng log house,
+// north-east courtyard compound, Xinjiang ayiwang earthen block.
 const HOUSE_STYLE = {
-  brinehaven: { roofM: 4.6, wallFrac: 0.58 },
-  saltmere:   { roofM: 4.05, wallFrac: 0.60 },
-  pinehollow: { roofM: 4.85, wallFrac: 0.50 },
-  frostcamp:  { roofM: 4.35, wallFrac: 0.58 },
-  dunecamp:   { roofM: 3.95, wallFrac: 0.86 },
+  brinehaven: { roofM: 4.9, wallFrac: 0.48 },
+  saltmere:   { roofM: 3.95, wallFrac: 0.52 },
+  pinehollow: { roofM: 5.0, wallFrac: 0.46 },
+  frostcamp:  { roofM: 4.6, wallFrac: 0.62 },
+  dunecamp:   { roofM: 4.1, wallFrac: 0.78 },
 };
 function buildHouse(scene, house) {
   if (dist(scene.proj.pose.cx, scene.proj.pose.cy, house.x, house.y) < 52) return;
   const z = heightAt(house.x, house.y);
-  // Fronts (+ly face with door/windows) face the town plaza.
-  let town = TOWNS[0], td = 1e9;
-  for (const tw of TOWNS) { const dd = dist(house.x, house.y, tw.x, tw.y); if (dd < td) { td = dd; town = tw; } }
-  const yaw = Math.atan2(-(town.x - house.x), town.y - house.y)
-    + (hash2(house.x, house.y, 5) - 0.5) * 0.22;
+  // Front (+ly face with door) comes from the settlement plan.
+  const yaw = house.yaw ?? 0;
   const st = HOUSE_STYLE[house.style] || HOUSE_STYLE.saltmere;
-  const w = house.w * 1.18, d = house.h * 1.18;
-  const rh = (st.roofM + (house.seed - 0.5) * 0.35) * M; // >=3.1x person
+  const w = house.w, d = house.h;
+  const rh = (st.roofM + (house.seed - 0.5) * 0.3) * M; // >=3.1x person
   const h = rh * st.wallFrac;                              // wall top
   let alpha = occluderAlpha(scene, house.x, house.y, 170, 0.06);
   if (dist(scene.proj.pose.cx, scene.proj.pose.cy, house.x, house.y) < 165) alpha = Math.min(alpha, 0.14);
-  if (alpha > 0.5) scene.shadow(house.x, house.y, z, Math.max(w, d) * 0.68, 0.16);
-  const wallTex = (house.style === 'pinehollow' || house.style === 'saltmere') ? 'wood'
-    : house.style === 'dunecamp' ? 'plaster' : 'plaster';
+  if (alpha > 0.5) scene.shadow(house.x, house.y, z, Math.max(w, d) * 0.62, 0.16);
   const c = Math.cos(yaw), s = Math.sin(yaw);
   const P = (lx, ly, lz) => [house.x + lx * c - ly * s, house.y + lx * s + ly * c, z + lz];
-  const boxAt = (lx, ly, lz, bw, bd, bh, col, tex) => {
+  const boxAt = (lx, ly, lz, bw, bd, bh, col, tex, topCol) => {
     const q = P(lx, ly, 0);
-    scene.box(q[0], q[1], z + lz, bw, bd, bh, col, yaw, null, alpha, tex ? { tex } : undefined);
+    scene.box(q[0], q[1], z + lz, bw, bd, bh, col, yaw, topCol || null, alpha, tex ? { tex } : undefined);
   };
-  const face = d / 2 + 1.4;
   const night = 1 - scene.day > 0.25;
   const winCol = night ? '#FFC978' : '#2E4A56';
-  const win = (lx, lz, ww, wh) => {
-    scene.quad(P(lx - ww / 2 - 1.6, face, lz - 1.6), P(lx + ww / 2 + 1.6, face, lz - 1.6),
-      P(lx + ww / 2 + 1.6, face, lz + wh + 1.6), P(lx - ww / 2 - 1.6, face, lz + wh + 1.6), '#4A3626', alpha);
-    scene.quad(P(lx - ww / 2, face + 0.5, lz), P(lx + ww / 2, face + 0.5, lz),
-      P(lx + ww / 2, face + 0.5, lz + wh), P(lx - ww / 2, face + 0.5, lz + wh), winCol, alpha * 0.95);
-    scene.quad(P(lx - 0.8, face + 0.9, lz), P(lx + 0.8, face + 0.9, lz),
-      P(lx + 0.8, face + 0.9, lz + wh), P(lx - 0.8, face + 0.9, lz + wh), '#4A3626', alpha);
+  const winAt = (lx, faceY, lz, ww, wh) => {
+    scene.quad(P(lx - ww / 2 - 1.6, faceY, lz - 1.6), P(lx + ww / 2 + 1.6, faceY, lz - 1.6),
+      P(lx + ww / 2 + 1.6, faceY, lz + wh + 1.6), P(lx - ww / 2 - 1.6, faceY, lz + wh + 1.6), '#4A3626', alpha);
+    scene.quad(P(lx - ww / 2, faceY + 0.5, lz), P(lx + ww / 2, faceY + 0.5, lz),
+      P(lx + ww / 2, faceY + 0.5, lz + wh), P(lx - ww / 2, faceY + 0.5, lz + wh), winCol, alpha * 0.95);
+    scene.quad(P(lx - 0.8, faceY + 0.9, lz), P(lx + 0.8, faceY + 0.9, lz),
+      P(lx + 0.8, faceY + 0.9, lz + wh), P(lx - 0.8, faceY + 0.9, lz + wh), '#4A3626', alpha);
   };
-  const door = (lx, dw, dh, col = '#5A3E22') => {
-    scene.quad(P(lx - dw / 2 - 2, face, 0), P(lx + dw / 2 + 2, face, 0),
-      P(lx + dw / 2 + 2, face, dh + 2), P(lx - dw / 2 - 2, face, dh + 2), '#3E2C1C', alpha);
-    scene.quad(P(lx - dw / 2, face + 0.6, 0), P(lx + dw / 2, face + 0.6, 0),
-      P(lx + dw / 2, face + 0.6, dh), P(lx - dw / 2, face + 0.6, dh), col, alpha, { tex: 'wood' });
-    const knob = P(lx + dw / 2 - 3, face + 2, dh * 0.48);
+  const doorAt = (lx, faceY, dw, dh, col = '#5A3E22') => {
+    scene.quad(P(lx - dw / 2 - 2, faceY, 0), P(lx + dw / 2 + 2, faceY, 0),
+      P(lx + dw / 2 + 2, faceY, dh + 2), P(lx - dw / 2 - 2, faceY, dh + 2), '#3E2C1C', alpha);
+    scene.quad(P(lx - dw / 2, faceY + 0.6, 0), P(lx + dw / 2, faceY + 0.6, 0),
+      P(lx + dw / 2, faceY + 0.6, dh), P(lx - dw / 2, faceY + 0.6, dh), col, alpha, { tex: 'wood' });
+    const knob = P(lx + dw / 2 - 3, faceY + 2, dh * 0.48);
     scene.sphere(knob[0], knob[1], knob[2], 1.8, '#D8A94E', alpha);
   };
-
-  // Stone / salt footing, then the main walls.
-  boxAt(0, 0, 0, w + 5, d + 5, 7, house.style === 'brinehaven' ? '#EFE6D2' : '#8A7A66',
-    house.style === 'brinehaven' ? 'salt' : 'stone');
-  scene.box(house.x, house.y, z, w, d, h, house.wall, yaw, null, alpha, { tex: wallTex });
-
-  if (house.style === 'dunecamp') {
-    // Adobe flat roof: parapet rim, roof slab, small dome, vigas.
-    boxAt(0, 0, h, w + 7, d + 7, 5, house.roof, 'plaster');
-    const pw = w / 2 + 3.5, pd = d / 2 + 3.5;
-    boxAt(0, pd - 2.5, h + 5, w + 7, 5, rh - h - 5, house.wall, 'plaster');
-    boxAt(0, -pd + 2.5, h + 5, w + 7, 5, rh - h - 5, house.wall, 'plaster');
-    boxAt(pw - 2.5, 0, h + 5, 5, d + 7, rh - h - 5, house.wall, 'plaster');
-    boxAt(-pw + 2.5, 0, h + 5, 5, d + 7, rh - h - 5, house.wall, 'plaster');
-    const dome = P(-w * 0.18, 0, 0);
-    scene.sphere(dome[0], dome[1], z + h + 4, Math.min(w, d) * 0.30, house.roof, alpha, Math.min(w, d) * 0.20, 8, 'plaster');
-    for (let i = 0; i < 5; i++) { // viga beam ends under the parapet
-      const vx = -w * 0.36 + i * w * 0.18;
-      scene.beam(P(vx, d / 2 - 4, h - 7), P(vx, d / 2 + 9, h - 7), 2.6, '#6D4A2A', alpha);
+  const face = d / 2 + 1.4;
+  const win = (lx, lz, ww, wh) => winAt(lx, face, lz, ww, wh);
+  const door = (lx, dw, dh, col) => doorAt(lx, face, dw, dh, col);
+  // Pitched roof over a rectangular room centred at (cx, cy).
+  const pitched = (cx, cy, ww, dd, wallTop, ridge, col, tex, gableCol) => {
+    const hw = ww / 2 + 7, hd = dd / 2 + 7;
+    for (let seg = 0; seg < 3; seg++) {
+      const x0 = cx - hw + (seg / 3) * hw * 2, x1 = cx - hw + ((seg + 1) / 3) * hw * 2;
+      const lip = seg % 2 ? 1.4 : 0;
+      scene.quad(P(x0, cy - hd, wallTop + lip), P(x1, cy - hd, wallTop + lip),
+        P(x1, cy, ridge + lip), P(x0, cy, ridge + lip), col, alpha, tex ? { tex } : undefined);
+      scene.quad(P(x1, cy + hd, wallTop + lip), P(x0, cy + hd, wallTop + lip),
+        P(x0, cy, ridge + lip), P(x1, cy, ridge + lip), col, alpha, tex ? { tex } : undefined);
     }
-    // Arched door: rectangle + semicircle fan, teal paint.
-    door(0, 17, 34, '#1F7A8C');
-    for (let i = 0; i < 6; i++) {
-      const a0 = (i / 6) * Math.PI, a1 = ((i + 1) / 6) * Math.PI;
-      scene.tri(P(0, face + 0.6, 34), P(Math.cos(a0) * 8.5, face + 0.6, 34 + Math.sin(a0) * 8.5),
-        P(Math.cos(a1) * 8.5, face + 0.6, 34 + Math.sin(a1) * 8.5), '#1F7A8C', alpha);
+    scene.tri(P(cx - ww / 2, cy - dd / 2, wallTop), P(cx - ww / 2, cy, ridge - 2),
+      P(cx - ww / 2, cy + dd / 2, wallTop), gableCol, alpha, { tex: 'stone' });
+    scene.tri(P(cx + ww / 2, cy + dd / 2, wallTop), P(cx + ww / 2, cy, ridge - 2),
+      P(cx + ww / 2, cy - dd / 2, wallTop), gableCol, alpha, { tex: 'stone' });
+    scene.beam(P(cx - hw, cy, ridge + 1), P(cx + hw, cy, ridge + 1), 2.6, '#4A3626', alpha);
+  };
+  const chimneyAt = (lx, ly, baseZ, topZ, fat) => {
+    const cp = P(lx, ly, 0);
+    scene.box(cp[0], cp[1], z + baseZ, fat ? 15 : 10, fat ? 15 : 10, topZ - baseZ,
+      fat ? '#7A8A96' : '#8A7E6B', yaw, null, alpha, { tex: 'stone' });
+    scene.box(cp[0], cp[1], z + topZ, fat ? 18 : 13, fat ? 18 : 13, 4,
+      house.style === 'frostcamp' ? '#FFFFFF' : '#6D5A48', yaw, null, alpha);
+    if (alpha > 0.5) for (let i = 0; i < 3; i++) {
+      const rise = ((scene.time * 11 + house.seed * 70 + i * 23) % 58);
+      scene.sphere(cp[0] + rise * 0.24, cp[1] - rise * 0.10, z + topZ + 8 + rise,
+        5 + rise * 0.17, '#E8EEF2', alpha * 0.34 * (1 - rise / 70), 5 + rise * 0.13, 6);
     }
-    win(-w * 0.30, 34, 10, 15); win(w * 0.30, 34, 10, 15);
-    // Courtyard pots.
-    for (const px of [-w * 0.42, w * 0.42]) {
-      const q = P(px, d / 2 + 10, 0);
-      scene.cylinder(q[0], q[1], z, 6, 4.5, 11, '#B3542E', 7, true, alpha, 'plaster');
-      scene.cluster(q[0], q[1], z + 15, 7, '#4E7D3A', alpha, house.seed + px);
+  };
+
+  if (house.style === 'saltmere') {
+    // Mongolian ger: round felt wall (hana), orange uni roof poles
+    // under the felt cone, toono crown ring, ropes over the roof,
+    // painted door due south, stove pipe through the crown.
+    const r = w / 2;
+    scene.cylinder(house.x, house.y, z, r, r * 0.98, h, house.wall, 16, true, alpha, 'plaster');
+    for (const zz of [h * 0.34, h - 5]) // tension bands round the felt
+      scene.cylinder(house.x, house.y, z + zz, r + 0.9, r + 0.9, 4, '#C9452C', 16, false, alpha);
+    for (let i = 0; i < 8; i++) { // felt seams
+      const a = (i / 8) * Math.PI * 2 + 0.39;
+      if (Math.abs(Math.sin(a) - 1) < 0.2) continue; // door side
+      scene.beam([house.x + Math.cos(a) * (r + 0.6), house.y + Math.sin(a) * (r + 0.6), z + 3],
+        [house.x + Math.cos(a) * (r + 0.6), house.y + Math.sin(a) * (r + 0.6), z + h - 3], 1.1, '#C9B490', alpha);
+    }
+    scene.cone(house.x, house.y, z + h - 2, r + 7, rh - h + 2, house.roof, 16, house.seed, alpha, 'plaster');
+    for (let i = 0; i < 10; i++) { // uni poles showing through the felt
+      const a = (i / 10) * Math.PI * 2;
+      scene.beam([house.x + Math.cos(a) * (r + 6), house.y + Math.sin(a) * (r + 6), z + h],
+        [house.x + Math.cos(a) * 10, house.y + Math.sin(a) * 10, z + rh - 3], 1.5, '#D96C2C', alpha);
+    }
+    scene.cylinder(house.x, house.y, z + rh - 7, 11, 11, 8, '#B3542E', 12, false, alpha);
+    scene.beam([house.x - 10, house.y, z + rh], [house.x + 10, house.y, z + rh], 1.8, '#8A4A22', alpha);
+    scene.beam([house.x, house.y - 10, z + rh], [house.x, house.y + 10, z + rh], 1.8, '#8A4A22', alpha);
+    for (const a of [0.5, 2.6]) // horsehair ropes over the roof
+      scene.beam([house.x + Math.cos(a) * (r + 7), house.y + Math.sin(a) * (r + 7), z + h - 4],
+        [house.x - Math.cos(a) * (r + 7), house.y - Math.sin(a) * (r + 7), z + h - 4], 1.2, '#5A4632', alpha);
+    doorAt(0, r - 1, 20, 38, '#D96C2C'); // painted south door
+    for (let i = 0; i < 4; i++)
+      scene.quad(P(-9 + i * 5, r + 0.4, 40), P(-6 + i * 5, r + 0.4, 40),
+        P(-6 + i * 5, r + 0.4, 44), P(-9 + i * 5, r + 0.4, 44), i % 2 ? '#F2B33D' : '#1F7A8C', alpha);
+    scene.cylinder(house.x, house.y, z + rh - 2, 3.4, 3.4, 20, '#4A4A52', 7, true, alpha);
+    if (alpha > 0.5) for (let i = 0; i < 3; i++) {
+      const rise = ((scene.time * 11 + house.seed * 70 + i * 23) % 58);
+      scene.sphere(house.x + rise * 0.24, house.y - rise * 0.1, z + rh + 24 + rise,
+        5 + rise * 0.17, '#E8EEF2', alpha * 0.34 * (1 - rise / 70), 5 + rise * 0.13, 6);
+    }
+    // Low pen fence arcing round the south side, gap at the door.
+    let prev = null;
+    for (let i = 0; i <= 8; i++) {
+      const a = Math.PI * (0.08 + (i / 8) * 0.84);
+      const fx = Math.cos(a) * (r + 20), fy = Math.sin(a) * (r + 20);
+      const q = P(fx, fy, 0);
+      scene.box(q[0], q[1], z, 3.4, 3.4, 16, '#8A6238', yaw, null, alpha, { tex: 'wood' });
+      if (prev && Math.abs(fx) > 14) {
+        scene.beam(P(prev[0], prev[1], 13), P(fx, fy, 13), 1.6, '#8A6238', alpha);
+        scene.beam(P(prev[0], prev[1], 7), P(fx, fy, 7), 1.4, '#8A6238', alpha);
+      }
+      prev = [fx, fy];
     }
     return;
   }
 
-  // Pitched roof, segmented tile panels with stepped lips.
-  const hw = w / 2 + 7, hd = d / 2 + 7;
-  for (let seg = 0; seg < 3; seg++) {
-    const x0 = -hw + (seg / 3) * hw * 2, x1 = -hw + ((seg + 1) / 3) * hw * 2;
-    const lip = seg % 2 ? 1.4 : 0;
-    scene.quad(P(x0, -hd, h + lip), P(x1, -hd, h + lip), P(x1, 0, rh + lip), P(x0, 0, rh + lip), house.roof, alpha, { tex: 'roof' });
-    scene.quad(P(x1, hd, h + lip), P(x0, hd, h + lip), P(x0, 0, rh + lip), P(x1, 0, rh + lip), house.roof, alpha, { tex: 'roof' });
+  if (house.style === 'dunecamp') {
+    // Xinjiang ayiwang: thick earthen perimeter rooms with flat
+    // roofs round an open inner courtyard; the raised central hall
+    // carries the ayiwang skylight that lights and vents the house.
+    const wallH = h;
+    boxAt(0, -d / 2 + 11, 0, w, 22, wallH, house.wall, 'plaster', house.roof);
+    boxAt(0, d / 2 - 11, 0, w, 22, wallH, house.wall, 'plaster', house.roof);
+    boxAt(-w / 2 + 11, 0, 0, 22, d - 44, wallH, house.wall, 'plaster', house.roof);
+    boxAt(w / 2 - 11, 0, 0, 22, d - 44, wallH, house.wall, 'plaster', house.roof);
+    // Parapet rim round the flat roofs.
+    boxAt(0, d / 2 - 2.5, wallH, w, 5, 11, house.wall, 'plaster');
+    boxAt(0, -d / 2 + 2.5, wallH, w, 5, 11, house.wall, 'plaster');
+    boxAt(w / 2 - 2.5, 0, wallH, 5, d, 11, house.wall, 'plaster');
+    boxAt(-w / 2 + 2.5, 0, wallH, 5, d, 11, house.wall, 'plaster');
+    // Courtyard floor and the central ayiwang hall + skylight.
+    scene.quad(P(-w / 2 + 22, -d / 2 + 22, 2), P(w / 2 - 22, -d / 2 + 22, 2),
+      P(w / 2 - 22, d / 2 - 22, 2), P(-w / 2 + 22, d / 2 - 22, 2), '#E8CCA0', alpha, { tex: 'dirt', noStroke: true });
+    boxAt(0, 0, 0, w * 0.46, d * 0.46, rh * 0.84, '#F0DDB8', 'plaster', house.roof);
+    boxAt(0, 0, rh * 0.84, w * 0.32, d * 0.32, rh * 0.16, '#8A6B48', 'wood', '#6D5236');
+    for (const [lx, ly, ww] of [[0, d * 0.16 + 0.6, w * 0.26], [0, -d * 0.16 - 0.6, w * 0.26]])
+      scene.quad(P(lx - ww / 2, ly, rh * 0.87), P(lx + ww / 2, ly, rh * 0.87),
+        P(lx + ww / 2, ly, rh * 0.97), P(lx - ww / 2, ly, rh * 0.97), winCol, alpha * 0.95);
+    // Arched gate in the thick front wall, plaster ornament, small
+    // high exterior windows (heat stays out, light comes from above).
+    door(0, 18, 40, '#1F7A8C');
+    for (let i = 0; i < 6; i++) {
+      const a0 = (i / 6) * Math.PI, a1 = ((i + 1) / 6) * Math.PI;
+      scene.tri(P(0, face + 0.6, 40), P(Math.cos(a0) * 9, face + 0.6, 40 + Math.sin(a0) * 9),
+        P(Math.cos(a1) * 9, face + 0.6, 40 + Math.sin(a1) * 9), '#1F7A8C', alpha);
+    }
+    for (const ox of [-16, 16])
+      scene.quad(P(ox - 3, face + 0.3, 18), P(ox + 3, face + 0.3, 18),
+        P(ox + 3, face + 0.3, 52), P(ox - 3, face + 0.3, 52), '#F7F1E2', alpha * 0.9);
+    win(-w * 0.32, wallH * 0.62, 9, 13); win(w * 0.32, wallH * 0.62, 9, 13);
+    // Grape trellis shading a courtyard corner.
+    const tx = -w / 2 + 30, ty = d / 2 - 30;
+    for (const [px, py] of [[-11, -11], [11, -11], [-11, 11], [11, 11]]) {
+      const q = P(tx + px, ty + py, 0);
+      scene.cylinder(q[0], q[1], z, 1.8, 1.8, 34, '#6D4A2A', 5, true, alpha);
+    }
+    for (let i = -1; i <= 1; i++) {
+      scene.beam(P(tx - 14, ty + i * 11, 36), P(tx + 14, ty + i * 11, 36), 1.5, '#6D4A2A', alpha);
+      scene.beam(P(tx + i * 11, ty - 14, 37), P(tx + i * 11, ty + 14, 37), 1.5, '#6D4A2A', alpha);
+    }
+    const tq = P(tx, ty, 0);
+    scene.cluster(tq[0], tq[1], z + 40, 17, '#4E7D3A', alpha, house.seed);
+    for (let i = 0; i < 5; i++) {
+      const q = P(tx - 10 + i * 5, ty + 12, 0);
+      scene.sphere(q[0], q[1], z + 31, 2.6, '#6B4A8C', alpha, 3.4, 5);
+    }
+    for (const px of [-w * 0.42, w * 0.42]) { // clay jars by the gate
+      const q = P(px, d / 2 + 10, 0);
+      scene.cylinder(q[0], q[1], z, 6, 4.5, 12, '#B3542E', 7, true, alpha, 'plaster');
+      scene.cluster(q[0], q[1], z + 16, 7, '#4E7D3A', alpha, house.seed + px);
+    }
+    return;
   }
-  scene.tri(P(-w / 2, -d / 2, h), P(-w / 2, 0, rh - 2), P(-w / 2, d / 2, h), house.wall, alpha, { tex: wallTex });
-  scene.tri(P(w / 2, d / 2, h), P(w / 2, 0, rh - 2), P(w / 2, -d / 2, h), house.wall, alpha, { tex: wallTex });
-  // Ridge beam.
-  scene.beam(P(-hw, 0, rh + 1), P(hw, 0, rh + 1), 2.4, '#4A3626', alpha);
 
-  if (house.style === 'brinehaven') {
-    // Whitewash + red tile + teal shutters/awning + salt storehouse:
-    // big double door on tall houses, salt sacks and white piles.
-    const tall = house.seed > 0.55;
-    if (tall) { door(-w * 0.16, 24, 46, '#7A4A26'); door(w * 0.20, 24, 46, '#7A4A26'); }
-    else door(0, 16, 36, '#1F7A8C');
-    win(-w * 0.32, 40, 13, 18); win(w * 0.32, 40, 13, 18);
-    for (const sx of [-w * 0.32, w * 0.32]) for (const side of [-1, 1]) {
-      scene.quad(P(sx + side * 9 - 3.5, face + 0.4, 38), P(sx + side * 9 + 3.5, face + 0.4, 38),
-        P(sx + side * 9 + 3.5, face + 0.4, 60), P(sx + side * 9 - 3.5, face + 0.4, 60), '#1F7A8C', alpha);
-    }
-    // Striped awning over the door.
-    for (let i = 0; i < 4; i++) {
-      const ax0 = -22 + i * 11;
-      scene.quad(P(ax0, face, 52), P(ax0 + 11, face, 52), P(ax0 + 11, face + 15, 44), P(ax0, face + 15, 44),
-        i % 2 ? '#F4F7F5' : '#1F7A8C', alpha);
-    }
-    for (let i = 0; i < 3; i++) { // salt sacks + a white salt pile
-      const q = P(w * 0.38, d / 2 + 9 + (i % 2) * 8, 0);
-      scene.sphere(q[0], q[1], z + 6 + Math.floor(i / 2) * 9, 8, '#EFE6D2', alpha, 6, 6, 'salt');
-    }
-    const pile = P(-w * 0.44, d / 2 + 12, 0);
-    scene.cone(pile[0], pile[1], z, 15, 17, '#FFFFFF', 8, house.seed, alpha, 'salt');
-  } else if (house.style === 'saltmere') {
-    // Timber cottage: half-timber beams, dormer, flower garden.
-    for (const bx of [-w / 2 + 3, -w * 0.18, w * 0.18, w / 2 - 3]) boxAt(bx, d / 2 + 0.8, 0, 4.5, 2, h, '#5A3E22', 'wood');
-    boxAt(0, d / 2 + 0.8, h - 5, w, 2, 5, '#5A3E22', 'wood');
-    boxAt(0, d / 2 + 0.8, h * 0.52, w, 2, 4, '#5A3E22', 'wood');
-    door(0, 16, 36, '#6D4A2A');
-    win(-w * 0.30, 34, 14, 18); win(w * 0.30, 34, 14, 18);
-    // Dormer poking through the front slope.
-    boxAt(0, d * 0.26, h + (rh - h) * 0.30, 20, 16, 24, house.wall, 'wood');
-    const dp = P(0, d * 0.26, 0);
-    scene.cone(dp[0], dp[1], z + h + (rh - h) * 0.30 + 24, 15, 13, house.roof, 4, 0.4, alpha, 'roof');
-    scene.quad(P(-5, d * 0.26 + 8.6, h + (rh - h) * 0.30 + 6), P(5, d * 0.26 + 8.6, h + (rh - h) * 0.30 + 6),
-      P(5, d * 0.26 + 8.6, h + (rh - h) * 0.30 + 18), P(-5, d * 0.26 + 8.6, h + (rh - h) * 0.30 + 18), winCol, alpha * 0.95);
-    // Flower boxes + fenced garden with colour drifts.
-    const blooms = ['#E86A92', '#F2B33D', '#FFFFFF', '#C65D8F'];
-    for (const fx of [-w * 0.30, w * 0.30]) {
-      boxAt(fx, face + 3, 29, 20, 6, 6, '#6D4A2A', 'wood');
-      for (let i = 0; i < 4; i++) {
-        const q = P(fx - 7 + i * 4.6, face + 3, 0);
-        scene.sphere(q[0], q[1], z + 37, 3.2, blooms[(i + (fx > 0 ? 1 : 0)) % 4], alpha, 3, 5);
-      }
-    }
-    scene.quad(P(-w * 0.55, d / 2 + 30, 1.2), P(w * 0.55, d / 2 + 30, 1.2),
-      P(w * 0.55, d / 2 + 6, 1.2), P(-w * 0.55, d / 2 + 6, 1.2), '#7FA653', alpha * 0.9, { tex: 'meadow' });
-    for (let i = 0; i <= 6; i++) {
-      const fx = -w * 0.55 + (i / 6) * w * 1.1;
-      if (Math.abs(fx) < 12) continue; // gate gap at the door
-      boxAt(fx, d / 2 + 30, 0, 3.4, 3.4, 17, '#8A6238', 'wood');
-    }
-    boxAt(-w * 0.33, d / 2 + 30, 11, w * 0.44, 2.4, 3.4, '#8A6238', 'wood');
-    boxAt(w * 0.33, d / 2 + 30, 11, w * 0.44, 2.4, 3.4, '#8A6238', 'wood');
-    for (let i = 0; i < 7; i++) {
-      const q = P(-w * 0.48 + i * w * 0.16, d / 2 + 14 + (i % 2) * 9, 0);
-      if (alpha > 0.5) buildFlowerCluster(scene, q[0], q[1], house.seed + i * 0.37, scene.time, 3, 0.85);
-    }
-  } else if (house.style === 'pinehollow') {
-    // Log cabin: horizontal log courses, corner log ends, moss.
-    for (let i = 1; i < 6; i++) boxAt(0, d / 2 + 0.7, (h / 6) * i, w + 2, 1.8, 3.2, '#5A3E22', 'wood');
-    for (const cx of [-w / 2, w / 2]) for (let i = 0; i < 5; i++) {
-      const q = P(cx, d / 2 + 2, 0);
-      scene.cylinder(q[0], q[1], z + 6 + i * (h / 5), 4.6, 4.6, 5, i % 2 ? '#96754E' : '#7A5230', 7, true, alpha, 'wood');
-    }
-    door(0, 16, 36, '#4A3626');
-    win(-w * 0.30, 32, 12, 15); win(w * 0.30, 32, 12, 15);
-    // Moss patches creeping over the steep roof.
-    for (let i = 0; i < 4; i++) {
-      const mx = -hw * 0.7 + i * hw * 0.45 + house.seed * 8;
-      scene.tri(P(mx, hd - 2, h + 2), P(mx + 16, hd - 2, h + 2),
-        P(mx + 8, hd * 0.25, h + (rh - h) * 0.7), '#4E7D3A', alpha * 0.85);
-    }
-    // Woodpile against the wall.
-    for (let r2 = 0; r2 < 3; r2++) for (let i = 0; i < 4 - r2; i++) {
-      const q = P(w * 0.40, d / 2 + 8, 0);
-      scene.beam([q[0] - 9, q[1], z + 5 + r2 * 8], [q[0] + 9, q[1], z + 5 + r2 * 8], 3.6, '#8A6238', alpha);
-      q[1] += 0; // logs stacked in place, offset by row below
-      const q2 = P(w * 0.40 + (i - 1.5) * 2, d / 2 + 8 + r2 * 3, 0);
-      scene.sphere(q2[0], q2[1], z + 5 + r2 * 8, 3.8, '#C9A876', alpha, 3.8, 6, 'wood');
-    }
-  } else if (house.style === 'frostcamp') {
-    // Thick walls: corner buttresses, tiny deep windows, snow cap.
-    for (const bx of [-w / 2 + 2, w / 2 - 2]) boxAt(bx, d / 2 + 3, 0, 11, 9, h * 0.92, '#9FB2BE', 'stone');
-    boxAt(0, d / 2 + 2, 0, w + 4, 6, 13, '#9FB2BE', 'stone');
-    door(0, 15, 34, '#33597E');
-    win(-w * 0.30, 38, 8, 11); win(w * 0.30, 38, 8, 11); // small windows keep heat
-    // Snow blanket over both slopes + icicles on the eave.
-    scene.quad(P(-hw + 3, hd - 4, h + 5.2), P(hw - 3, hd - 4, h + 5.2),
-      P(hw - 3, 2, rh + 4.2), P(-hw + 3, 2, rh + 4.2), '#FFFFFF', alpha * 0.96, { tex: 'snow' });
-    scene.quad(P(hw - 3, -hd + 4, h + 5.2), P(-hw + 3, -hd + 4, h + 5.2),
-      P(-hw + 3, -2, rh + 4.2), P(hw - 3, -2, rh + 4.2), '#F2F8FC', alpha * 0.96, { tex: 'snow' });
-    for (let i = 0; i < 7; i++) {
-      const ix = -hw * 0.85 + i * hw * 0.28;
-      const len = 11 + (i % 3) * 4;
-      for (let k = 0; k < 5; k++) { // inverted cone: apex at bottom
+  if (house.style === 'frostcamp') {
+    // North-east courtyard compound: main house north facing south
+    // (thick walls, small windows, kang chimney), side wings, gate
+    // in the south wall, snow yard between.
+    scene.quad(P(-w / 2, -d / 2, 2), P(w / 2, -d / 2, 2), P(w / 2, d / 2, 2),
+      P(-w / 2, d / 2, 2), '#F2F8FC', alpha, { tex: 'snow', noStroke: true });
+    const mainY = -d / 2 + 21, mainW = w - 14, mainD = 42;
+    boxAt(0, mainY, 0, mainW, mainD, h, house.wall, 'plaster');
+    // Thick-wall buttresses and a stone footing on the main house.
+    boxAt(0, mainY + mainD / 2 + 2, 0, mainW + 4, 6, 14, '#9A8A74', 'stone');
+    for (const bx of [-mainW / 2 + 4, mainW / 2 - 4])
+      boxAt(bx, mainY + mainD / 2 + 3, 0, 11, 9, h * 0.9, '#A89478', 'stone');
+    pitched(0, mainY, mainW, mainD, h, rh, house.roof, 'roof', house.wall);
+    // Snow blanket over both slopes.
+    const hw2 = mainW / 2 + 4, hd2 = mainD / 2 + 4;
+    scene.quad(P(-hw2, mainY + hd2, h + 5), P(hw2, mainY + hd2, h + 5),
+      P(hw2, mainY + 2, rh + 4), P(-hw2, mainY + 2, rh + 4), '#FFFFFF', alpha * 0.96, { tex: 'snow' });
+    scene.quad(P(hw2, mainY - hd2, h + 5), P(-hw2, mainY - hd2, h + 5),
+      P(-hw2, mainY - 2, rh + 4), P(hw2, mainY - 2, rh + 4), '#F2F8FC', alpha * 0.96, { tex: 'snow' });
+    const mainFace = mainY + mainD / 2 + 1.4;
+    // Door porch (门斗) keeps the cold out of the main room.
+    boxAt(0, mainFace + 7, 0, 28, 15, 46, house.wall, 'plaster');
+    scene.quad(P(-17, mainFace - 1, 54), P(17, mainFace - 1, 54),
+      P(17, mainFace + 16, 46), P(-17, mainFace + 16, 46), house.roof, alpha, { tex: 'roof' });
+    doorAt(0, mainFace + 15, 16, 36, '#33597E');
+    winAt(-mainW * 0.32, mainFace, h * 0.52, 9, 12);
+    winAt(mainW * 0.32, mainFace, h * 0.52, 9, 12);
+    for (let i = 0; i < 7; i++) { // icicles on the front eave
+      const ix = -hw2 * 0.85 + i * hw2 * 0.28, len = 11 + (i % 3) * 4;
+      for (let k = 0; k < 5; k++) {
         const a0 = (k / 5) * 6.283, a1 = ((k + 1) / 5) * 6.283;
-        scene.tri(P(ix + Math.cos(a0) * 2.4, hd - 1 + Math.sin(a0) * 2.4, h + 1),
-          P(ix + Math.cos(a1) * 2.4, hd - 1 + Math.sin(a1) * 2.4, h + 1),
-          P(ix, hd - 1, h + 1 - len), '#CFE8F4', alpha * 0.92);
+        scene.tri(P(ix + Math.cos(a0) * 2.4, mainY + hd2 - 1 + Math.sin(a0) * 2.4, h + 1),
+          P(ix + Math.cos(a1) * 2.4, mainY + hd2 - 1 + Math.sin(a1) * 2.4, h + 1),
+          P(ix, mainY + hd2 - 1, h + 1 - len), '#CFE8F4', alpha * 0.92);
       }
     }
-    // Firewood stack + sled by the door.
+    // Side wings with snow-capped flat roofs.
+    for (const sx of [-1, 1]) {
+      boxAt(sx * (w / 2 - 12), 10, 0, 24, d * 0.54, rh * 0.5, house.wall, 'plaster', '#FFFFFF');
+      boxAt(sx * (w / 2 - 12), 10, rh * 0.5, 28, d * 0.54 + 4, 5, house.roof, 'roof', '#FFFFFF');
+    }
+    // South gate wall with a gap, gate posts and a little cap roof.
+    const gateY = d / 2 - 4, segW = (w - 30) / 2;
+    boxAt(-(15 + segW / 2), gateY, 0, segW, 8, 34, '#B8A888', 'stone');
+    boxAt(15 + segW / 2, gateY, 0, segW, 8, 34, '#B8A888', 'stone');
+    for (const gx of [-16, 16]) boxAt(gx, gateY, 0, 7, 9, 46, '#8A7A66', 'stone');
+    scene.quad(P(-22, gateY - 8, 52), P(22, gateY - 8, 52), P(22, gateY, 60), P(-22, gateY, 60),
+      house.roof, alpha, { tex: 'roof' });
+    scene.quad(P(22, gateY + 8, 52), P(-22, gateY + 8, 52), P(-22, gateY, 60), P(22, gateY, 60),
+      house.roof, alpha, { tex: 'roof' });
+    for (const sx of [-1, 1]) // wing windows on the south face
+      winAt(sx * (w / 2 - 12), 10 + d * 0.27 + 1.4, rh * 0.26, 10, 13);
+    boxAt(-8, gateY, 0, 14, 4, 38, '#7A4A26', 'wood'); // gate leaf ajar
+    // Firewood stacked in the yard, kang chimney smoking.
     for (let r2 = 0; r2 < 3; r2++) {
-      const q = P(-w * 0.40, d / 2 + 8, 0);
+      const q = P(-w * 0.36, 18, 0);
       scene.beam([q[0] - 10, q[1], z + 5 + r2 * 8], [q[0] + 10, q[1], z + 5 + r2 * 8], 3.8, '#6D4A2A', alpha);
     }
+    chimneyAt(mainW * 0.28, mainY, rh - 18, rh + 18, true);
+    return;
   }
 
-  // Chimney: fat stone stack in the snow, slim elsewhere; smoke
-  // puffs drift from every lit hearth.
-  if (house.chimney || house.style === 'frostcamp' || house.style === 'pinehollow') {
-    const fat = house.style === 'frostcamp';
-    const cp = P(w * 0.26, 0, 0);
-    scene.box(cp[0], cp[1], z + rh - 16, fat ? 15 : 10, fat ? 15 : 10, fat ? 34 : 28,
-      fat ? '#7A8A96' : '#9A8A7A', yaw, null, alpha, { tex: 'stone' });
-    scene.box(cp[0], cp[1], z + rh + (fat ? 16 : 10), fat ? 18 : 13, fat ? 18 : 13, 4,
-      house.style === 'frostcamp' ? '#FFFFFF' : '#6D5A48', yaw, null, alpha);
-    if (alpha > 0.5) for (let i = 0; i < 3; i++) {
-      const rise = ((scene.time * 11 + house.seed * 70 + i * 23) % 58);
-      scene.sphere(cp[0] + rise * 0.24, cp[1] - rise * 0.10, z + rh + 22 + rise,
-        5 + rise * 0.17, '#E8EEF2', alpha * 0.34 * (1 - rise / 70), 5 + rise * 0.13, 6);
+  // Brinehaven haicaofang and Pine Hollow mukeleng share a pitched
+  // main room; materials and details name the tradition.
+  const wallTex = house.style === 'pinehollow' ? 'wood' : 'stone';
+  boxAt(0, 0, 0, w + 5, d + 5, 7, '#8A7A66', 'stone'); // footing
+  scene.box(house.x, house.y, z, w, d, h, house.wall, yaw, null, alpha, { tex: wallTex });
+  pitched(0, 0, w, d, h, rh, house.roof,
+    house.style === 'pinehollow' ? 'wood' : 'needle', house.wall);
+
+  if (house.style === 'brinehaven') {
+    // Jiaodong sea-grass house: thick stone walls, small windows,
+    // steep layered seagrass thatch with a fat eave and mud ridge.
+    for (const t of [0.28, 0.52, 0.76]) { // thatch layer bands
+      const ly = (d / 2 + 7) * (1 - t), lz = h + (rh - h) * t + 2.5;
+      scene.quad(P(-w / 2 - 6, ly, lz), P(w / 2 + 6, ly, lz),
+        P(w / 2 + 6, ly - 7, lz + (rh - h) * 0.1), P(-w / 2 - 6, ly - 7, lz + (rh - h) * 0.1),
+        '#57572F', alpha * 0.9, { tex: 'needle' });
+      scene.quad(P(w / 2 + 6, -ly, lz), P(-w / 2 - 6, -ly, lz),
+        P(-w / 2 - 6, -ly + 7, lz + (rh - h) * 0.1), P(w / 2 + 6, -ly + 7, lz + (rh - h) * 0.1),
+        '#57572F', alpha * 0.9, { tex: 'needle' });
+    }
+    boxAt(0, d / 2 + 6, h - 6, w + 16, 9, 10, '#4E4E2A', 'needle'); // thick eave
+    boxAt(0, -d / 2 - 6, h - 6, w + 16, 9, 10, '#4E4E2A', 'needle');
+    scene.beam(P(-w / 2 - 7, 0, rh + 3), P(w / 2 + 7, 0, rh + 3), 4.2, '#8A7A5A', alpha); // mud ridge
+    door(0, 16, 36, '#1F7A8C');
+    win(-w * 0.32, h * 0.55, 10, 14); win(w * 0.32, h * 0.55, 10, 14); // small windows
+    // Stone courtyard wall with a gate gap in front.
+    const cy2 = d / 2 + 26, segW = (w - 24) / 2;
+    boxAt(-(12 + segW / 2), cy2, 0, segW, 6, 20, '#9A8F7D', 'stone');
+    boxAt(12 + segW / 2, cy2, 0, segW, 6, 20, '#9A8F7D', 'stone');
+    for (let i = 0; i < 3; i++) { // salt sacks and a white pile
+      const q = P(w * 0.38, d / 2 + 12 + (i % 2) * 8, 0);
+      scene.sphere(q[0], q[1], z + 6 + Math.floor(i / 2) * 9, 8, '#EFE6D2', alpha, 6, 6, 'salt');
+    }
+    const pile = P(-w * 0.42, d / 2 + 14, 0);
+    scene.cone(pile[0], pile[1], z, 14, 17, '#FFFFFF', 8, house.seed, alpha, 'salt');
+    if (house.chimney) chimneyAt(w * 0.3, 0, rh - 14, rh + 12, false);
+  } else {
+    // Mukeleng: whole logs stacked well-log style — horizontal log
+    // courses on every wall, log ends crossing at the corners,
+    // steep shingle roof with moss, porch and woodpile.
+    for (let i = 0; i < 7; i++) {
+      const zz = 6 + i * (h - 10) / 6, col = i % 2 ? '#7A5230' : '#8A6238';
+      scene.beam(P(-w / 2 - 3, d / 2 + 1, zz), P(w / 2 + 3, d / 2 + 1, zz), 3.4, col, alpha);
+      scene.beam(P(w / 2 + 3, -d / 2 - 1, zz), P(-w / 2 - 3, -d / 2 - 1, zz), 3.4, col, alpha);
+      scene.beam(P(-w / 2 - 1, -d / 2 - 3, zz), P(-w / 2 - 1, d / 2 + 3, zz), 3.4, col, alpha);
+      scene.beam(P(w / 2 + 1, d / 2 + 3, zz), P(w / 2 + 1, -d / 2 - 3, zz), 3.4, col, alpha);
+    }
+    for (const cx of [-w / 2, w / 2]) for (let i = 0; i < 5; i++) {
+      const q = P(cx, d / 2 + 2, 0);
+      scene.cylinder(q[0], q[1], z + 6 + i * (h / 5), 4.6, 4.6, 5,
+        i % 2 ? '#C9A876' : '#96754E', 7, true, alpha, 'wood');
+    }
+    door(0, 16, 36, '#4A3626');
+    win(-w * 0.30, h * 0.55, 12, 15); win(w * 0.30, h * 0.55, 12, 15);
+    // Porch on two posts with a lean-to roof and steps.
+    for (const px of [-18, 18]) {
+      const q = P(px, d / 2 + 18, 0);
+      scene.cylinder(q[0], q[1], z, 2.6, 2.6, 42, '#5A3E22', 6, true, alpha);
+    }
+    scene.quad(P(-24, d / 2 - 2, 54), P(24, d / 2 - 2, 54),
+      P(24, d / 2 + 22, 43), P(-24, d / 2 + 22, 43), house.roof, alpha, { tex: 'wood' });
+    boxAt(0, d / 2 + 10, 0, 26, 14, 5, '#8A7A66', 'stone');
+    for (let i = 0; i < 4; i++) { // moss on the steep roof
+      const mx = -w * 0.38 + i * w * 0.24 + house.seed * 8;
+      scene.tri(P(mx, d / 2 + 5, h + 2), P(mx + 16, d / 2 + 5, h + 2),
+        P(mx + 8, d * 0.18, h + (rh - h) * 0.68), '#4E7D3A', alpha * 0.85);
+    }
+    for (let r2 = 0; r2 < 3; r2++) for (let i = 0; i < 4 - r2; i++) {
+      const q = P(w * 0.42 + (i - 1.5) * 3, d / 2 + 10 + r2 * 3, 0);
+      scene.sphere(q[0], q[1], z + 5 + r2 * 8, 3.8, '#C9A876', alpha, 3.8, 6, 'wood');
+    }
+    chimneyAt(w * 0.26, 0, rh - 16, rh + 14, false);
+  }
+}
+
+// Shared town furniture: well, market stalls, drying racks, carts,
+// hitching rails, pens, woodpiles, sleds, ice and jars — the
+// working centre each settlement plan is built around.
+function buildTownProps(scene, state) {
+  const focusX = state.screen === 'title' && state.camera.focusX != null ? state.camera.focusX : state.player.x;
+  const focusY = state.screen === 'title' && state.camera.focusY != null ? state.camera.focusY : state.player.y;
+  for (const prop of state.world.townProps) {
+    if (dist(focusX, focusY, prop.x, prop.y) > 1500) continue;
+    if (dist(scene.proj.pose.cx, scene.proj.pose.cy, prop.x, prop.y) < 60) continue;
+    const z = heightAt(prop.x, prop.y);
+    const alpha = occluderAlpha(scene, prop.x, prop.y, 90, 0.12);
+    const c = Math.cos(prop.yaw), s = Math.sin(prop.yaw);
+    const P = (lx, ly, lz) => [prop.x + lx * c - ly * s, prop.y + lx * s + ly * c, z + lz];
+    const boxAt = (lx, ly, lz, bw, bd, bh, col, tex, topCol) => {
+      const q = P(lx, ly, 0);
+      scene.box(q[0], q[1], z + lz, bw, bd, bh, col, prop.yaw, topCol || null, alpha, tex ? { tex } : undefined);
+    };
+    if (alpha > 0.5) scene.shadow(prop.x, prop.y, z, 26, 0.15);
+    if (prop.kind === 'well') {
+      scene.cylinder(prop.x, prop.y, z, 17, 15, 18, '#9A8F7D', 10, false, alpha, 'stone');
+      scene.cylinder(prop.x, prop.y, z + 15, 13, 13, 3, '#1E3A44', 10, true, alpha);
+      for (const px of [-16, 16]) {
+        const q = P(px, 0, 0);
+        scene.cylinder(q[0], q[1], z, 2.4, 2.4, 44, '#6D4A2A', 6, true, alpha);
+      }
+      scene.beam(P(-16, 0, 40), P(16, 0, 40), 2.2, '#6D4A2A', alpha);
+      scene.quad(P(-22, -13, 44), P(22, -13, 44), P(22, 0, 56), P(-22, 0, 56), '#8A6238', alpha, { tex: 'wood' });
+      scene.quad(P(22, 13, 44), P(-22, 13, 44), P(-22, 0, 56), P(22, 0, 56), '#8A6238', alpha, { tex: 'wood' });
+      scene.beam(P(0, 0, 40), P(0, 0, 24), 0.9, '#4A3626', alpha);
+      boxAt(0, 0, 15, 10, 10, 9, '#7A5230', 'wood');
+    } else if (prop.kind === 'stall') {
+      boxAt(0, 0, 0, 46, 24, 18, '#8A6238', 'wood');
+      for (const [px, py] of [[-22, -11], [22, -11], [-22, 11], [22, 11]]) {
+        const q = P(px, py, 0);
+        scene.cylinder(q[0], q[1], z, 2, 2, 46, '#6D4A2A', 5, true, alpha);
+      }
+      const cols = ['#C9452C', '#F2EAD8', '#1F7A8C', '#F2B33D'];
+      for (let i = 0; i < 4; i++) {
+        const x0 = -26 + i * 13;
+        scene.quad(P(x0, -16, 46), P(x0 + 13, -16, 46), P(x0 + 13, 0, 58), P(x0, 0, 58),
+          cols[(i + Math.floor(prop.seed * 4)) % 4], alpha);
+        scene.quad(P(x0 + 13, 16, 46), P(x0, 16, 46), P(x0, 0, 58), P(x0 + 13, 0, 58),
+          cols[(i + Math.floor(prop.seed * 4)) % 4], alpha);
+      }
+      for (let i = 0; i < 5; i++) {
+        const q = P(-16 + i * 8, (i % 2) * 8 - 4, 0);
+        scene.sphere(q[0], q[1], z + 22, 4.6, cols[i % 4], alpha, 4, 6);
+      }
+    } else if (prop.kind === 'rack') {
+      for (const px of [-24, 24]) {
+        const q = P(px, 0, 0);
+        scene.cylinder(q[0], q[1], z, 2.2, 2.2, 42, '#6D4A2A', 5, true, alpha);
+      }
+      scene.beam(P(-26, 0, 40), P(26, 0, 40), 1.8, '#6D4A2A', alpha);
+      for (let i = 0; i < 6; i++) {
+        const fx = -20 + i * 8;
+        scene.tri(P(fx - 3, 0, 39), P(fx + 3, 0, 39), P(fx, 0, 22), i % 2 ? '#B8D4DE' : '#7FB3C4', alpha * 0.95);
+      }
+    } else if (prop.kind === 'cart') {
+      boxAt(0, 0, 14, 52, 30, 8, '#8A6238', 'wood');
+      boxAt(0, -14, 22, 52, 4, 14, '#7A5230', 'wood');
+      boxAt(0, 14, 22, 52, 4, 14, '#7A5230', 'wood');
+      for (const sx of [-1, 1]) {
+        const cen = P(0, sx * 17, 15);
+        for (let i = 0; i < 8; i++) {
+          const a0 = (i / 8) * 6.283, a1 = ((i + 1) / 8) * 6.283;
+          scene.tri(cen, P(Math.cos(a0) * 15, sx * 17, 15 + Math.sin(a0) * 15),
+            P(Math.cos(a1) * 15, sx * 17, 15 + Math.sin(a1) * 15), '#5A3E22', alpha);
+        }
+      }
+      scene.beam(P(26, -8, 16), P(52, -12, 8), 2, '#6D4A2A', alpha);
+      scene.beam(P(26, 8, 16), P(52, 12, 8), 2, '#6D4A2A', alpha);
+      for (let i = 0; i < 3; i++) {
+        const q = P(-14 + i * 14, 0, 0);
+        scene.sphere(q[0], q[1], z + 28, 9, '#EFE6D2', alpha, 7, 6, 'salt');
+      }
+    } else if (prop.kind === 'crates') {
+      boxAt(-10, 0, 0, 20, 20, 18, '#A87C4A', 'wood');
+      boxAt(12, 4, 0, 18, 18, 16, '#96754E', 'wood');
+      boxAt(0, 2, 18, 17, 17, 15, '#B8915C', 'wood');
+    } else if (prop.kind === 'hitch') {
+      for (const px of [-26, 0, 26]) {
+        const q = P(px, 0, 0);
+        scene.cylinder(q[0], q[1], z, 2.4, 2.4, 26, '#6D4A2A', 5, true, alpha);
+      }
+      scene.beam(P(-28, 0, 24), P(28, 0, 24), 2, '#8A6238', alpha);
+      scene.beam(P(-28, 0, 14), P(28, 0, 14), 1.6, '#8A6238', alpha);
+    } else if (prop.kind === 'pen') {
+      const pts = [[-42, -30], [42, -30], [42, 30], [-42, 30]];
+      for (let i = 0; i < 4; i++) {
+        const [x0, y0] = pts[i], [x1, y1] = pts[(i + 1) % 4];
+        for (let k = 0; k <= 3; k++) {
+          const q = P(x0 + (x1 - x0) * k / 3, y0 + (y1 - y0) * k / 3, 0);
+          scene.box(q[0], q[1], z, 3.4, 3.4, 17, '#8A6238', prop.yaw, null, alpha, { tex: 'wood' });
+        }
+        scene.beam(P(x0, y0, 14), P(x1, y1, 14), 1.7, '#8A6238', alpha);
+        scene.beam(P(x0, y0, 8), P(x1, y1, 8), 1.5, '#8A6238', alpha);
+      }
+      scene.cone(prop.x, prop.y, z, 20, 26, '#D9B96A', 8, prop.seed, alpha, 'dirt');
+    } else if (prop.kind === 'woodpile') {
+      for (let r2 = 0; r2 < 4; r2++) for (let i = 0; i < 5 - r2; i++) {
+        const q = P((i - 2 + r2 * 0.5) * 9, 0, 0);
+        scene.beam([q[0], q[1] - 16, z + 5 + r2 * 8], [q[0], q[1] + 16, z + 5 + r2 * 8],
+          3.8, r2 % 2 ? '#7A5230' : '#8A6238', alpha);
+      }
+    } else if (prop.kind === 'sled') {
+      for (const sy of [-13, 13]) {
+        scene.beam(P(-30, sy, 4), P(24, sy, 4), 2.4, '#5A3E22', alpha);
+        scene.beam(P(24, sy, 4), P(34, sy, 13), 2.4, '#5A3E22', alpha);
+      }
+      boxAt(0, 0, 9, 52, 30, 6, '#8A6238', 'wood');
+      for (let i = 0; i < 3; i++) {
+        const q = P(-15 + i * 15, 0, 0);
+        scene.sphere(q[0], q[1], z + 20, 9, '#D8C69C', alpha, 7, 6, 'plaster');
+      }
+    } else if (prop.kind === 'ice') {
+      for (let i = 0; i < 4; i++)
+        boxAt(-18 + (i % 2) * 24, -10 + Math.floor(i / 2) * 20, Math.floor(i / 3) * 16,
+          22, 18, 16, '#CFE8F4', 'snow');
+    } else if (prop.kind === 'jars') {
+      for (let i = 0; i < 4; i++) {
+        const q = P(-18 + i * 12, (i % 2) * 10 - 5, 0);
+        scene.cylinder(q[0], q[1], z, 7, 5, 16 + (i % 2) * 5, '#B3542E', 8, true, alpha, 'plaster');
+      }
     }
   }
 }
@@ -2320,6 +2550,7 @@ export function renderScene(ctx, state) {
     if (state.screen === 'title' && dist(pose.cx, pose.cy, house.x, house.y) < 300) continue;
     if (near(house.x, house.y, 1650)) buildHouse(scene, house);
   }
+  buildTownProps(scene, state);
   for (const tree of state.world.trees) {
     if (tree.x > 690 && tree.x < 1010 && tree.y > 2480 && tree.y < 2880) continue; // salt pans stay clear
     if (state.screen === 'title' && dist(pose.cx, pose.cy, tree.x, tree.y) < 240) continue;
@@ -2363,6 +2594,7 @@ export function renderScene(ctx, state) {
   for (const deco of state.world.decor) {
     if (!near(deco.x, deco.y, 820)) continue;
     if (dist(pose.cx, pose.cy, deco.x, deco.y) < 60) continue;
+    if (Math.abs(deco.x - 1300) < 122 && Math.abs(deco.y - 1400) < 335) continue; // forest main street clear
     const pb = paintBiomeAt(deco.x, deco.y);
     if (pb === 'forest' && deco.seed < 0.42) {
       buildShrub(scene, deco.x, deco.y, deco.seed, state.time);

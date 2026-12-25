@@ -126,7 +126,7 @@ export function findInteraction(state) {
       // while she is the objective, so E never talks to the wrong person.
       const elderQuest = npc.elder
         && (state.quest.stage === 'meet-elder' || state.quest.stage === 'return-home');
-      options.push({ kind: 'talk', npc, d: elderQuest ? raw * 0.3 : raw, label: `Talk to ${npc.name}` });
+      options.push({ kind: 'talk', npc, d: elderQuest ? raw - 1000 : raw, label: `Talk to ${npc.name}` });
     }
   }
   if (nearBeast(state)) {

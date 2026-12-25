@@ -15,6 +15,12 @@
 // 2. Travel: foot / Bramble the land-beast / Mirror Lake skiff; roads are
 //    faster, snow+sand slow boots. Code: player.js, vehicle.js, terrain.js.
 // 3. World: 5 towns, 5 towers, 16 landmarks, 48 crystals, day cycle.
+//    Towns are Chinese vernacular settlements, hand-planned in
+//    world-gen TOWN_PLANS/LANES/PROPS: Jiaodong sea-grass stone houses
+//    in a shore strip, Mongolian gers ringed round a well (doors
+//    south), mukeleng log houses along forest lanes, north-east
+//    courtyard compounds facing south, Xinjiang ayiwang earthen
+//    flat-roof blocks on narrow alleys; wells + market stalls in all.
 //    Code: world-gen.js, entities.js, render-world.js, minimap.js (M map).
 // 4. Systems depth: lit towers form a beam network (rotating beams +
 //    gold arcs, render-world.js/minimap.js) and T fast-travels between

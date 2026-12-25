@@ -72,13 +72,25 @@ back so the back never steals the tower or town ahead, side-offset
 composition with the surveyor at 43.5% across so the road and town
 open up on the right) and turns with **Z/X**
 or a mouse drag so you can look left and right as you travel. Five biomes, five identities
-you can name from one frame: white salt flat and turquoise sea at
-Brinehaven (shells, starfish, palms, whitewash, teal shutters, leveed salt pans with cone salt piles),
-golden flower meadow at Saltmere (blossom trees, wheat, Minecraft-style cross-plane pixel flowers and grass tufts, flower gardens),
-near-black pine floor at Pine Hollow (ferns, toadstools, log walls,
-moss roofs), blue-white snowfield at Frostcamp (ice cracks, snow-loaded
-pines, thick walls, tiny windows, fat chimneys, icicle eaves, falling snow) and orange dunes at Dunecamp (rolling ripple ridges, cacti,
-bones, flat-roof adobe with parapets, vigas and arched turquoise doors). Ground texture, vegetation,
+you can name from one frame, and every town is planned the way its
+Chinese vernacular tradition plans a settlement: Brinehaven is a shore
+strip of Jiaodong sea-grass houses (thick stone walls, small windows,
+steep layered seagrass thatch, salt storehouses by the leveed salt
+pans) along a coast lane with a market ground and well; Saltmere is a
+Mongolian ger camp — felt gers with uni roof poles, toono crown rings
+and painted doors all facing south, ringed round a central well,
+market stalls, hitching rails and a pen; Pine Hollow is mukeleng log
+houses (whole-log well-stacked walls, corner log ends, steep mossy
+shingle roofs, porches and woodpiles) in staggered rows along the
+forest main street; Frostcamp is north-east courtyard compounds
+sitting north and facing south (thick-walled main house with small
+windows and a kang chimney, side wings, gate in the south wall, snow
+yard); Dunecamp is Xinjiang ayiwang blocks (thick earthen perimeter
+rooms with flat roofs round an open inner courtyard, the raised
+central hall lit by its ayiwang skylight, grape trellis, arched gate)
+on a narrow-alley grid round the bazaar. Every town has its well,
+market stalls and lanes; settlement ground is kept clear of trees so
+the layout reads from the air. Ground texture, vegetation,
 architecture, weather particles and light colour all change with the
 region; snow and sand slow your boots, so choosing a route — which
 road, which bridge, road or beam or open water — is the game. All

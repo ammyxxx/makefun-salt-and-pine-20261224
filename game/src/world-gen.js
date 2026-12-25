@@ -10,26 +10,142 @@ import { makeRng, valueNoise, clamp, dist } from './random.js';
 export const WORLD = { w: 5200, h: 3400 };
 export const CRYSTAL_TOTAL = 48;
 
-// Five towns, five unmistakable identities: whitewashed salt coast,
-// golden flower meadow, dark pine hollow, blue-white snow camp and
-// orange adobe dunes. Roof, wall and plaza colours never repeat.
+// Five towns, five Chinese vernacular settlements (zhi: 以中国民居
+// 为底) — Jiaodong sea-grass stone houses in a shore strip, Mongolian
+// gers ringed round a well with every door south, north-east log
+// mukeleng along forest lanes, north-east courtyard compounds sitting
+// north and facing south, and Xinjiang ayiwang earthen flat-roof
+// blocks on narrow alleys. Roof, wall and plaza colours never repeat.
 export const TOWNS = [
-  { id: 'brinehaven', name: 'Brinehaven', x: 960, y: 2360, houses: 14, biome: 'beach',
-    roof: '#d94f3d', roofs: ['#d94f3d', '#c8452c', '#e0664a'],
-    walls: ['#ffffff', '#f4f7f5', '#eaf2f0'], plaza: ['#fdf6e0', '#f2e3ba'], plazaRing: '#1f7a8c' },
-  { id: 'saltmere', name: 'Saltmere', x: 2560, y: 1840, houses: 16, biome: 'meadow',
-    roof: '#b3542e', roofs: ['#b3542e', '#c96a35', '#a8432f'],
-    walls: ['#f7ecd4', '#f3e2c2', '#fbeecb'], plaza: ['#f0dcb0', '#dcc28e'], plazaRing: '#c98a3d' },
+  { id: 'brinehaven', name: 'Brinehaven', x: 960, y: 2360, houses: 12, biome: 'beach',
+    roof: '#6B6B3F', roofs: ['#6B6B3F', '#5D6338', '#7A7A48'],
+    walls: ['#9A8F7D', '#8A7E6B', '#A79B86'], plaza: ['#E8DCC0', '#D8C69C'], plazaRing: '#1F7A8C' },
+  { id: 'saltmere', name: 'Saltmere', x: 2560, y: 1840, houses: 14, biome: 'meadow',
+    roof: '#F2EAD8', roofs: ['#F2EAD8', '#EDE0C8', '#F7F1E2'],
+    walls: ['#F5EFE0', '#EFE4CC', '#FAF5E8'], plaza: ['#EAD9AC', '#DCC28E'], plazaRing: '#C9452C' },
   { id: 'pinehollow', name: 'Pine Hollow', x: 1300, y: 1400, houses: 12, biome: 'forest',
-    roof: '#2e5c40', roofs: ['#2e5c40', '#274f37', '#356848'],
-    walls: ['#8a6238', '#7a5230', '#96754e'], plaza: ['#6d5a3a', '#57462c'], plazaRing: '#18352F' },
-  { id: 'frostcamp', name: 'Frostcamp', x: 3980, y: 1120, houses: 10, biome: 'snow',
-    roof: '#3d6b96', roofs: ['#3d6b96', '#4a7bab', '#33597e'],
-    walls: ['#cfd8de', '#bcc9d2', '#dde6ea'], plaza: ['#eef6fa', '#cfe4f0'], plazaRing: '#5aa7d6' },
-  { id: 'dunecamp', name: 'Dunecamp', x: 4140, y: 2680, houses: 10, biome: 'desert',
-    roof: '#d97b2f', roofs: ['#d97b2f', '#c96a24', '#e88f3d'],
-    walls: ['#e8c39a', '#dfb47e', '#f0d0a4'], plaza: ['#f0d49a', '#e0b978'], plazaRing: '#b3542e' },
+    roof: '#6B4E2E', roofs: ['#6B4E2E', '#5D6338', '#7A5A36'],
+    walls: ['#8A6238', '#7A5230', '#96754E'], plaza: ['#8A7350', '#6D5A3A'], plazaRing: '#18352F' },
+  { id: 'frostcamp', name: 'Frostcamp', x: 3980, y: 1120, houses: 9, biome: 'snow',
+    roof: '#5A6B7A', roofs: ['#5A6B7A', '#4E5E6E', '#687888'],
+    walls: ['#C8B49A', '#BBA888', '#D4C2A6'], plaza: ['#EEF6FA', '#CFE4F0'], plazaRing: '#5AA7D6' },
+  { id: 'dunecamp', name: 'Dunecamp', x: 4140, y: 2680, houses: 12, biome: 'desert',
+    roof: '#D9B98A', roofs: ['#D9B98A', '#CEAA76', '#E4C69A'],
+    walls: ['#E0BE92', '#D4AE7E', '#EAC9A0'], plaza: ['#F0D49A', '#E0B978'], plazaRing: '#1F9E8C' },
 ];
+
+// Hand-planned settlement layouts, offsets from each town centre:
+// [dx, dy, frontYaw, footprintW, footprintD]. Front yaw: 0 = door
+// faces south (+y), -PI/2 east, PI/2 west, PI north. No more houses
+// sprinkled on a ring: each plan follows its dwelling tradition —
+// shore strip, ger ring, lane rows, south-facing compounds, alley
+// blocks — around a shared well / market ground.
+const S = 0, E = -Math.PI / 2, W = Math.PI / 2, N = Math.PI;
+export const TOWN_PLANS = {
+  // Jiaodong haicaofang: two rows along the shore lane (ridge parallel
+  // to the coast, doors east away from the sea wind), an inland row
+  // facing back, salt storehouses south by the pans.
+  brinehaven: [
+    [-205, -245, E, 92, 60], [-190, -165, E, 96, 62], [-195, -75, E, 92, 60],
+    [-180, 15, E, 96, 62], [-60, -300, E, 88, 58], [-20, 185, E, 88, 58],
+    [175, -225, W, 92, 60], [225, -150, W, 96, 62], [225, 50, W, 92, 60],
+    [250, 140, W, 96, 62], [35, 285, N, 100, 64], [145, 295, N, 100, 64],
+  ],
+  // Mongolian ger camp: two rings round the central well and market,
+  // every door due south whatever side of the ring the ger stands on.
+  saltmere: [
+    [109, 156, S, 80, 80], [33, 187, S, 84, 84], [-49, 184, S, 80, 80],
+    [-122, 146, S, 84, 84], [-168, 89, S, 80, 80], [109, -156, S, 84, 84],
+    [156, -109, S, 80, 80], [-89, -168, S, 80, 80], [184, 204, S, 84, 84],
+    [85, 262, S, 80, 80], [-29, 273, S, 84, 84], [-137, 238, S, 80, 80],
+    [-222, 162, S, 84, 84], [194, -194, S, 80, 80],
+  ],
+  // Mukeleng log houses: staggered rows either side of the forest
+  // main street, fronts to the lane, one storehouse at the north end.
+  pinehollow: [
+    [-175, -240, E, 94, 64], [-180, -145, E, 98, 66], [-175, -50, E, 94, 64],
+    [-180, 55, E, 98, 66], [-175, 150, E, 94, 64], [-195, 235, E, 98, 66],
+    [175, -195, W, 94, 64], [180, -100, W, 98, 66], [175, 0, W, 94, 64],
+    [180, 100, W, 98, 66], [175, 200, W, 94, 64], [250, -265, W, 100, 66],
+  ],
+  // North-east courtyard compounds: main house on the north side,
+  // wings east and west, gate in the south wall — every compound
+  // sits north and faces south, in two clusters clear of the road.
+  frostcamp: [
+    [-250, -215, S, 122, 96], [-90, -255, S, 126, 98], [75, -290, S, 122, 96],
+    [-300, 65, S, 122, 96], [-125, 200, S, 126, 98], [25, 225, S, 122, 96],
+    [225, 75, S, 126, 98], [300, 25, S, 118, 94], [-75, 295, S, 122, 96],
+  ],
+  // Ayiwang blocks: dense earthen compounds on a narrow-alley grid
+  // round the bazaar ground, gates opening onto the alleys.
+  dunecamp: [
+    [-225, -225, S, 94, 82], [-125, -225, S, 96, 84], [125, -225, S, 96, 84],
+    [250, -75, W, 94, 82], [-300, -50, E, 92, 82], [300, -25, W, 92, 82],
+    [-225, 175, N, 94, 82], [-125, 175, N, 96, 84], [125, 200, N, 96, 84],
+    [225, 225, N, 94, 82], [-50, 275, N, 96, 84], [75, 275, N, 96, 84],
+  ],
+};
+
+// Town lanes (visual street pattern inside the walkable plaza disc):
+// shore lane, ger ring, forest side lanes, compound rows, alley grid.
+export const TOWN_LANES = {
+  brinehaven: [
+    [[-118, -330], [-128, -120], [-122, 90], [-95, 210]],
+    [[-122, -40], [0, -25], [118, -60]],
+    [[-95, 210], [-30, 300], [90, 315]],
+    [[118, -300], [128, -60], [122, 150]],
+  ],
+  saltmere: [
+    Array.from({ length: 17 }, (_, i) => {
+      const a = (i / 16) * Math.PI * 2;
+      return [Math.cos(a) * 218, Math.sin(a) * 205];
+    }),
+    [[0, 205], [5, 320]], [[-218, 0], [-330, 15]], [[218, 0], [330, -10]],
+  ],
+  pinehollow: [
+    [[-105, -320], [-108, 320]], [[105, -320], [108, 320]],
+    [[-180, -95], [180, -95]], [[-180, 105], [180, 105]],
+  ],
+  frostcamp: [
+    [[-330, -150], [150, -215]], [[-340, 25], [330, 155]],
+    [[-170, -300], [-185, 300]], [[115, -330], [130, 290]],
+  ],
+  dunecamp: [
+    [[-192, -290], [-192, 290]], [[-64, -290], [-64, 290]],
+    [[64, -290], [64, 290]], [[192, -290], [192, 290]],
+    [[-320, -152], [320, -152]], [[-320, 8], [320, 8]], [[-320, 158], [320, 158]],
+  ],
+};
+
+// Shared town furniture: the well and market ground every settlement
+// is planned around, plus each tradition's working clutter.
+export const TOWN_PROPS = {
+  brinehaven: [
+    ['well', 55, 95, 0], ['stall', 105, 130, -0.4], ['stall', 150, 75, 0.3],
+    ['rack', -105, 75, 0.2], ['rack', -100, 135, -0.15], ['cart', 30, 155, 0.7],
+    ['crates', -95, -105, 0.4], ['stall', 15, 150, -0.2],
+  ],
+  saltmere: [
+    ['well', -15, 70, 0], ['stall', 65, 85, -0.5], ['stall', -80, 95, 0.4],
+    ['hitch', -40, 105, 0], ['hitch', 50, 110, 0.2], ['cart', -110, -35, 1.1],
+    ['pen', 135, 105, 0.3], ['crates', 95, -60, 0.6],
+  ],
+  pinehollow: [
+    ['well', 58, -45, 0], ['stall', -62, 85, 0.15], ['stall', 62, 85, -0.15],
+    ['woodpile', -105, -190, 0], ['woodpile', 105, 150, 0.4],
+    ['cart', 0, 185, 0.1], ['crates', -60, -150, 0.5],
+  ],
+  frostcamp: [
+    ['well', -95, 115, 0], ['stall', -175, 80, 0.5], ['stall', -25, 160, -0.3],
+    ['sled', 95, 60, 0.8], ['woodpile', -215, -120, 0.2],
+    ['ice', 160, -60, 0.4], ['cart', -180, 190, 1.2],
+  ],
+  dunecamp: [
+    ['well', -55, 85, 0], ['stall', -105, 35, 0.2], ['stall', -35, 125, 0],
+    ['stall', 45, 95, -0.2], ['cart', -150, -120, 0.9],
+    ['jars', 155, -125, 0.3], ['crates', -65, -130, 0.7],
+  ],
+};
 
 export const TOWERS = [
   { id: 'brinewatch', name: 'Brinewatch Tower', short: 'Brinewatch', x: 760, y: 1980, banner: '#ef6f53' },
@@ -276,7 +392,7 @@ export function buildWorld(seed = 20261224) {
   const rng = makeRng(seed);
   const world = {
     trees: [], rocks: [], houses: [], decor: [], crystals: [],
-    npcs: [], animals: [], mountains: [], lamps: [], signs: [],
+    npcs: [], animals: [], mountains: [], lamps: [], signs: [], townProps: [],
     bridges: findBridges(), blockers: [],
   };
   const clearOfRoad = (x, y, pad) => roadDistance(x, y) > pad;
@@ -297,26 +413,28 @@ export function buildWorld(seed = 20261224) {
     world.blockers.push({ x, y: y + s * 0.18, r: s * 0.52 });
   }
 
-  // Houses ring each town square, fronts facing the plaza.
+  // Houses follow each town's hand-planned settlement layout
+  // (TOWN_PLANS): shore strip, ger ring, lane rows, south-facing
+  // compounds, alley blocks — fronts, footprints and blockers all
+  // come from the plan, so the aerial read is deliberate.
   for (const town of TOWNS) {
-    for (let i = 0; i < town.houses; i++) {
-      for (let tries = 0; tries < 160; tries++) {
-        const ang = (i / town.houses) * Math.PI * 2 + rng() * 0.5;
-        const rad = 108 + rng() * 195;
-        const x = town.x + Math.cos(ang) * rad;
-        const y = town.y + Math.sin(ang) * rad * 0.78;
-        if (!isWalkable(x, y) || !clearOfRoad(x, y, 52)) continue;
-        if (world.houses.some((h) => dist(x, y, h.x, h.y) < 72)) continue;
-        const house = {
-          x, y, w: 58 + rng() * 26, h: 46 + rng() * 18,
-          roof: town.roofs[Math.floor(rng() * town.roofs.length)],
-          wall: town.walls[Math.floor(rng() * town.walls.length)],
-          style: town.id,
-          chimney: rng() > 0.45, seed: rng(),
-        };
-        world.houses.push(house);
-        world.blockers.push({ x, y: y + 6, r: 40 });
-        break;
+    for (const [dx, dy, yaw, w, h] of TOWN_PLANS[town.id]) {
+      const x = town.x + dx, y = town.y + dy;
+      const house = {
+        x, y, w, h, yaw,
+        roof: town.roofs[Math.floor(rng() * town.roofs.length)],
+        wall: town.walls[Math.floor(rng() * town.walls.length)],
+        style: town.id,
+        chimney: rng() > 0.35, seed: rng(),
+      };
+      world.houses.push(house);
+      world.blockers.push({ x, y: y + 6, r: Math.min(w, h) * 0.52 });
+    }
+    for (const [kind, dx, dy, yaw] of TOWN_PROPS[town.id]) {
+      const prop = { kind, x: town.x + dx, y: town.y + dy, yaw, town: town.id, seed: rng() };
+      world.townProps.push(prop);
+      if (kind === 'well' || kind === 'stall' || kind === 'cart') {
+        world.blockers.push({ x: prop.x, y: prop.y, r: kind === 'well' ? 22 : 26 });
       }
     }
     world.lamps.push({ x: town.x - 52, y: town.y - 30 }, { x: town.x + 52, y: town.y + 34 });
@@ -350,7 +468,19 @@ export function buildWorld(seed = 20261224) {
     const y = 60 + rng() * (WORLD.h - 120);
     let biome = biomeAt(x, y);
     if (WATER_BIOMES.has(biome) || !clearOfRoad(x, y, 58) || !clearOfPlaces(x, y, 150)) continue;
-    if (world.houses.some((h) => dist(x, y, h.x, h.y) < 92)) continue; // never inside a roof
+    if (world.houses.some((h) => dist(x, y, h.x, h.y) < 112)) continue; // never inside a roof
+    // Settlement ground stays open: no trees inside the ger ring,
+    // courtyard compounds or ayiwang alleys, and the forest main
+    // street and shore lane stay clear so the layout reads.
+    let inTown = false;
+    for (const town of TOWNS) {
+      const dx = x - town.x, dy = y - town.y;
+      if ((town.id === 'saltmere' || town.id === 'frostcamp' || town.id === 'dunecamp')
+        && Math.hypot(dx, dy) < 325) inTown = true;
+      if (town.id === 'pinehollow' && Math.abs(dx) < 118 && Math.abs(dy) < 335) inTown = true;
+      if (town.id === 'brinehaven' && Math.abs(dx + 122) < 58 && Math.abs(dy) < 335) inTown = true;
+    }
+    if (inTown) continue;
     // Town-edge vegetation follows the town's biome (matches the
     // painted ground disc), so no green round trees in the snow camp
     // and blossom, not plain green, around Saltmere.
