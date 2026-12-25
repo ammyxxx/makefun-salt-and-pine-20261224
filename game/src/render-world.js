@@ -570,7 +570,7 @@ class Scene {
     nx /= nl; ny /= nl; nz /= nl;
     const cx = (a[0] + b[0] + c[0]) / 3, cy = (a[1] + b[1] + c[1]) / 3, cz = (a[2] + b[2] + c[2]) / 3;
     const viewDot = nx * (this.proj.pose.cx - cx) + ny * (this.proj.pose.cy - cy) + nz * (this.proj.pose.cz - cz);
-    if (viewDot <= 0 && alpha >= 1) return;
+    if (viewDot <= 0 && (alpha >= 1 || (alpha <= 0.5 && !(opts && opts.doubleSided)))) return;
     // Texture UVs from world space, projected on the dominant axis
     // plane so ground, walls and roof slopes all carry the pattern
     // at a constant world scale (v runs down vertical faces).
@@ -649,13 +649,13 @@ class Scene {
     this.quad(P(hw, hd, 0), P(hw, -hd, 0), P(hw, -hd, h), P(hw, hd, h), color, alpha, opts);
     this.quad(P(-hw, -hd, 0), P(-hw, hd, 0), P(-hw, hd, h), P(-hw, -hd, h), color, alpha, opts);
   }
-  cone(x, y, z0, r, h, color, seg = 7, seed = 0, alpha = 1, tex = null) {
+  cone(x, y, z0, r, h, color, seg = 7, seed = 0, alpha = 1, tex = null, texScale = null) {
     const apex = [x, y, z0 + h];
     for (let i = 0; i < seg; i++) {
       const a0 = (i / seg) * Math.PI * 2 + seed, a1 = ((i + 1) / seg) * Math.PI * 2 + seed;
       this.tri([x + Math.cos(a0) * r, y + Math.sin(a0) * r, z0],
         [x + Math.cos(a1) * r, y + Math.sin(a1) * r, z0], apex, color, alpha,
-        tex ? { tex } : undefined);
+        tex ? { tex, texScale: texScale || undefined } : undefined);
     }
   }
   cylinder(x, y, z0, r0, r1, h, color, seg = 8, cap = true, alpha = 1, tex = null, glow = false) {
@@ -780,7 +780,7 @@ class Scene {
     const dx = Math.cos(ang), dy = Math.sin(ang);
     const px = -dy, py = dx;
     const ex = x + dx * len, ey = y + dy * len;
-    const opts = { bias: -240, noStroke: true, glow: true };
+    const opts = { bias: -240, noStroke: true, glow: true, doubleSided: true };
     this.quad([x, y, z - r0], [ex, ey, z - r1], [ex, ey, z + r1], [x, y, z + r0],
       color, alpha, opts);
     this.quad([x - px * r0, y - py * r0, z], [ex - px * r1, ey - py * r1, z],
@@ -812,7 +812,7 @@ class Scene {
       if (f.tex && f.alpha > 0.5 && (f.texAlways || (area > 900 && f.depth < 1450))) {
         this.fillTexture(ctx, f);
       }
-      if (!f.noStroke && area > 700) { ctx.strokeStyle = f.fill; ctx.lineWidth = 1.2; ctx.stroke(); }
+      if (!f.noStroke && f.alpha >= 0.5 && area > 700) { ctx.strokeStyle = f.fill; ctx.lineWidth = 1.2; ctx.stroke(); }
     }
     ctx.globalAlpha = 1;
   }
@@ -971,7 +971,7 @@ function buildTerrain(scene, state) {
       }
     }
   };
-  ring(62, 0, 880);
+  ring(52, 0, 880);
   ring(138, 800, 1950);
 }
 
@@ -1393,7 +1393,7 @@ function buildHarbour(scene, state) {
   for (let i = 0; i < 9; i++) {
     const a = -0.9 + i * 0.22;
     const rx = 535 + Math.cos(a) * 55, ry = py + Math.sin(a) * 150;
-    scene.sphere(rx, ry, -2, 17 + (i % 3) * 5, '#7E858C', 1, 13, 6, 'stone');
+    scene.cone(rx, ry, -8, 19 + (i % 3) * 5, 24 + (i % 3) * 4, '#7E858C', 7, i * 0.7, 1, 'stone', 90);
   }
   for (const lx of [590, 740, 900]) {
     scene.cylinder(lx, py - 17, 10, 1.8, 1.5, 42, '#3A3428', 5, true, 1);
@@ -1455,8 +1455,8 @@ function buildHouse(scene, house) {
   const w = house.w, d = house.h;
   const rh = (st.roofM + (house.seed - 0.5) * 0.3) * M; // >=3.1x person
   const h = rh * st.wallFrac;                              // wall top
-  let alpha = occluderAlpha(scene, house.x, house.y, 170, 0.06);
-  if (dist(scene.proj.pose.cx, scene.proj.pose.cy, house.x, house.y) < 165) alpha = Math.min(alpha, 0.14);
+  let alpha = occluderAlpha(scene, house.x, house.y, 170, 0.035);
+  if (dist(scene.proj.pose.cx, scene.proj.pose.cy, house.x, house.y) < 165) alpha = Math.min(alpha, 0.08);
   if (alpha > 0.5) scene.shadow(house.x, house.y, z, Math.max(w, d) * 0.62, 0.16);
   const c = Math.cos(yaw), s = Math.sin(yaw);
   const P = (lx, ly, lz) => [house.x + lx * c - ly * s, house.y + lx * s + ly * c, z + lz];
@@ -1555,7 +1555,7 @@ function buildHouse(scene, house) {
     let prev = null;
     for (let i = 0; i <= 8; i++) {
       const a = Math.PI * (0.08 + (i / 8) * 0.84);
-      const fx = Math.cos(a) * (r + 20), fy = Math.sin(a) * (r + 20);
+      const fx = Math.cos(a) * (r + 9), fy = Math.sin(a) * (r + 9);
       const q = P(fx, fy, 0);
       scene.box(q[0], q[1], z, 3.4, 3.4, 16, '#8A6238', yaw, null, alpha, { tex: 'wood' });
       if (prev && Math.abs(fx) > 14) {
@@ -1786,7 +1786,7 @@ function buildTownProps(scene, state) {
     if (dist(focusX, focusY, prop.x, prop.y) > 1500) continue;
     if (dist(scene.proj.pose.cx, scene.proj.pose.cy, prop.x, prop.y) < 60) continue;
     const z = heightAt(prop.x, prop.y);
-    const alpha = occluderAlpha(scene, prop.x, prop.y, 90, 0.12);
+    const alpha = occluderAlpha(scene, prop.x, prop.y, 90, 0.07);
     const c = Math.cos(prop.yaw), s = Math.sin(prop.yaw);
     const P = (lx, ly, lz) => [prop.x + lx * c - ly * s, prop.y + lx * s + ly * c, z + lz];
     const boxAt = (lx, ly, lz, bw, bd, bh, col, tex, topCol) => {
@@ -1964,13 +1964,13 @@ function buildPine(scene, x, y, z, H, seed, greens, alpha, time, detail) {
 }
 
 function buildTree(scene, tree, time) {
-  if (dist(scene.proj.pose.cx, scene.proj.pose.cy, tree.x, tree.y) < 58) return;
+  if (dist(scene.proj.pose.cx, scene.proj.pose.cy, tree.x, tree.y) < 88) return; // canopy never swallows the camera
   const z = heightAt(tree.x, tree.y);
   if (dist(scene.state.player.x, scene.state.player.y, tree.x, tree.y) < 760) {
     scene.shadow(tree.x, tree.y, z, 30 * (tree.s || 1), 0.17);
   }
   const sway = Math.sin(time * 1.1 + tree.seed * 9) * 0.9;
-  const alpha = occluderAlpha(scene, tree.x, tree.y, 105, 0.14);
+  const alpha = occluderAlpha(scene, tree.x, tree.y, 105, 0.07);
   const isPine = tree.kind === 'darkpine' || tree.kind === 'snowpine';
   const big = tree.seed > 0.9 && tree.kind !== 'cactus' && tree.kind !== 'palm';
   // Pine 5.29 m (big pine ~7.1 m); other trees scaled 0.70 overall.
@@ -1979,7 +1979,12 @@ function buildTree(scene, tree, time) {
     : 4 * M * 0.7 * (tree.s / 0.81) * (big ? 1.5 : 1);
   if (tree.kind === 'cactus') {
     scene.cylinder(tree.x, tree.y, z, 4.4, 3.3, H * 0.52, '#3E7D4E', 6, true, alpha);
-    scene.cylinder(tree.x + 8, tree.y, z + H * 0.22, 3, 2.5, H * 0.26, '#478A57', 6, true, alpha);
+    // Arms grow out of the trunk on horizontal elbows — never a
+    // free-standing green post beside the cactus (audit).
+    scene.beam([tree.x + 2, tree.y, z + H * 0.24], [tree.x + 9, tree.y, z + H * 0.24], 2.6, '#478A57', alpha);
+    scene.cylinder(tree.x + 9, tree.y, z + H * 0.24, 2.9, 2.4, H * 0.24, '#478A57', 6, true, alpha);
+    scene.beam([tree.x - 2, tree.y, z + H * 0.34], [tree.x - 8, tree.y, z + H * 0.34], 2.3, '#3E7D4E', alpha);
+    scene.cylinder(tree.x - 8, tree.y, z + H * 0.34, 2.6, 2.1, H * 0.18, '#3E7D4E', 6, true, alpha);
     scene.sphere(tree.x, tree.y, z + H * 0.55, 3, '#E07856', alpha);
     return;
   }
@@ -1990,7 +1995,7 @@ function buildTree(scene, tree, time) {
       scene.tri([tree.x + sway, tree.y, z + H * 0.82],
         [tree.x + Math.cos(a) * H * 0.42, tree.y + Math.sin(a) * H * 0.42, z + H * 0.62],
         [tree.x + Math.cos(a + 0.5) * H * 0.36, tree.y + Math.sin(a + 0.5) * H * 0.36, z + H * 0.68],
-        '#3E9E5F', alpha);
+        i % 2 ? '#358A50' : '#3E9E5F', alpha, { doubleSided: true });
     }
     return;
   }
@@ -2618,11 +2623,20 @@ function buildAnimal(scene, animal) {
   const z = heightAt(animal.x, animal.y);
   const yaw = animal.facing > 0 ? 0 : Math.PI;
   if (animal.kind === 'gull') {
-    const flap = Math.sin(animal.phase * 2) * 8;
+    // Wings span across the body (audit: both wings swept back
+    // into a white diamond that read as a floating rock).
+    const flap = Math.sin(animal.phase * 2) * 7;
     const gz = z + 62 + Math.sin(animal.phase) * 6;
-    scene.tri([animal.x, animal.y, gz], [animal.x - 22, animal.y - 13, gz + flap], [animal.x - 5, animal.y + 8, gz], '#F4F7F5');
-    scene.tri([animal.x, animal.y, gz], [animal.x - 5, animal.y - 8, gz], [animal.x - 22, animal.y + 13, gz + flap], '#E2EAE8');
-    scene.sphere(animal.x + 5, animal.y, gz, 5, '#FFFFFF');
+    const dir = animal.facing > 0 ? 1 : -1;
+    for (const side of [-1, 1]) {
+      scene.tri([animal.x + 4 * dir, animal.y, gz],
+        [animal.x - 6 * dir, animal.y + side * 24, gz + flap],
+        [animal.x - 9 * dir, animal.y + side * 3, gz],
+        side < 0 ? '#F4F7F5' : '#E2EAE8', 1, { doubleSided: true });
+    }
+    scene.sphere(animal.x, animal.y, gz, 6.5, '#FFFFFF', 1, 3.4, 8);
+    scene.sphere(animal.x + 8 * dir, animal.y, gz + 1.5, 3.4, '#FFFFFF', 1, 3, 7);
+    scene.cone(animal.x + 12 * dir, animal.y, gz - 1, 1.6, 5, '#F2B33D', 5);
     return;
   }
   const colors = { deer: '#A87C50', goat: '#D8D2C4', sheep: '#F1EBDD', fox: '#D97B2F' };
@@ -2935,8 +2949,8 @@ export function renderScene(ctx, state) {
     // Opening cinematic: no mountain face filling the frame edge.
     if (state.screen === 'title' && (dist(pose.cx, pose.cy, m.x, m.y) < 1150 || dist(focusX, focusY, m.x, m.y) < 1700)) continue;
     const z = heightAt(m.x, m.y);
-    scene.cone(m.x, m.y, z - 16, m.s * 2.6, m.s * 3.4, m.snow ? '#8A9AAD' : '#6E7E72', 7, m.x * 0.01, 1, 'stone');
-    if (m.snow) scene.cone(m.x, m.y, z + m.s * 2.2, m.s * 1.05, m.s * 1.25, '#F4FAFE', 7, m.x * 0.01, 1, 'snow');
+    scene.cone(m.x, m.y, z - 16, m.s * 2.6, m.s * 3.4, m.snow ? '#8A9AAD' : '#6E7E72', 7, m.x * 0.01, 1);
+    if (m.snow) scene.cone(m.x, m.y, z + m.s * 2.2, m.s * 1.05, m.s * 1.25, '#F4FAFE', 7, m.x * 0.01, 1);
   }
   for (const lm of LANDMARKS) {
     if (lm.kind === 'lake') continue;
@@ -2961,9 +2975,15 @@ export function renderScene(ctx, state) {
   }
   for (const rock of state.world.rocks) {
     if (!near(rock.x, rock.y, 1180)) continue;
+    if (dist(pose.cx, pose.cy, rock.x, rock.y) < 88) continue; // no boulder filling the sky
     const rz = heightAt(rock.x, rock.y);
     if (near(rock.x, rock.y, 760)) scene.shadow(rock.x, rock.y, rz, 13 * rock.s, 0.15);
-    scene.sphere(rock.x, rock.y, rz + 2.2 * rock.s, 10.5 * rock.s, rock.snow ? '#C9D6DE' : '#8A8D90', occluderAlpha(scene, rock.x, rock.y, 44, 0.25), 7 * rock.s, 6, rock.snow ? 'snow' : 'stone');
+    // Boulder mound with its base at ground level: no below-ground
+    // half for the painter sort to leak over sea/cliff silhouettes
+    // as a floating diamond (audit).
+    const ra = occluderAlpha(scene, rock.x, rock.y, 44, 0.12);
+    scene.cone(rock.x, rock.y, rz - 2, 12.5 * rock.s, 9.5 * rock.s, rock.snow ? '#C9D6DE' : '#8A8D90', 7, rock.seed * 6.28, ra, rock.snow ? 'snow' : 'stone', 70);
+    scene.cone(rock.x + 7 * rock.s, rock.y + 3 * rock.s, rz - 2, 7.5 * rock.s, 6.5 * rock.s, rock.snow ? '#B9CBD8' : '#7C7F83', 6, rock.seed * 9.1, ra, rock.snow ? 'snow' : 'stone', 70);
   }
   for (const crystal of state.world.crystals) {
     if (crystal.taken || !near(crystal.x, crystal.y, 1180)) continue;
@@ -3007,9 +3027,12 @@ export function renderScene(ctx, state) {
       buildGrassTuft(scene, deco.x, deco.y, deco.seed, state.time);
     }
   }
-  for (const animal of state.world.animals) if (near(animal.x, animal.y, 1080)) buildAnimal(scene, animal);
+  for (const animal of state.world.animals) {
+    if (near(animal.x, animal.y, 1080) && dist(pose.cx, pose.cy, animal.x, animal.y) > 96) buildAnimal(scene, animal);
+  }
   for (const npc of state.world.npcs) {
     if (!near(npc.x, npc.y, 1080)) continue;
+    if (dist(pose.cx, pose.cy, npc.x, npc.y) < 64) continue;
     if (near(npc.x, npc.y, 700)) scene.shadow(npc.x, npc.y, heightAt(npc.x, npc.y), 13, 0.20);
     buildPerson(scene, npc.x, npc.y, {
       coat: npc.color, skin: npc.look.skin, hair: npc.look.hair,

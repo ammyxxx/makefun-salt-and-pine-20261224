@@ -56,12 +56,14 @@ export const TOWN_PLANS = {
   ],
   // Mongolian ger camp: two rings round the central well and market,
   // every door due south whatever side of the ring the ger stands on.
+  // Ring spread x1.28 with 70-wide gers (audit: 80-wide gers on an
+  // 82 chord overlapped roofs and pen fences into each other).
   saltmere: [
-    [109, 156, S, 80, 80], [33, 187, S, 84, 84], [-49, 184, S, 80, 80],
-    [-122, 146, S, 84, 84], [-168, 89, S, 80, 80], [109, -156, S, 84, 84],
-    [156, -109, S, 80, 80], [-89, -168, S, 80, 80], [184, 204, S, 84, 84],
-    [85, 262, S, 80, 80], [-29, 273, S, 84, 84], [-137, 238, S, 80, 80],
-    [-222, 162, S, 84, 84], [194, -194, S, 80, 80],
+    [140, 200, S, 70, 70], [42, 239, S, 70, 70], [-63, 236, S, 70, 70],
+    [-156, 187, S, 70, 70], [-215, 114, S, 70, 70], [140, -200, S, 70, 70],
+    [200, -140, S, 70, 70], [-114, -215, S, 70, 70], [236, 261, S, 70, 70],
+    [109, 335, S, 70, 70], [-37, 349, S, 70, 70], [-175, 305, S, 70, 70],
+    [-284, 207, S, 70, 70], [248, -248, S, 70, 70],
   ],
   // Mukeleng log houses: staggered rows either side of the forest
   // main street, fronts to the lane, one storehouse at the north end.
@@ -77,15 +79,15 @@ export const TOWN_PLANS = {
   frostcamp: [
     [-250, -215, S, 122, 96], [-90, -255, S, 126, 98], [75, -290, S, 122, 96],
     [-300, 65, S, 122, 96], [-125, 200, S, 126, 98], [25, 225, S, 122, 96],
-    [225, 75, S, 126, 98], [300, 25, S, 118, 94], [-75, 295, S, 122, 96],
+    [225, 75, S, 126, 98], [355, 0, S, 118, 94], [-75, 295, S, 122, 96],
   ],
   // Ayiwang blocks: dense earthen compounds on a narrow-alley grid
   // round the bazaar ground, gates opening onto the alleys.
   dunecamp: [
     [-225, -225, S, 94, 82], [-125, -225, S, 96, 84], [125, -225, S, 96, 84],
-    [250, -75, W, 94, 82], [-300, -50, E, 92, 82], [300, -25, W, 92, 82],
+    [250, -75, W, 94, 82], [-300, -50, E, 92, 82], [315, 35, W, 92, 82],
     [-225, 175, N, 94, 82], [-125, 175, N, 96, 84], [125, 200, N, 96, 84],
-    [225, 225, N, 94, 82], [-50, 275, N, 96, 84], [75, 275, N, 96, 84],
+    [225, 225, N, 94, 82], [-50, 275, N, 96, 84], [55, 295, N, 96, 84],
   ],
 };
 
@@ -147,7 +149,7 @@ export const TOWN_PROPS = {
   frostcamp: [
     ['well', -95, 115, 0], ['stall', -175, 80, 0.5], ['stall', -25, 160, -0.3],
     ['sled', 95, 60, 0.8], ['woodpile', -215, -120, 0.2],
-    ['ice', 160, -60, 0.4], ['cart', -180, 190, 1.2],
+    ['ice', 160, -60, 0.4], ['cart', -205, 255, 1.2],
   ],
   dunecamp: [
     ['well', -55, 85, 0], ['stall', -105, 35, 0.2], ['stall', -35, 125, 0],
@@ -479,6 +481,12 @@ export function buildWorld(seed = 20261224) {
     }
   }
 
+  // No lamp post inside a house footprint or standing in water
+  // (audit: a Brinehaven town lamp sat inside a cottage).
+  world.lamps = world.lamps.filter((l) =>
+    !WATER_BIOMES.has(biomeAt(l.x, l.y))
+    && world.houses.every((h) => dist(l.x, l.y, h.x, h.y) > 78));
+
   // Vegetation is biome-locked so a screenshot names its region:
   // dark tall pines in the forest, snow-loaded blue pines, blossom
   // trees over the meadow, palms only on the salt coast, cacti in
@@ -488,6 +496,7 @@ export function buildWorld(seed = 20261224) {
     const y = 60 + rng() * (WORLD.h - 120);
     let biome = biomeAt(x, y);
     if (WATER_BIOMES.has(biome) || !clearOfRoad(x, y, 82) || !clearOfPlaces(x, y, 150)) continue;
+    if (world.mountains.some((m) => dist(x, y, m.x, m.y) < m.s * 2.35)) continue; // no trees embedded in a peak slope
     if (world.houses.some((h) => dist(x, y, h.x, h.y) < 112)) continue; // never inside a roof
     // Settlement ground stays open: no trees inside the ger ring,
     // courtyard compounds or ayiwang alleys, and the forest main
@@ -495,7 +504,8 @@ export function buildWorld(seed = 20261224) {
     let inTown = false;
     for (const town of TOWNS) {
       const dx = x - town.x, dy = y - town.y;
-      if ((town.id === 'saltmere' || town.id === 'frostcamp' || town.id === 'dunecamp')
+      if (town.id === 'saltmere' && Math.hypot(dx, dy) < 405) inTown = true;
+      if ((town.id === 'frostcamp' || town.id === 'dunecamp')
         && Math.hypot(dx, dy) < 325) inTown = true;
       if (town.id === 'pinehollow' && Math.abs(dx) < 118 && Math.abs(dy) < 335) inTown = true;
       if (town.id === 'brinehaven' && Math.hypot(dx / 620, dy / 920) < 1) inTown = true;
@@ -523,6 +533,10 @@ export function buildWorld(seed = 20261224) {
     const x = 60 + rng() * (WORLD.w - 120), y = 60 + rng() * (WORLD.h - 120);
     const biome = biomeAt(x, y);
     if (WATER_BIOMES.has(biome) || !clearOfRoad(x, y, 68)) continue;
+    if (world.mountains.some((m) => dist(x, y, m.x, m.y) < m.s * 2.35)) continue;
+    if (TOWNS.some((t) => t.id === 'brinehaven'
+      ? Math.hypot((x - t.x - 60) / 520, (y - t.y) / 720) < 1.05
+      : dist(x, y, t.x, t.y) < 455)) continue; // no boulders on paved town ground
     if (world.houses.some((h) => dist(x, y, h.x, h.y) < 74)) continue;
     const rock = { x, y, s: 0.6 + rng() * 1.1, seed: rng(), snow: biome === 'snow' };
     world.rocks.push(rock);
@@ -561,7 +575,8 @@ export function buildWorld(seed = 20261224) {
     const off = (42 + rng() * 24) * side;
     const x = ax + (bx - ax) * t - ((by - ay) / len) * off;
     const y = ay + (by - ay) * t + ((bx - ax) / len) * off;
-    if (!isWalkable(x, y)) continue;
+    if (!isWalkable(x, y) || WATER_BIOMES.has(biomeAt(x, y))) continue; // never in lake/river beside a bridge
+    if (world.houses.some((h) => dist(x, y, h.x, h.y) < 92)) continue;
     if (world.crystals.some((c) => dist(x, y, c.x, c.y) < 260)) continue;
     world.crystals.push({ id: world.crystals.length, x, y, taken: false, seed: rng() });
   }
@@ -579,11 +594,11 @@ export function buildWorld(seed = 20261224) {
 
   const animalKinds = [
     ['deer', 1040, 1040], ['deer', 1900, 860], ['deer', 1400, 1800],
-    ['goat', 4100, 840], ['goat', 4420, 1000], ['sheep', 2300, 2160],
+    ['goat', 4180, 760], ['goat', 4420, 1000], ['sheep', 2300, 2160],
     ['sheep', 2800, 1520], ['gull', 840, 2120], ['gull', 1040, 2560], ['fox', 3360, 1640],
     ['deer', 900, 1700], ['deer', 2300, 900], ['goat', 4600, 1500],
     ['sheep', 1900, 2400], ['sheep', 3200, 2600], ['gull', 760, 2800],
-    ['gull', 3800, 1900], ['fox', 1500, 1200], ['fox', 4300, 2400], ['deer', 2900, 2100],
+    ['gull', 3800, 1900], ['fox', 1580, 1260], ['fox', 4300, 2400], ['deer', 2900, 2100],
   ];
   for (const [kind, x, y] of animalKinds) {
     world.animals.push({ kind, x, y, homeX: x, homeY: y, tx: x, ty: y, wait: rng() * 2, facing: 1, phase: rng() * 9 });
@@ -592,8 +607,8 @@ export function buildWorld(seed = 20261224) {
   world.signs = [
     { x: 2430, y: 1750, text: 'Saltmere crossroads — every road starts here. Stay on them.' },
     { x: 1120, y: 2240, text: 'Coast road north to Pine Hollow, east to Saltmere.' },
-    { x: 3090, y: 1690, text: 'River bridge. Frostcamp and Frostwatch beyond.' },
-    { x: 3130, y: 2190, text: 'Mirror Lake dock south-east. The skiff is free to surveyors.' },
+    { x: 3040, y: 1680, text: 'River bridge. Frostcamp and Frostwatch beyond.' },
+    { x: 3170, y: 2210, text: 'Mirror Lake dock south-east. The skiff is free to surveyors.' },
     { x: 1696, y: 984, text: 'Pinewatch Tower. Mind the roots.' },
     { x: 2050, y: 2935, text: 'South road: Reed Pond west, Dunecamp east. Lamps mark the way.' },
     { x: 4420, y: 1760, text: 'East road: Dune Oasis south, Frostcamp north.' },
