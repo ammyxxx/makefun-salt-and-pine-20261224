@@ -29,7 +29,7 @@ export const TOWNS = [
   { id: 'frostcamp', name: 'Frostcamp', x: 3980, y: 1120, houses: 9, biome: 'snow',
     roof: '#5A6B7A', roofs: ['#5A6B7A', '#4E5E6E', '#687888'],
     walls: ['#C8B49A', '#BBA888', '#D4C2A6'], plaza: ['#EEF6FA', '#CFE4F0'], plazaRing: '#5AA7D6' },
-  { id: 'dunecamp', name: 'Dunecamp', x: 4140, y: 2680, houses: 12, biome: 'desert',
+  { id: 'dunecamp', name: 'Dunecamp', x: 4140, y: 2820, // south of Mirror Lake: north row on land, not in the water houses: 12, biome: 'desert',
     roof: '#D9B98A', roofs: ['#D9B98A', '#CEAA76', '#E4C69A'],
     walls: ['#E0BE92', '#D4AE7E', '#EAC9A0'], plaza: ['#F0D49A', '#E0B978'], plazaRing: '#1F9E8C' },
 ];
@@ -208,15 +208,15 @@ export const ROADS = [
   // Saltmere -> Frostcamp -> Frostwatch (crosses the river on a bridge)
   [[2560, 1840], [3020, 1770], [3520, 1400], [3980, 1120], [4320, 880], [4580, 660]],
   // Saltmere -> Dunecamp -> Dunewatch (bridge, then the lake shore)
-  [[2560, 1840], [3040, 2090], [3620, 2380], [4140, 2680], [4580, 2940]],
+  [[2560, 1840], [3040, 2090], [3620, 2380], [3900, 2720], [4140, 2820], [4580, 2940]],
   // spur to the Mirror Lake dock
   [[3620, 2380], [3580, 2150]],
   // spur to Brinewatch
   [[960, 2360], [850, 2160], [760, 1980]],
   // south road: Brinehaven -> Reed Pond shore -> Dunecamp
-  [[960, 2360], [1500, 2940], [2450, 3000], [3350, 2880], [4140, 2680]],
+  [[960, 2360], [1500, 2940], [2450, 3000], [3350, 2880], [4140, 2820]],
   // east road: Frostcamp -> Dune Oasis -> Dunecamp
-  [[3980, 1120], [4380, 1620], [4620, 1980], [4480, 2380], [4140, 2680]],
+  [[3980, 1120], [4380, 1620], [4620, 1980], [4480, 2380], [4520, 2680], [4140, 2820]],
   // north road: Pinewatch -> Saltspire -> Frostcamp
   [[1600, 740], [2050, 640], [2490, 1200], [3100, 980], [3980, 1120]],
 ];

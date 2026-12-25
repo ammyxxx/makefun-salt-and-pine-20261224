@@ -7,8 +7,8 @@
 // gameplay (road corridor, collision, quests) is untouched.
 import { VIEW_W, VIEW_H, lightingAt, fogProfileAt } from './config.js';
 import {
-  TOWNS, TOWERS, LANDMARKS, ROADS, RIVERS, DOCK, TOWN_LANES,
-  biomeAt, roadDistance,
+  TOWNS, TOWERS, LANDMARKS, ROADS, RIVERS, DOCK, TOWN_LANES, LAKES,
+  biomeAt, roadDistance, coastX, lakeFactor, riverDistance,
 } from './world-gen.js';
 import { paintBiomeAt, biomeColor } from './terrain.js';
 import { drawLabel } from './entities.js';
@@ -70,12 +70,12 @@ const TEX = 128;
 const TEX_SCALE = { // world units per tile repeat
   grass: 85, meadow: 85, needle: 80, sand: 120, snow: 120,
   water: 100, wood: 42, stone: 52, roof: 56, salt: 100,
-  plaster: 44, dirt: 95,
+  plaster: 44, dirt: 95, paving: 64, foam: 72,
 };
 const TEX_ALPHA = {
   grass: 0.95, meadow: 0.95, needle: 0.9, sand: 0.85, snow: 0.9,
   water: 0.8, wood: 0.55, stone: 0.8, roof: 0.95, salt: 0.9,
-  plaster: 0.32, dirt: 0.72,
+  plaster: 0.32, dirt: 0.72, paving: 0.96, foam: 0.9,
 };
 function makeTileCanvas(ctx) {
   if (typeof document !== 'undefined') {
@@ -254,6 +254,47 @@ function paintTile(kind, g) {
       g.ellipse(dx + R(i, 161) * TEX, dy + R(i, 162) * TEX, 7 + R(i, 163) * 11, 3.6 + R(i, 164) * 5, R(i, 165) * 2, 0, 6.29);
       g.fill();
     });
+  } else if (kind === 'paving') {
+    // Town ground slabs (zhi: 小镇铺地砖): complete 64x32 stone
+    // slabs in offset courses, dark grout, bevel light, speckle.
+    // Opaque enough that no biome triangle shows through gaps.
+    for (let row = 0; row < 4; row++) {
+      const y0 = row * 32, off = row % 2 ? 32 : 0;
+      for (let colI = -1; colI < 3; colI++) {
+        const x0 = off + colI * 64;
+        const tone = ((row * 3 + colI) % 3 + 3) % 3;
+        g.fillStyle = ['rgba(255,252,240,0.20)', 'rgba(120,96,64,0.10)', 'rgba(70,58,42,0.16)'][tone];
+        g.fillRect(x0, y0, 64, 32);
+        g.fillStyle = 'rgba(255,255,255,0.38)'; g.fillRect(x0 + 2, y0 + 2, 60, 2);
+        g.fillStyle = 'rgba(60,48,34,0.28)'; g.fillRect(x0 + 2, y0 + 27, 60, 3);
+      }
+      g.fillStyle = 'rgba(66,54,40,0.52)'; g.fillRect(0, y0, TEX, 3);
+      for (let colI = -1; colI < 3; colI++) {
+        g.fillRect((row % 2 ? 32 : 0) + colI * 64, y0, 3, 32);
+      }
+    }
+    for (let i = 0; i < 90; i++) wrapped(g, (dx, dy) => {
+      g.fillStyle = i % 2 ? 'rgba(80,66,48,0.35)' : 'rgba(255,255,255,0.42)';
+      g.beginPath(); g.arc(dx + R(i, 191) * TEX, dy + R(i, 192) * TEX, 1.25, 0, 6.29); g.fill();
+    });
+  } else if (kind === 'foam') {
+    // Shore foam: bubble clusters + lacy arcs, mostly white so the
+    // translucent ribbon reads as breaking water over the shallows.
+    for (let i = 0; i < 46; i++) wrapped(g, (dx, dy) => {
+      const x = dx + R(i, 201) * TEX, y = dy + R(i, 202) * TEX;
+      const r = 2.2 + R(i, 203) * 5.2;
+      g.strokeStyle = i % 3 ? 'rgba(255,255,255,0.85)' : 'rgba(205,242,248,0.8)';
+      g.lineWidth = 1.7;
+      g.beginPath(); g.arc(x, y, r, R(i, 204) * 3, R(i, 204) * 3 + 3.6); g.stroke();
+      g.fillStyle = 'rgba(255,255,255,0.55)';
+      g.beginPath(); g.arc(x, y, r * 0.34, 0, 6.29); g.fill();
+    });
+    for (let i = 0; i < 7; i++) wrapped(g, (dx, dy) => {
+      g.fillStyle = 'rgba(255,255,255,0.20)';
+      g.beginPath();
+      g.ellipse(dx + R(i, 211) * TEX, dy + R(i, 212) * TEX, 24 + R(i, 213) * 20, 7 + R(i, 214) * 6, 0.15, 0, 6.29);
+      g.fill();
+    });
   } else if (kind === 'salt') {
     for (let i = 0; i < 9; i++) wrapped(g, (dx, dy) => { // salt polygons
       const cx = dx + R(i, 171) * TEX, cy = dy + R(i, 172) * TEX;
@@ -380,14 +421,17 @@ function heightAt(x, y) {
   const rd = roadDistance(x, y);
   let flat = clamp((rd - 30) / 130, 0, 1);
   for (const t of TOWNS) {
+    // Paved town ground is dead flat (zhi: 铺了地砖不应该平坦吗):
+    // the flat covers every house, lane and plaza in the plan
+    // (houses reach ~360 from centre), then eases back to hills.
     if (t.id === 'brinehaven') { // long shore strip: elliptical flat
-      const e = Math.hypot((x - t.x) / 620, (y - t.y) / 920);
-      flat = Math.min(flat, clamp((e - 0.78) / 0.45, 0, 1));
-    } else flat = Math.min(flat, clamp((dist(x, y, t.x, t.y) - 250) / 260, 0, 1));
+      const e = Math.hypot((x - t.x - 60) / 520, (y - t.y) / 720);
+      flat = Math.min(flat, clamp((e - 0.95) / 0.5, 0, 1));
+    } else flat = Math.min(flat, clamp((dist(x, y, t.x, t.y) - 430) / 300, 0, 1));
   }
   for (const t of TOWERS) flat = Math.min(flat, clamp((dist(x, y, t.x, t.y) - 130) / 200, 0, 1));
   flat = Math.min(flat, clamp((dist(x, y, DOCK.x, DOCK.y) - 120) / 180, 0, 1));
-  return h * flat + 2;
+  return h * flat + 2 + (1 - flat) * 3; // town datum z=5, paving sits on it
 }
 
 function cameraPose(state) {
@@ -528,6 +572,13 @@ class Scene {
         ? [x / sc, y / sc]
         : anx >= any ? [y / sc, -z / sc] : [x / sc, -z / sc]);
     }
+    if (tex === 'water' || tex === 'foam') {
+      // Flowing surface: UVs drift with time so waves and foam
+      // travel across the water instead of sitting printed on it.
+      const fu = this.time * (tex === 'water' ? 0.05 : 0.028);
+      const fv = this.time * (tex === 'water' ? 0.02 : -0.036);
+      uvs = uvs.map(([u, v]) => [u + fu, v + fv]);
+    }
     const cam = pts.map(([x, y, z], i) => {
       const c = this.proj.toCam(x, y, z);
       return uvs ? [c[0], c[1], c[2], uvs[i][0], uvs[i][1]] : c;
@@ -567,6 +618,7 @@ class Scene {
         return uvs ? [sp[0], sp[1], sp[2], p[3], p[4]] : sp;
       }),
       depth, alpha, noStroke: !!opts.noStroke, tex, fog, sprite: opts.sprite || null,
+      texAlways: !!opts.texAlways,
       fill: shade(color, lit, fog * (opts.glow ? 0.35 : 1), this.fogRgb,
         opts.glow ? 0 : sunDot * this.dusk * 0.85),
     });
@@ -745,7 +797,7 @@ class Scene {
       // only faces big enough on screen and not lost in fog, so
       // the pattern pass stays a small slice of frame time.
       const area = (maxX - minX) * (maxY - minY);
-      if (f.tex && f.alpha > 0.5 && area > 900 && f.depth < 1450) {
+      if (f.tex && f.alpha > 0.5 && (f.texAlways || (area > 900 && f.depth < 1450))) {
         this.fillTexture(ctx, f);
       }
       if (!f.noStroke && area > 700) { ctx.strokeStyle = f.fill; ctx.lineWidth = 1.2; ctx.stroke(); }
@@ -854,8 +906,9 @@ function buildTerrain(scene, state) {
       const biome = paintBiomeAt(x, y);
       const water = biome === 'ocean' || biome === 'lake' || biome === 'river';
       const z = water
-        ? -7 + Math.sin(state.time * 1.7 + x * 0.018 + y * 0.011) * 0.38
-          + Math.sin(state.time * 0.9 - x * 0.007 + y * 0.02) * 0.22
+        ? -7 + Math.sin(state.time * 1.9 + x * 0.02 + y * 0.012) * 0.55
+          + Math.sin(state.time * 1.1 - x * 0.009 + y * 0.023) * 0.34
+          + Math.sin(state.time * 2.7 + (x + y) * 0.031) * 0.16
         : heightAt(x, y);
       return [x, y, z];
     };
@@ -875,14 +928,33 @@ function buildTerrain(scene, state) {
           const cy = (t[0][1] + t[1][1] + t[2][1]) / 3;
           const biome = paintBiomeAt(cx, cy);
           const water = biome === 'ocean' || biome === 'lake' || biome === 'river';
-          const color = water
-            ? biomeColor(biome, 0, 0)
-            : biomeColor(biome, Math.floor(cx / 170) + k * 3, Math.floor(cy / 170) + k);
           const tex = water ? 'water'
             : { grass: 'grass', meadow: 'meadow', forest: 'needle', desert: 'sand',
               snow: 'snow', beach: 'salt', shore: 'salt' }[biome] || 'grass';
-          scene.tri(t[0], t[1], t[2], color, 1,
-            { bias: 700, noStroke: true, tex, spec: water });
+          if (water) {
+            // Depth gradient + transparency (zhi: 透明渐变反光):
+            // pale turquoise shallows over a visible sand bed,
+            // deepening to dark blue offshore / mid-lake, sun
+            // glitter riding the flowing water texture.
+            const depth01 = biome === 'ocean'
+              ? clamp((coastX(cy) - cx) / 560, 0, 1)
+              : biome === 'lake'
+                ? clamp((1 - Math.min(...LAKES.map((l) => lakeFactor(cx, cy, l)))) / 0.5, 0, 1)
+                : clamp((40 - riverDistance(cx, cy)) / 40, 0, 1);
+            const ramp = ['#57C2C8', '#35A8BC', '#1E86A0', '#146B84', '#0F4E6E'];
+            const color = ramp[Math.min(4, Math.floor(depth01 * 5))];
+            if (depth01 < 0.55) {
+              const bed = t.map(([x, y]) => [x, y, -14]);
+              scene.tri(bed[0], bed[1], bed[2], '#DCC794', 1,
+                { bias: 740, noStroke: true, tex: 'salt' });
+            }
+            scene.tri(t[0], t[1], t[2], color, 0.86 + depth01 * 0.11,
+              { bias: 700, noStroke: true, tex, spec: true });
+          } else {
+            const color = biomeColor(biome, Math.floor(cx / 170) + k * 3, Math.floor(cy / 170) + k);
+            scene.tri(t[0], t[1], t[2], color, 1,
+              { bias: 700, noStroke: true, tex });
+          }
         }
       }
     }
@@ -891,12 +963,20 @@ function buildTerrain(scene, state) {
   ring(138, 800, 1950);
 }
 
-function ribbon(scene, line, width, color, lift, state, maxDist = 2100, tex = null) {
+function townAt(x, y) {
+  for (const t of TOWNS) {
+    if (t.id === 'brinehaven') {
+      if (Math.hypot((x - t.x - 60) / 520, (y - t.y) / 720) < 1.02) return t;
+    } else if (dist(x, y, t.x, t.y) < 455) return t;
+  }
+  return null;
+}
+function ribbon(scene, line, width, color, lift, state, maxDist = 2100, tex = null, opts = {}) {
   const p = state.player;
   for (let i = 0; i < line.length - 1; i++) {
     const [ax, ay] = line[i], [bx, by] = line[i + 1];
     const len = dist(ax, ay, bx, by);
-    const steps = Math.max(1, Math.ceil(len / 55));
+    const steps = Math.max(1, Math.ceil(len / 44));
     const nx = -(by - ay) / (len || 1), ny = (bx - ax) / (len || 1);
     for (let s = 0; s < steps; s++) {
       const t0 = s / steps, t1 = (s + 1) / steps;
@@ -904,21 +984,108 @@ function ribbon(scene, line, width, color, lift, state, maxDist = 2100, tex = nu
       const x1 = ax + (bx - ax) * t1, y1 = ay + (by - ay) * t1;
       if (dist(p.x, p.y, (x0 + x1) / 2, (y0 + y1) / 2) > maxDist) continue;
       const w = width / 2;
-      const H = (x, y) => Math.max(heightAt(x, y), -2) + lift;
+      // Inside a town the street is paved slabs on the flat town
+      // datum: one constant height, world-UV paving, no dirt, no
+      // slope, no stretched or missing texture (zhi).
+      let town = opts.paveTowns ? townAt((x0 + x1) / 2, (y0 + y1) / 2) : null;
+      if (town) { const b = biomeAt((x0 + x1) / 2, (y0 + y1) / 2);
+        if (b === 'ocean' || b === 'lake' || b === 'river') town = null; }
+      const flatZ = town ? 6.1 : opts.flatZ;
+      const H = flatZ != null ? () => flatZ
+        : (x, y) => Math.max(heightAt(x, y), -2) + lift;
+      const segTex = town ? 'paving' : tex;
       scene.quad(
         [x0 + nx * w, y0 + ny * w, H(x0 + nx * w, y0 + ny * w)],
         [x0 - nx * w, y0 - ny * w, H(x0 - nx * w, y0 - ny * w)],
         [x1 - nx * w, y1 - ny * w, H(x1 - nx * w, y1 - ny * w)],
-        [x1 + nx * w, y1 + ny * w, H(x1 + nx * w, y1 + ny * w)], color, 1,
-        { bias: 560, noStroke: true, tex, spec: tex === 'water' });
+        [x1 + nx * w, y1 + ny * w, H(x1 + nx * w, y1 + ny * w)],
+        town ? town.plaza[opts.paveShade || 0] : color, opts.alpha ?? 1,
+        { bias: opts.bias ?? 560, noStroke: true, tex: segTex,
+          texAlways: segTex === 'paving', spec: segTex === 'water' });
     }
   }
 }
 
+// Flat paved town ground: a subdivided slab apron over the whole
+// built area (clipped to land), house courtyard pads, and a grid
+// plaza with a curb ring — all at constant heights on the town
+// datum, world-UV paving so slabs never stretch or go missing.
+function pavedGrid(scene, cx, cy, rx, ry, z, color, bias, clip) {
+  const step = 46;
+  for (let gx = Math.floor((cx - rx) / step); gx * step < cx + rx; gx++) {
+    for (let gy = Math.floor((cy - ry) / step); gy * step < cy + ry; gy++) {
+      const x0 = gx * step, y0 = gy * step;
+      const mx = x0 + step / 2, my = y0 + step / 2;
+      if (Math.hypot((mx - cx) / rx, (my - cy) / ry) > 1) continue;
+      if (clip && !clip(mx, my)) continue;
+      scene.quad([x0, y0, z], [x0 + step, y0, z],
+        [x0 + step, y0 + step, z], [x0, y0 + step, z], color, 1,
+        { bias, noStroke: true, tex: 'paving', texAlways: true });
+    }
+  }
+}
+function curbRing(scene, cx, cy, rx, ry, z, color, state) {
+  const pts = [];
+  for (let i = 0; i <= 36; i++) {
+    const a = (i / 36) * Math.PI * 2;
+    pts.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]);
+  }
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [ax, ay] = pts[i], [bx, by] = pts[i + 1];
+    const mx = (ax + bx) / 2, my = (ay + by) / 2;
+    const b = biomeAt(mx, my);
+    if (b === 'ocean' || b === 'lake' || b === 'river') continue; // curb stops at water
+    ribbon(scene, [pts[i], pts[i + 1]], 15, color, 0, state, 2400, 'paving',
+      { flatZ: z, bias: 534 });
+  }
+}
+function buildTownPaving(scene, state, town) {
+  const land = (x, y) => {
+    const b = biomeAt(x, y);
+    return b !== 'ocean' && b !== 'lake' && b !== 'river';
+  };
+  if (town.id === 'brinehaven') {
+    // Fishing village: paved strip along the shore, clipped to land
+    // east of the coastline so no slab ever floats on the sea.
+    pavedGrid(scene, town.x + 110, town.y, 400, 720, 5.4, town.plaza[1], 558,
+      (x, y) => land(x, y) && x > coastX(y) + 44);
+  } else {
+    pavedGrid(scene, town.x, town.y, 445, 415, 5.4, town.plaza[1], 558, land);
+    curbRing(scene, town.x, town.y, 445, 415, 5.55, '#8A7A5C', state);
+  }
+  // Courtyard pad under every house, aligned to its plan yaw.
+  for (const house of state.world.houses) {
+    if (house.style !== town.id) continue;
+    const yaw = house.yaw ?? 0, c = Math.cos(yaw), sn = Math.sin(yaw);
+    const hw = house.w / 2 + 24, hd = house.h / 2 + 24;
+    const P = (lx, ly) => [house.x + lx * c - ly * sn, house.y + lx * sn + ly * c, 5.7];
+    const nx = Math.max(2, Math.round(hw * 2 / 46)), ny = Math.max(2, Math.round(hd * 2 / 46));
+    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
+      const lx0 = -hw + (i / nx) * hw * 2, lx1 = -hw + ((i + 1) / nx) * hw * 2;
+      const ly0 = -hd + (j / ny) * hd * 2, ly1 = -hd + ((j + 1) / ny) * hd * 2;
+      const mx = house.x + ((lx0 + lx1) / 2) * c - ((ly0 + ly1) / 2) * sn;
+      const my = house.y + ((lx0 + lx1) / 2) * sn + ((ly0 + ly1) / 2) * c;
+      if (!land(mx, my)) continue;
+      scene.quad(P(lx0, ly0), P(lx1, ly0), P(lx1, ly1), P(lx0, ly1),
+        town.plaza[0], 1, { bias: 552, noStroke: true, tex: 'paving', texAlways: true });
+    }
+  }
+  // Plaza: grid slabs (not a stretched fan) + curb + centre ring.
+  const r = { brinehaven: 190, saltmere: 152, pinehollow: 142, frostcamp: 158, dunecamp: 162 }[town.id];
+  pavedGrid(scene, town.x, town.y, r, r * 0.82, 6.3, town.plaza[0], 540, land);
+  curbRing(scene, town.x, town.y, r, r * 0.82, 6.45, '#8A7A5C', state);
+  curbRing(scene, town.x, town.y, 36, 30, 6.45, town.plazaRing, state);
+}
+
 function buildRoadsAndTowns(scene, state) {
-  for (const road of ROADS) ribbon(scene, road, 62, '#C9A86A', 4.2, state, 2100, 'dirt');
-  for (const road of ROADS) ribbon(scene, road, 40, '#DDBE82', 5.0, state, 2100, 'dirt');
-  for (const river of RIVERS) ribbon(scene, river, 74, '#2E8AA8', 0.4, state, 2100, 'water');
+  for (const road of ROADS) ribbon(scene, road, 62, '#C9A86A', 1.6, state, 2100, 'dirt', { paveTowns: true, paveShade: 1 });
+  for (const road of ROADS) ribbon(scene, road, 40, '#DDBE82', 2.2, state, 2100, 'dirt', { paveTowns: true, paveShade: 0, bias: 548 });
+  for (const river of RIVERS) {
+    ribbon(scene, river, 88, '#FFFFFF', 0, state, 2100, 'foam', { flatZ: -2.1, alpha: 0.30, bias: 575 });
+    ribbon(scene, river, 74, '#2E8AA8', 0.4, state, 2100, 'water', { alpha: 0.92 });
+    ribbon(scene, river, 34, '#EAFBFF', 0, state, 2100, 'foam', { flatZ: -1.15, alpha: 0.34, bias: 545 });
+  }
+  buildShoreFoam(scene, state);
   for (const b of state.world.bridges) {
     if (dist(state.player.x, state.player.y, b.x0, b.y0) > 1900) continue;
     const ang = Math.atan2(b.y1 - b.y0, b.x1 - b.x0);
@@ -937,24 +1104,52 @@ function buildRoadsAndTowns(scene, state) {
   }
   for (const town of TOWNS) {
     if (dist(state.player.x, state.player.y, town.x, town.y) > 2200) continue;
-    // Settlement lanes: shore lane / ger ring / forest side lanes /
-    // compound rows / ayiwang alley grid, under the houses.
+    // Paved apron + house pads + grid plaza, then settlement lanes
+    // as flat slab streets with curb edges (shore lane / ger ring /
+    // forest side lanes / compound rows / ayiwang alley grid).
+    buildTownPaving(scene, state, town);
     for (const lane of TOWN_LANES[town.id]) {
-      ribbon(scene, lane.map(([dx, dy]) => [town.x + dx, town.y + dy]),
-        town.id === 'dunecamp' ? 24 : 32, town.plaza[1], 3.4, state, 2100, 'dirt');
-    }
-    const seg = 18, r = { brinehaven: 168, saltmere: 125, pinehollow: 115, frostcamp: 130, dunecamp: 135 }[town.id];
-    for (let i = 0; i < seg; i++) {
-      const a0 = (i / seg) * Math.PI * 2, a1 = ((i + 1) / seg) * Math.PI * 2;
-      scene.tri([town.x, town.y, heightAt(town.x, town.y) + 2.4],
-        [town.x + Math.cos(a0) * r, town.y + Math.sin(a0) * r, heightAt(town.x + Math.cos(a0) * r, town.y + Math.sin(a0) * r) + 2.4],
-        [town.x + Math.cos(a1) * r, town.y + Math.sin(a1) * r, heightAt(town.x + Math.cos(a1) * r, town.y + Math.sin(a1) * r) + 2.4],
-        town.plaza[i % 2], 1, { bias: 540, noStroke: true, tex: 'stone' });
+      const line = lane.map(([dx, dy]) => [town.x + dx, town.y + dy]);
+      const w = town.id === 'dunecamp' ? 30 : 40;
+      ribbon(scene, line, w + 12, '#8A7A5C', 0, state, 2100, 'paving', { flatZ: 5.95, bias: 546 });
+      ribbon(scene, line, w, town.plaza[0], 0, state, 2100, 'paving', { flatZ: 6.15, bias: 542 });
     }
   }
   scene.box(DOCK.x - 30, DOCK.y, 2, 190, 44, 8, '#8A6238', 0, '#A87C4A', 1, { bias: -60, tex: 'wood' });
 }
 
+
+// Animated shore foam: a breathing white lace line where sea meets
+// salt beach and where each lake meets its shore, plus a fainter
+// second breaker line offshore. Width and offset pulse with time.
+function buildShoreFoam(scene, state) {
+  const p = state.player, t = state.time;
+  for (let y = Math.max(0, p.y - 2100); y < Math.min(3400, p.y + 2100); y += 58) {
+    const pulse = Math.sin(t * 1.35 + y * 0.016);
+    const x = coastX(y) - 8 + pulse * 13;
+    if (dist(p.x, p.y, x, y) > 2200) continue;
+    ribbon(scene, [[x, y], [coastX(y + 58) - 8 + Math.sin(t * 1.35 + (y + 58) * 0.016) * 13, y + 58]],
+      36 + pulse * 9, '#FFFFFF', 0, state, 2400, 'foam',
+      { flatZ: -5.55, alpha: 0.52, bias: 522 });
+    const x2 = coastX(y) - 74 + Math.sin(t * 1.05 + y * 0.013 + 1.7) * 16;
+    ribbon(scene, [[x2, y], [coastX(y + 58) - 74 + Math.sin(t * 1.05 + (y + 58) * 0.013 + 1.7) * 16, y + 58]],
+      24, '#EAFBFF', 0, state, 2400, 'foam',
+      { flatZ: -5.8, alpha: 0.30, bias: 526 });
+  }
+  for (const lake of LAKES) {
+    if (dist(p.x, p.y, lake.x, lake.y) > 2400) continue;
+    const pts = [];
+    for (let i = 0; i <= 44; i++) {
+      const a = (i / 44) * Math.PI * 2;
+      const k = 0.985 + Math.sin(t * 1.25 + a * 5) * 0.009;
+      pts.push([lake.x + Math.cos(a) * lake.rx * k, lake.y + Math.sin(a) * lake.ry * k]);
+    }
+    for (let i = 0; i < pts.length - 1; i++) {
+      ribbon(scene, [pts[i], pts[i + 1]], 24, '#FFFFFF', 0, state, 2400, 'foam',
+        { flatZ: -5.55, alpha: 0.46, bias: 522 });
+    }
+  }
+}
 
 // Upright 3D flower clusters (zhi: 草甸花立起来, no flat ground
 // blobs): green stem + leaves + five tilted petal quads + centre,
