@@ -2582,29 +2582,101 @@ function buildBeast(scene, beast, rider, state) {
 }
 
 function buildBoat(scene, boat, rider, state) {
+  // Salt junk (boat remodel): lofted hull with upswept bow and
+  // high transom stern, teal bulwark band over wood strakes,
+  // battened lug sail (bamboo battens across a cream fan), stern
+  // cabin, rudder + tiller, bow eyes, lanterns, salt cargo.
+  // Replaces the flat diamond barge that read as a raft.
   const p = state.player;
   const x = rider ? p.x : boat.x, y = rider ? p.y : boat.y;
   const yaw = rider && p.moving ? Math.atan2(p.vy, p.vx) : (boat.facing > 0 ? 0 : Math.PI);
-  const bob = Math.sin(state.time * 1.7) * 2.4;
-  const z = -4 + bob;
+  const bob = Math.sin(state.time * 1.7) * 2.2;
+  const z = -6 + bob;
   const c = Math.cos(yaw), s = Math.sin(yaw);
-  const B = 0.7;
-  const P = (lx, ly, lz) => [x + lx * B * c - ly * B * s, y + lx * B * s + ly * B * c, z + lz * B];
-  scene.shadow(x, y, -5, 52, 0.30); // dark hull reflection on the water
-  scene.quad(P(-58, -24, 26), P(34, -24, 26), P(74, 0, 30), P(-58, 24, 26), '#8A6238', 1, { tex: 'wood' });
-  scene.quad(P(-58, 24, 26), P(74, 0, 30), P(40, 0, 2), P(-44, 13, 2), '#75522E', 1, { tex: 'wood' });
-  scene.quad(P(74, 0, 30), P(34, -24, 26), P(-44, -13, 2), P(40, 0, 2), '#75522E', 1, { tex: 'wood' });
-  scene.quad(P(-58, -24, 26), P(-58, 24, 26), P(-44, 13, 2), P(-44, -13, 2), '#644626', 1, { tex: 'wood' });
-  scene.box(x, y, z + 17, 49, 25, 4.2, '#A87C4A', yaw, null, 1, { tex: 'wood' });
-  scene.cylinder(x - 3, y, z + 18, 2.5, 1.8, 66, '#6D4A2A', 6, true, 1, 'wood');
-  // Wake (critique pass): the skiff used to sit on glass. A V of
-  // foam chevrons now trails the stern, widening and fading with
-  // distance, marching astern with time; bow foam at the cutwater.
+  const B = 0.72;
+  // Gentle heel + pitch so she sits in the water, not on it.
+  const heel = Math.sin(state.time * 1.3) * 0.035 + (rider && p.moving ? 0.045 : 0);
+  const pitch = Math.sin(state.time * 1.7 + 0.8) * 0.02;
+  const P = (lx, ly, lz) => {
+    const ry = ly * Math.cos(heel) - (lz - 16) * Math.sin(heel);
+    const rz = 16 + ly * Math.sin(heel) + (lz - 16) * Math.cos(heel) + lx * pitch;
+    return [x + lx * B * c - ry * B * s, y + lx * B * s + ry * B * c, z + rz * B];
+  };
+  scene.shadow(x, y, -6, 58, 0.32); // dark hull reflection
+
+  // ---- Lofted hull: stations stern -> bow --------------------
+  // [lx, halfWidth, sheerZ, keelZ]
+  const ST = [
+    [-74, 19, 46, 20], [-62, 26, 38, 7], [-38, 31, 33, 0],
+    [-8, 33, 32, -2], [22, 30, 34, 2], [46, 22, 41, 13],
+    [64, 11, 51, 29], [78, 0.5, 60, 50],
+  ];
+  const ring = (st, side) => {
+    const [lx, hw, sheer, keel] = st;
+    return [
+      P(lx, side * hw, sheer),
+      P(lx, side * hw * 0.98, sheer - 10),
+      P(lx, side * hw * 0.82, keel + 11),
+      P(lx, side * hw * 0.40, keel),
+    ];
+  };
+  const bandCols = ['#14555A', '#8A5A33', '#5D3D22'];
+  for (const side of [1, -1]) {
+    for (let i = 0; i < ST.length - 1; i++) {
+      const r0 = ring(ST[i], side), r1 = ring(ST[i + 1], side);
+      for (let bIdx = 0; bIdx < 3; bIdx++) {
+        const quadPts = side > 0
+          ? [r0[bIdx], r1[bIdx], r1[bIdx + 1], r0[bIdx + 1]]
+          : [r1[bIdx], r0[bIdx], r0[bIdx + 1], r1[bIdx + 1]];
+        scene.quad(...quadPts, bandCols[bIdx], 0.99, { tex: 'wood' });
+      }
+      // Gold gunwale rail following the sheer curve.
+      scene.beam(r0[0], r1[0], 1.7, '#C9973F');
+      // Red waterline stripe between strake bands.
+      scene.beam(r0[1], r1[1], 0.9, '#B3402A');
+    }
+  }
+  // Transom stern (painted panel) + keel strip.
+  {
+    const rL = ring(ST[0], -1), rR = ring(ST[0], 1);
+    scene.quad(rL[0], rR[0], rR[3], rL[3], '#175E63', 0.99, { tex: 'wood' });
+    scene.beam(P(-74, -17, 44), P(-74, 17, 44), 1.6, '#C9973F');
+    scene.beam(P(-74, 0, 22), P(70, 0, 44), 1.4, '#4A3018');
+  }
+  // Deck: inset plank strip following the sheer, centre hatch.
+  for (let i = 0; i < ST.length - 1; i++) {
+    const [lx0, hw0, sh0] = ST[i], [lx1, hw1, sh1] = ST[i + 1];
+    scene.quad(
+      P(lx0, -(hw0 - 3), sh0 - 3), P(lx1, -(hw1 - 3), sh1 - 3),
+      P(lx1, hw1 - 3, sh1 - 3), P(lx0, hw0 - 3, sh0 - 3),
+      i % 2 ? '#A87C4A' : '#B98A52', 0.99, { tex: 'wood' });
+  }
+  // Bulwark stanchions amidships.
+  for (const side of [1, -1]) {
+    for (const lx of [-44, -20, 4, 28]) {
+      const hw = 32 - Math.abs(lx + 8) * 0.06;
+      scene.beam(P(lx, side * (hw - 1), 31), P(lx, side * (hw - 1), 42), 1.1, '#6D4A2A');
+    }
+    scene.beam(P(-46, side * 29, 42), P(30, side * 27, 43), 1.2, '#8A6238');
+  }
+  // Bow eyes (fishing-boat tradition) on both cheeks.
+  for (const side of [1, -1]) {
+    const eye = P(58, side * 15.5, 44);
+    scene.sphere(eye[0], eye[1], eye[2], 4.6, '#F4EFE2', 1, 4.6, 8);
+    const pupil = P(60, side * 18.5, 44);
+    scene.sphere(pupil[0], pupil[1], pupil[2], 2.1, '#1C2226', 1, 2.1, 7);
+  }
+  // Rudder blade + tiller into the stern cockpit.
+  scene.quad(P(-76, 0, 34), P(-86, 0, 30), P(-88, 0, 6), P(-78, 0, 4),
+    '#6D4A2A', 0.99, { tex: 'wood', doubleSided: true });
+  scene.beam(P(-78, 0, 36), P(-46, 4, 44), 1.5, '#8A6238');
+
+  // ---- Wake + bow foam (kept from critique pass) ------------
   if (rider) {
     const speedK = Math.min(1, (p.speedNow || 0) / 260);
     for (let i = 0; i < 7; i++) {
       const t = (i + ((state.time * 0.55) % 1)) / 7;
-      const lx = -52 - t * 240, half = 16 + t * 74;
+      const lx = -72 - t * 240, half = 18 + t * 76;
       const alpha = (0.95 - t * 0.6) * (0.45 + speedK * 0.55);
       for (const side of [-1, 1]) {
         scene.quad(P(lx + 16, side * (half - 9), 7), P(lx, side * half, 7),
@@ -2616,53 +2688,112 @@ function buildBoat(scene, boat, rider, state) {
         '#DCEEE8', alpha * 0.5, { doubleSided: true, noStroke: true });
     }
     for (const side of [-1, 1]) {
-      scene.tri(P(72, 0, 8), P(38, side * 25, 8), P(30, side * 13, 8),
+      scene.tri(P(76, 0, 12), P(44, side * 24, 10), P(36, side * 12, 10),
         '#F2FAF6', 0.55 + speedK * 0.3, { doubleSided: true, noStroke: true });
     }
   }
-  // Billowing sails (critique pass): flat triangles read as boards.
-  // Each sail is a subdivided sheet bellied to leeward, belly
-  // breathing with time, seam panels alternating cream shades.
-  const sail = (top, footA, footB, bulge, cols) => {
-    const rows = 5, colsN = 4, grid = [];
-    for (let r = 0; r <= rows; r++) {
-      const v = r / rows, row = [];
-      for (let cIdx = 0; cIdx <= colsN; cIdx++) {
-        const u = cIdx / colsN;
-        const lx = top[0] + (footA[0] + (footB[0] - footA[0]) * u - top[0]) * v;
-        const lz = top[2] + (footA[2] + (footB[2] - footA[2]) * u - top[2]) * v;
-        const belly = bulge * Math.sin(Math.PI * u) * Math.sin(Math.PI * Math.min(1, v * 1.15))
-          * (0.9 + Math.sin(state.time * 1.9 + v * 2.2) * 0.14);
-        const ly = top[1] + (footA[1] + (footB[1] - footA[1]) * u - top[1]) * v + belly;
-        row.push(P(lx, ly, lz));
-      }
-      grid.push(row);
+
+  // ---- Stern cabin with tiled cap + lit window ---------------
+  {
+    const cab = P(-54, 0, 34);
+    scene.box(cab[0], cab[1], cab[2], 30 * B, 34 * B, 17 * B, '#7A5230', yaw, null, 1, { tex: 'wood' });
+    const roof = P(-54, 0, 51);
+    scene.box(roof[0], roof[1], roof[2], 36 * B, 40 * B, 4.5 * B, '#2E4A4E', yaw, '#3A5E63', 1, { tex: 'roof' });
+    scene.beam(P(-70, 0, 58), P(-38, 0, 58), 1.6, '#C9973F');
+    for (const side of [1, -1]) {
+      scene.quad(P(-62, side * 17.4, 46), P(-46, side * 17.4, 46),
+        P(-46, side * 17.4, 38), P(-62, side * 17.4, 38),
+        '#FFD98A', 0.95, { doubleSided: true, glow: true, noStroke: true });
     }
-    for (let r = 0; r < rows; r++) {
-      for (let cIdx = 0; cIdx < colsN; cIdx++) {
-        scene.quad(grid[r][cIdx], grid[r][cIdx + 1], grid[r + 1][cIdx + 1], grid[r + 1][cIdx],
-          cols[(r + cIdx) % cols.length], 0.98, { doubleSided: true });
-      }
-    }
-  };
-  sail([-4, 7, 116], [-4, 2, 34], [-52, -13, 40], 17, ['#F1EBDD', '#E4D6B8']);
-  sail([-4, 7, 116], [36, -9, 44], [-4, 2, 34], 12, ['#F6EFE0', '#E8DCC2']);
-  scene.beam(P(-4, 7, 116), P(-52, -13, 40), 1.1, '#8A6238');
-  scene.beam(P(-4, 7, 116), P(36, -9, 44), 1.1, '#8A6238');
-  // Salt sacks stacked on deck: squashed sacks with tied necks.
-  for (const [sx, sy, sz, sr] of [[-34, -10, 30, 11], [-34, 9, 30, 10], [-20, 0, 30, 10.5], [-27, 0, 42, 9.5], [18, 10, 30, 9]]) {
+  }
+  // Cargo: salt sacks fore, crates + barrel amidships.
+  for (const [sx, sy, sz, sr] of [[34, -11, 38, 10], [34, 10, 38, 9.5], [22, 0, 38, 10], [28, 0, 49, 8.5]]) {
     const sp = P(sx, sy, sz);
     scene.sphere(sp[0], sp[1], sp[2], sr * 0.7, '#EFE6D2', 1, sr * 0.48, 8, 'salt');
     const neck = P(sx, sy, sz + sr * 0.95);
     scene.cone(neck[0], neck[1], neck[2], sr * 0.24, sr * 0.5, '#D8C8A8', 6);
   }
-  const barrel = P(30, -12, 28);
-  scene.cylinder(barrel[0], barrel[1], barrel[2], 7, 7, 15, '#8A6238', 8, true, 1, 'wood');
-  scene.sphere(x - 3, y, z + 86, 4.2, '#FFD98A');
+  for (const [cx2, cy2, cz2, cs] of [[-16, -14, 30, 15], [-16, 13, 30, 14], [-2, -15, 30, 13]]) {
+    const cp = P(cx2, cy2, cz2);
+    scene.box(cp[0], cp[1], cp[2], cs * B, cs * B, cs * B, '#96683C', yaw, '#A87C4A', 1, { tex: 'wood' });
+    scene.beam(P(cx2 - cs / 2, cy2 + cs / 2 + 0.4, cz2 + 1), P(cx2 + cs / 2, cy2 + cs / 2 + 0.4, cz2 + cs - 1), 0.8, '#6D4A2A');
+  }
+  {
+    const barrel = P(2, 15, 30);
+    scene.cylinder(barrel[0], barrel[1], barrel[2], 6.5, 6.5, 14, '#8A6238', 8, true, 1, 'wood');
+    const coil = P(46, 0, 44);
+    scene.cylinder(coil[0], coil[1], coil[2], 7, 5.5, 3.5, '#C2A36B', 9, true, 1);
+  }
+
+  // ---- Mast, battened lug sail, jib, rigging -----------------
+  const mastBase = P(8, 0, 30), mastTop = P(3, 0, 142);
+  scene.beam(mastBase, mastTop, 2.4, '#5D3D22');
+  scene.sphere(mastTop[0], mastTop[1], mastTop[2] + 3, 3.2, '#C9973F', 1, 3.2, 7);
+  // Lug sail fan aft of the mast; bamboo battens stiffen it.
+  const tack = [12, 5, 46], throat = [0, 5, 136], clew = [-64, 13, 52], peak = [-60, 11, 122];
+  const sailPt = (u, v) => {
+    const bot = [tack[0] + (clew[0] - tack[0]) * u, tack[1] + (clew[1] - tack[1]) * u, tack[2] + (clew[2] - tack[2]) * u];
+    const top = [throat[0] + (peak[0] - throat[0]) * u, throat[1] + (peak[1] - throat[1]) * u, throat[2] + (peak[2] - throat[2]) * u];
+    const belly = 9 * Math.sin(Math.PI * u) * Math.sin(Math.PI * v)
+      * (0.9 + Math.sin(state.time * 1.9 + v * 2.4) * 0.12);
+    return P(bot[0] + (top[0] - bot[0]) * v,
+      bot[1] + (top[1] - bot[1]) * v + belly,
+      bot[2] + (top[2] - bot[2]) * v);
+  };
+  const ROWS = 6, COLS = 5;
+  for (let rIdx = 0; rIdx < ROWS; rIdx++) {
+    for (let cIdx = 0; cIdx < COLS; cIdx++) {
+      const u0 = cIdx / COLS, u1 = (cIdx + 1) / COLS;
+      const v0 = rIdx / ROWS, v1 = (rIdx + 1) / ROWS;
+      scene.quad(sailPt(u0, v0), sailPt(u1, v0), sailPt(u1, v1), sailPt(u0, v1),
+        (rIdx + cIdx) % 2 ? '#F3E7C9' : '#FFF8E6', 0.99, { doubleSided: true });
+    }
+  }
+  for (let rIdx = 0; rIdx <= ROWS; rIdx++) {
+    const v = rIdx / ROWS;
+    let prev = sailPt(0, v);
+    for (let cIdx = 1; cIdx <= COLS; cIdx++) {
+      const pt = sailPt(cIdx / COLS, v);
+      scene.beam(prev, pt, rIdx === 0 || rIdx === ROWS ? 1.5 : 1.05, '#B98A4E');
+      prev = pt;
+    }
+  }
+  scene.beam(sailPt(0, 0), sailPt(0, 1), 1.3, '#8A6238'); // luff spar
+  // Fore jib: small cream triangle bow -> masthead, bellied.
+  {
+    const jibTop = [3, 2, 134], jibBow = [70, 2, 56], jibFoot = [14, 6, 44];
+    const jibPt = (u, v) => {
+      const a = [jibFoot[0] + (jibBow[0] - jibFoot[0]) * u, 4, jibFoot[2] + (jibBow[2] - jibFoot[2]) * u];
+      const belly = 6 * Math.sin(Math.PI * u) * Math.sin(Math.PI * v);
+      return P(a[0] + (jibTop[0] - a[0]) * v, a[1] + belly, a[2] + (jibTop[2] - a[2]) * v);
+    };
+    for (let rIdx = 0; rIdx < 4; rIdx++) {
+      for (let cIdx = 0; cIdx < 4; cIdx++) {
+        scene.quad(jibPt(cIdx / 4, rIdx / 4), jibPt((cIdx + 1) / 4, rIdx / 4),
+          jibPt((cIdx + 1) / 4, (rIdx + 1) / 4), jibPt(cIdx / 4, (rIdx + 1) / 4),
+          (rIdx + cIdx) % 2 ? '#FFF6E2' : '#F0E4C6', 0.99, { doubleSided: true });
+      }
+    }
+  }
+  // Rigging + sheet to the tiller hand.
+  scene.beam(mastTop, P(76, 0, 58), 0.65, '#3A2E22');
+  scene.beam(mastTop, P(-72, 0, 52), 0.65, '#3A2E22');
+  scene.beam(mastTop, P(8, 26, 36), 0.6, '#3A2E22');
+  scene.beam(mastTop, P(8, -26, 36), 0.6, '#3A2E22');
+  scene.beam(sailPt(1, 0.06), P(-40, 8, 44), 0.7, '#3A2E22');
+  // Lanterns: stern post (lit) + bow post.
+  scene.beam(P(-72, 0, 46), P(-74, 0, 66), 1.2, '#5D3D22');
+  {
+    const lamp = P(-74, 0, 70);
+    scene.sphere(lamp[0], lamp[1], lamp[2], 4.4, '#FFC46B', 1, 5.2, 8, null, true);
+    const bowLamp = P(72, 0, 64);
+    scene.sphere(bowLamp[0], bowLamp[1], bowLamp[2], 3.2, '#FFD98A', 1, 3.8, 7, null, true);
+  }
   if (rider) {
-    buildPerson(scene, x - 28, y + 8, {
+    const helm = P(-34, 10, 0);
+    buildPerson(scene, helm[0], helm[1], {
       ...heroLook(state),
-      phase: p.phase, moving: false, yaw: yaw - Math.PI / 2, zOff: 23,
+      phase: p.phase, moving: false, yaw: yaw - Math.PI / 2, zOff: 30,
     });
   }
 }
