@@ -11,6 +11,7 @@ export function createQuestState() {
   return {
     stage: 'meet-elder',          // meet-elder -> light-towers -> sail-fairy-isle -> fairy-isle-finale -> complete
     litTowers: new Set(),
+    sixthLit: false, // Fairy Isle pagoda = the sixth tower (zhi: 仙岛是第六塔)
     discovered: new Set(),
     crystals: 0,
     banner: null,                 // { title, sub, until }
@@ -45,19 +46,19 @@ export function currentObjective(state) {
     const tower = nearestUnlitTower(state);
     if (tower) {
       return {
-        label: `Light ${tower.name} (${q.litTowers.size}/5 lit${tower.id === 'brinewatch' ? ' — salt coast last, then Fairy Isle' : ''})`,
+        label: `Light ${tower.short} Tower (${q.litTowers.size}/6)`,
         x: tower.x, y: tower.y, kind: 'tower', tower,
       };
     }
   }
   if (q.stage === 'sail-fairy-isle') {
-    return { label: 'Finale: sail the buoyed lane to Fairy Isle 仙岛', x: ISLAND_PIER.x, y: ISLAND_PIER.y, kind: 'sail' };
+    return { label: 'Finale: sail the buoyed lane to Fairy Isle 仙岛 — the sixth tower waits', x: ISLAND_PIER.x, y: ISLAND_PIER.y, kind: 'sail' };
   }
   if (q.stage === 'fairy-isle-finale') {
     const pagoda = LANDMARKS.find((lm) => lm.id === 'gullrock');
-    return { label: 'Finale: climb to the Fairy Isle pagoda 仙岛宝塔', x: pagoda.x, y: pagoda.y, kind: 'finale' };
+    return { label: 'Finale: light the sixth tower — climb the Fairy Isle pagoda 仙岛宝塔', x: pagoda.x, y: pagoda.y, kind: 'finale' };
   }
-  return { label: 'The continent is mapped. Wander free, surveyor.', x: state.player.x, y: state.player.y, kind: 'done' };
+  return { label: 'Six towers burn — wander free', x: state.player.x, y: state.player.y, kind: 'done' };
 }
 
 // Visual-novel dialogue choices (zhi): every conversation ends with a
@@ -149,6 +150,7 @@ export function startOpeningDialogue(state) {
     ['Zara', 'On the register, the vermilion seal of the old salt permit has not faded.'],
     ['Zara', 'Eight landmarks answer in secret to the Eight Trigrams; twenty-four crystals accord with the twenty-four solar terms.'],
     ['Maren', STORY_EN[5]],
+    ['Maren', STORY_EN[6]],
   ];
   const tellers = script.map(([name]) => byName(name)).filter(Boolean);
   state.quest.dialogue = {
@@ -175,9 +177,9 @@ export function talkToElder(state) {
     q.dialogue = {
       speaker: 'Elder Maren',
       lines: [
-        'Surveyor. The five survey towers have gone dark, and our map with them.',
+        'Surveyor. Five towers stand in the towns, and all five have gone dark. Our map went with them.',
         'Follow the old route: Frostwatch in the snowfields, Saltspire in the meadow, Dunewatch in the dunes, Pinewatch in the pines — Brinewatch on the salt coast last.',
-        'When the fifth light burns at the harbour, sail west to Fairy Isle and climb its pagoda. That closes the map.',
+        'When the fifth light burns at the harbour, sail west to Fairy Isle. Its pagoda is the sixth tower — light it, and the map closes.',
         'Take Bramble from the stable, or the skiff at Mirror Lake. Roads are faster than fields.',
       ],
       index: 0,
@@ -187,9 +189,9 @@ export function talkToElder(state) {
     q.dialogue = {
       speaker: 'Elder Maren',
       lines: [
-        'Five towers burn, and their light points west — past the reefs, to Fairy Isle.',
+        'Five towers burn, and their light points west — past the reefs, to the sixth tower on Fairy Isle.',
         'Take the harbour skiff from Brinehaven pier. Hold the buoyed lane; off-lane sea is storm water.',
-        'Climb to the pagoda, surveyor, and close the map where the tide began.',
+        'Climb to the pagoda and light the sixth tower, surveyor. Close the map where the tide began.',
       ],
       index: 0,
     };
@@ -197,7 +199,7 @@ export function talkToElder(state) {
     // Progress first, then her five-line story dialogue.
     const elder = state.world.npcs.find((n) => n.elder);
     const dlg = dialogueForNpc(elder);
-    dlg.lines = [`${q.litTowers.size} of five beacons burn. The map is remembering itself.`, ...dlg.lines];
+    dlg.lines = [`${q.litTowers.size} of six beacons burn. The map is remembering itself.`, ...dlg.lines];
     dlg.speakers = ['Elder Maren', ...dlg.speakers];
     q.dialogue = dlg;
   } else {
@@ -227,10 +229,10 @@ export function lightTower(state, tower) {
   state.bursts.push({ x: tower.x, y: tower.y - 120, t: 0, color: tower.banner });
   if (q.litTowers.size >= TOWERS.length) {
     q.stage = 'sail-fairy-isle';
-    showBanner(state, 'ALL FIVE TOWERS LIT — FINALE', BANNER_LINES.allLit, 5.5, 'FAIRY ISLE 仙岛');
+    showBanner(state, 'FIVE TOWERS LIT — THE SIXTH ANSWERS', BANNER_LINES.allLit, 5.5, 'FAIRY ISLE 仙岛 · 第六塔');
   } else {
     const region = TOWER_REGIONS.find((r) => r.tower === tower.id);
-    showBanner(state, `${tower.short.toUpperCase()} LIT ${String(q.litTowers.size).padStart(2, '0')}/05`,
+    showBanner(state, `${tower.short.toUpperCase()} LIT ${String(q.litTowers.size).padStart(2, '0')}/06`,
       `${region ? region.name : tower.short} surveyed — press M for the chart. ${BANNER_LINES.towerLit}`,
       3.4, q.litTowers.size >= 2 ? 'BEAM NETWORK OPEN' : 'SURVEY PROGRESS');
   }
@@ -298,12 +300,13 @@ export function checkDiscoveries(state) {
   // pagoda on foot closes the survey and triggers the ending.
   if (q.stage === 'sail-fairy-isle' && islandFactor(state.player.x, state.player.y) < 1.25) {
     q.stage = 'fairy-isle-finale';
-    showBanner(state, 'FAIRY ISLE 仙岛', 'The last page of the map — climb to the pagoda.', 5, 'FINALE 终章');
+    showBanner(state, 'FAIRY ISLE 仙岛 · 第六塔', 'The last page of the map — climb to the pagoda and light the sixth tower.', 5, 'FINALE 终章');
     state.events.push('discover');
   } else if (q.stage === 'fairy-isle-finale' && state.player.mode === 'foot') {
     const pagoda = LANDMARKS.find((lm) => lm.id === 'gullrock');
     if (dist(state.player.x, state.player.y, pagoda.x, pagoda.y) < 170) {
       q.stage = 'complete';
+      q.sixthLit = true;
       q.finishedAt = state.time;
       state.bursts.push({ x: pagoda.x, y: pagoda.y - 160, t: 0, color: '#F2B33D' });
       state.screen = 'ending';
@@ -375,7 +378,7 @@ export function surveyScore(state) {
 
 export function surveyPercent(state) {
   const q = state.quest;
-  const towerPart = q.litTowers.size / TOWERS.length;
+  const towerPart = (q.litTowers.size + (q.sixthLit ? 1 : 0)) / (TOWERS.length + 1);
   const landmarkPart = q.discovered.size / LANDMARKS.length;
   return Math.round((towerPart * 0.75 + landmarkPart * 0.25) * 100);
 }

@@ -46,14 +46,16 @@ export function applyShotScenario(state, name) {
   state.time = 14.6;
 
   if (name === 'cover') {
-    // Hero shot in the front-pack evidence style: bright saturated
-    // morning on the salt coast — teal sea and pier right, market
-    // stalls left, Salt Lighthouse and Brinewatch Tower centred on
-    // the horizon, rider foreground on the road leading to them.
-    // HUD stays in the corners and never covers the landmark.
-    setQuestProgress(state, ['pinewatch'], 13, ['lighthouse', 'windmill', 'giantpine']);
-    placePlayer(state, 2380, 2620, 'beast', 1, -150, -390);
-    state.camera = { x: 2380, y: 2620, zoom: 1.65, angle: -2.1 + Math.PI / 2, yaw: -2.1, pitchDeg: 8 };
+    // Hero shot, tower-as-subject (tonight's optimisation): due east
+    // of Brinewatch looking west — the tower stands dead centre at
+    // ~40% of frame height, whole and uncut, sea behind it, fishing
+    // village left, pier right, rider on the tower axis in the
+    // foreground. Four towers lit, Brinewatch is the fifth, the
+    // sixth slot still a dashed '?' in the quest card.
+    setQuestProgress(state, ['frostwatch', 'saltspire', 'dunewatch', 'pinewatch'], 13,
+      ['lighthouse', 'windmill', 'giantpine', 'mirrorlake', 'crystalcave']);
+    placePlayer(state, 2520, 2240, 'beast', -1, -390, 0);
+    state.camera = { x: 2520, y: 2240, zoom: 1.05, angle: Math.PI + Math.PI / 2, yaw: Math.PI, pitchDeg: 8, frameX: 640 };
     state.dayT = 0.42;
     state.time = 58; // squall front in 19s: countdown bar turns amber
     state.weather.kind = 'salt';
@@ -98,6 +100,22 @@ export function applyShotScenario(state, name) {
     state.dayT = 0.74; // warm dusk, not near-black night: sail and shore stay readable
     state.time = 30;
     state.weather.kind = 'motes';
+  } else if (name === 'sixth') {
+    // The sixth tower lit (zhi: 仙岛是第六塔): all five town towers
+    // burn, the Fairy Isle pagoda answers — gold pillar, tier halos,
+    // convergence arcs. Player on foot south of the pagoda looking
+    // north up the island path, pagoda centred.
+    setQuestProgress(state, ['frostwatch', 'saltspire', 'dunewatch', 'pinewatch', 'brinewatch'], 31,
+      ['lighthouse', 'windmill', 'giantpine', 'mirrorlake', 'crystalcave', 'gullrock']);
+    state.quest.stage = 'complete';
+    state.quest.sixthLit = true;
+    placePlayer(state, 430, 940, 'foot', 1, 0, -60);
+    state.camera = { x: 430, y: 940, zoom: 1.0, angle: -Math.PI / 2 + Math.PI / 2, yaw: -Math.PI / 2, pitchDeg: 4, frameX: 640, frameY: 420 };
+    state.dayT = 0.74; // warm dusk: gold pillar reads against the sky
+    state.time = 30;
+    state.weather.kind = 'motes';
+    state.quest.visitedRegions = new Set(['town:brinehaven', 'biome:beach']);
+    state.quest.regionToast = null;
   } else if (name === 'title') {
     // Conventional start screen mid-cinematic: orbiting the second
     // tower, Start Game selected, no NPC carousel.

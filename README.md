@@ -1,4 +1,4 @@
-# SALT & PINE — squall every 95s, beam fast-travel, 5 towers to relight
+# SALT & PINE — squall every 95s, beam fast-travel, 6 towers to relight
 
 *Where the tide recedes.*
 
@@ -8,7 +8,7 @@ is a timing decision. Lit towers join a beam network: press **T** to
 ride the light between them for 30 stamina. Press **Q** to compare
 routes by distance, time, risk and reward before you commit.
 
-**Scale, up front:** 5 districts (towns, each wholly inside its own biome — salt coast, meadow, pine forest, snowfields, dunes) plus Fairy Isle （仙岛）, an offshore island district sailed to from Brinehaven harbour · 5 survey towers standing in their towns on the plaza edge · 17 landmarks ·
+**Scale, up front:** 5 districts (towns, each wholly inside its own biome — salt coast, meadow, pine forest, snowfields, dunes) plus Fairy Isle （仙岛）, an offshore island district sailed to from Brinehaven harbour · 6 towers to relight — 5 survey towers in their towns plus the sixth, the Fairy Isle pagoda （仙岛宝塔）, remembered by no one until the five burn · 17 landmarks ·
 48 salt crystals · 20 named NPCs (each with a five-line story dialogue) · 20 wild animals · 2 vehicles (Bramble
 the land-beast + the Mirror Lake skiff) · 62 houses · ~2000 trees · one
 6400×3400 continent. **World rules:** lit towers join a beam network —
@@ -56,8 +56,8 @@ Bounty: [https://make.fun/bounty/best-open-world-game-20261224-0000](https://mak
 > terms. Seas become mulberry fields: this is the Salt Isle's
 > calamity, and also its unfinished way.
 
-The five survey towers have gone dark, and the continent has slipped off its
-own map. You are the surveyor sent to light them again — on foot, on
+Five towers stand in the towns and all five have gone dark; a sixth — the Fairy Isle pagoda — waits unremembered across the sea. The continent has slipped off its
+own map. You are the surveyor sent to light all six again — on foot, on
 Bramble the shaggy land-beast, or sailing the skiff from Mirror Lake dock.
 
 ![Riding the coast road toward Saltspire](screenshots/1-cover.jpg)
@@ -66,7 +66,7 @@ Bramble the shaggy land-beast, or sailing the skiff from Mirror Lake dock.
 
 One hand-placed continent, 6400 × 3400, with five towns (Brinehaven,
 Saltmere, Pine Hollow, Frostcamp, Dunecamp) pulled far apart with real
-wilderness between them, five survey towers, seventeen landmarks (two
+wilderness between them, six towers (five in the towns, the sixth on Fairy Isle), seventeen landmarks (two
 lighthouses, windmills, a whalebone arch, crystal caves, Crown Peak…),
 two rivers with plank bridges, Mirror Lake and Reed Pond, and eleven
 lamp-lit roads. It is a true 3D world — hand-written low-poly

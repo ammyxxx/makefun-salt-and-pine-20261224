@@ -87,16 +87,49 @@ export function drawQuestCard(ctx, state) {
   ctx.fillStyle = PALETTE.muted;
   ctx.font = `bold 11px ${FONT_BODY}`;
   ctx.textAlign = 'right';
-  ctx.fillText('LIGHT 5 TOWERS · RIDE · SAIL', 352, 41);
+  ctx.fillText('LIGHT 6 TOWERS · RIDE · SAIL', 352, 41);
   ctx.textAlign = 'left';
   ctx.fillStyle = PALETTE.cream;
   ctx.font = `bold 16px ${FONT_BODY}`;
   wrapText(ctx, `◆ ${obj.label}`, 30, 68, 304, 20);
+  // Six tower slots (zhi: 仙岛是第六塔): five town towers plus the
+  // Fairy Isle pagoda. The sixth slot stays a dashed silhouette
+  // with a '?' until the five burn — nobody remembers it before
+  // then — then it gains a gold edge, and fills gold when lit.
+  const sixthRevealed = q.litTowers.size >= TOWERS.length
+    || ['sail-fairy-isle', 'fairy-isle-finale', 'complete'].includes(q.stage);
+  const slots = TOWERS.map((t) => ({ lit: q.litTowers.has(t.id), hidden: false }));
+  slots.push({ lit: !!q.sixthLit, hidden: !sixthRevealed });
+  slots.forEach((slot, i) => {
+    const sx = 34 + i * 21, sy = 99; // slot baseline
+    ctx.save();
+    if (slot.hidden) ctx.setLineDash([3, 3]);
+    ctx.strokeStyle = slot.hidden ? 'rgba(244,238,220,0.45)' : PALETTE.amber;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(sx - 6, sy); ctx.lineTo(sx - 3.4, sy - 13);
+    ctx.lineTo(sx + 3.4, sy - 13); ctx.lineTo(sx + 6, sy);
+    ctx.closePath();
+    if (slot.lit) { ctx.fillStyle = PALETTE.amber; ctx.fill(); }
+    ctx.stroke();
+    ctx.setLineDash([]);
+    if (slot.hidden) {
+      ctx.fillStyle = 'rgba(244,238,220,0.65)';
+      ctx.font = `bold 10px ${FONT_BODY}`;
+      ctx.textAlign = 'center';
+      ctx.fillText('?', sx, sy - 3);
+      ctx.textAlign = 'left';
+    } else if (slot.lit) {
+      ctx.fillStyle = '#FFF3C4';
+      ctx.beginPath(); ctx.arc(sx, sy - 16, 2.6, 0, 6.29); ctx.fill();
+    }
+    ctx.restore();
+  });
   ctx.fillStyle = PALETTE.amber;
   ctx.font = `bold 14px ${FONT_BODY}`;
-  const towerPips = TOWERS.map((t) => (q.litTowers.has(t.id) ? '●' : '○')).join(' ');
-  const lit2 = String(q.litTowers.size).padStart(2, '0');
-  ctx.fillText(`${towerPips}  TOWERS ${lit2}/05   ${meters} m to objective`, 30, 98);
+  const litCount = q.litTowers.size + (q.sixthLit ? 1 : 0);
+  const lit2 = String(litCount).padStart(2, '0');
+  ctx.fillText(`${lit2}/06 · ${meters} m`, 168, 98);
 }
 
 export function drawCompass(ctx, state, viewW) {
@@ -484,7 +517,7 @@ export function drawTitleScreen(ctx, state, viewW, viewH) {
   ctx.shadowBlur = 8;
   ctx.fillStyle = PALETTE.cream;
   ctx.font = `italic 19px ${FONT_TITLE}`;
-  ctx.fillText('Where the tide recedes, light the five towers and map the continent.', cx, 202);
+  ctx.fillText('Where the tide recedes, light the six towers and map the continent.', cx, 202);
   ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
   ctx.strokeStyle = 'rgba(216,169,78,0.75)';
   ctx.lineWidth = 2;
@@ -535,7 +568,7 @@ export function drawTitleScreen(ctx, state, viewW, viewH) {
   panel(ctx, viewW - 372, 40, 324, 92, 16);
   ctx.fillStyle = PALETTE.muted;
   ctx.font = `bold 12px ${FONT_BODY}`;
-  ctx.fillText('OPENING TOUR — THE FIVE TOWERS', viewW - 344, 70);
+  ctx.fillText('OPENING TOUR — FIVE TOWERS, ONE UNREMEMBERED', viewW - 344, 70);
   ctx.fillStyle = PALETTE.cream;
   ctx.font = `bold 24px ${FONT_TITLE}`;
   ctx.fillText(tower.name, viewW - 344, 102);
@@ -656,13 +689,13 @@ export function drawEndingScreen(ctx, state, viewW, viewH) {
   ctx.font = `19px ${FONT_BODY}`;
   ctx.fillStyle = '#d8e6e0';
   wrapText(ctx,
-    'Five beacons burn from the salt coast to the snowfields. ' +
+    'Six beacons burn from the snowfields to Fairy Isle. ' +
     'Every road, river and rooftop has its name back.',
     viewW / 2 - 290, 268, 580, 28);
   const q = state.quest;
   const elapsed = q.finishedAt !== null ? q.finishedAt - q.startedAt : state.time;
   const rows = [
-    ['Survey towers lit', `${q.litTowers.size} / 5`],
+    ['Towers lit (incl. the sixth)', `${q.litTowers.size + (q.sixthLit ? 1 : 0)} / 6`],
     ['Landmarks discovered', `${q.discovered.size} / ${LANDMARKS.length}`],
     ['Salt crystals', `${q.crystals} / ${CRYSTAL_TOTAL}`],
     ['Survey time', formatClock(elapsed)],

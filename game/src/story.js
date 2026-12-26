@@ -9,6 +9,7 @@ export const STORY_ZH = [
   '而今谷雨无雨，霜降反雨，节气倒悬；每隔九十五息，暴风雨必至，行者皆迟。',
   '名册之上，旧盐引的朱砂未褪；八处地标暗应八卦，二十四枚水晶合二十四节气。',
   '沧海桑田，此乃盐屿之劫，亦是未竟之道。',
+  '五塔之外，海雾深处还有第六塔——仙岛宝塔，无人记得，只等五灯齐明时回应。',
 ];
 
 export const STORY_EN = [
@@ -18,6 +19,7 @@ export const STORY_EN = [
   'Now Grain Rain brings no rain, and Frost’s Descent brings rain instead; the seasons hang upside down. Every ninety-five breaths a storm must come, and every traveller is slowed.',
   'On the register, the vermilion seal of the old salt permit has not faded. Eight landmarks answer in secret to the Eight Trigrams; twenty-four crystals accord with the twenty-four solar terms.',
   'Seas become mulberry fields: this is the Salt Isle’s calamity, and also its unfinished way.',
+  'Beyond the five, deep in the sea-mist, stands a sixth tower — the Fairy Isle pagoda, remembered by no one, waiting to answer when five lights burn.',
 ];
 
 export const TAGLINE = 'Where the tide recedes';
@@ -28,9 +30,9 @@ export const BANNER_LINES = {
   landStorm: '陆地暴风雨 · Land rainstorm — roads flood, boots and beast slow',
   seaStorm: '海洋风暴 · Ocean storm — hold the buoyed lane, the skiff crawls and drifts',
   towerLit: '潮信与灯火应五行而立 · Tide-signal and tower-light stand by the Five Phases — press T to ride the beam',
-  allLit: '五塔复明，沧海桑田 · Five towers burn again — sail the buoyed lane west to Fairy Isle 仙岛',
+  allLit: '五塔复明，第六塔回应 · Five towers burn, and the sixth answers — sail the buoyed lane west to Fairy Isle 仙岛',
   crystal: '二十四枚水晶合二十四节气 · Twenty-four crystals accord with the twenty-four solar terms',
   landmark: '八处地标暗应八卦 · Eight landmarks answer in secret to the Eight Trigrams',
   beam: '灯火相连，潮信可达 · Tower-lights joined, the tide-signal carries you',
-  quest: '此乃盐屿之劫，亦是未竟之道 · The Salt Isle’s calamity, and its unfinished way — light the five towers',
+  quest: '此乃盐屿之劫，亦是未竟之道 · The Salt Isle’s calamity, and its unfinished way — light the six towers',
 };

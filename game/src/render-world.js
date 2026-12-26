@@ -2340,7 +2340,7 @@ function buildTower(scene, tower, lit, time) {
   }
 }
 
-function buildLandmark(scene, lm, time) {
+function buildLandmark(scene, lm, time, sixthLit = false) {
   const z = heightAt(lm.x, lm.y);
   if (lm.kind === 'lighthouse') {
     scene.shadow(lm.x, lm.y, z, 46, 0.18);
@@ -2382,31 +2382,46 @@ function buildLandmark(scene, lm, time) {
     // Fairy Isle five-tier pagoda （宝塔） on the island crown:
     // octagonal white tiers, vermilion rails, dark teal flying-eave
     // roofs shrinking skyward, gold spire — plus east timber pier.
-    scene.shadow(lm.x, lm.y, z, 52, 0.18);
-    scene.cylinder(lm.x, lm.y, z, 46, 50, 12, '#8A7A66', 8, true, 1, 'stone');
-    let tz = z + 12, tr = 34;
+    scene.shadow(lm.x, lm.y, z, 68, 0.18);
+    scene.cylinder(lm.x, lm.y, z, 58, 63, 16, '#8A7A66', 8, true, 1, 'stone');
+    let tz = z + 16, tr = 44;
     for (let tier = 0; tier < 5; tier++) {
-      scene.cylinder(lm.x, lm.y, tz, tr, tr * 0.94, 34, tier % 2 ? '#F7F1E2' : '#F2EAD8', 8, true, 1, 'plaster');
-      scene.cylinder(lm.x, lm.y, tz + 30, tr + 5, tr + 5, 5, '#B23A2E', 8, false, 1, 'wood');
+      scene.cylinder(lm.x, lm.y, tz, tr, tr * 0.94, 46, tier % 2 ? '#F7F1E2' : '#F2EAD8', 8, true, 1, 'plaster');
+      scene.cylinder(lm.x, lm.y, tz + 42, tr + 6, tr + 6, 6, '#B23A2E', 8, false, 1, 'wood');
       // flying eave roof: wide flat cone with upturned corner tips
-      scene.cone(lm.x, lm.y, tz + 35, tr + 17, 19, '#234E52', 8, Math.PI / 8, 1, 'roof');
+      scene.cone(lm.x, lm.y, tz + 47, tr + 21, 24, '#234E52', 8, Math.PI / 8, 1, 'roof');
       for (let i = 0; i < 8; i++) {
         const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
-        const ex = lm.x + Math.cos(a) * (tr + 17), ey = lm.y + Math.sin(a) * (tr + 17);
-        scene.beam([ex, ey, tz + 37], [ex + Math.cos(a) * 8, ey + Math.sin(a) * 8, tz + 48], 1.9, '#234E52', 1);
-        scene.sphere(ex + Math.cos(a) * 8, ey + Math.sin(a) * 8, tz + 49, 2.4, '#D8A94E');
+        const ex = lm.x + Math.cos(a) * (tr + 21), ey = lm.y + Math.sin(a) * (tr + 21);
+        scene.beam([ex, ey, tz + 49], [ex + Math.cos(a) * 10, ey + Math.sin(a) * 10, tz + 63], 2.2, '#234E52', 1);
+        scene.sphere(ex + Math.cos(a) * 10, ey + Math.sin(a) * 10, tz + 64, 2.8, '#D8A94E');
         // wind bells under the eaves
-        scene.sphere(lm.x + Math.cos(a) * (tr + 12), lm.y + Math.sin(a) * (tr + 12), tz + 31, 2.6, '#D8A94E');
+        scene.sphere(lm.x + Math.cos(a) * (tr + 15), lm.y + Math.sin(a) * (tr + 15), tz + 43, 3, '#D8A94E');
       }
-      // lit window on the south face of each tier
-      scene.box(lm.x, lm.y + tr * 0.94, tz + 10, 11, 3, 16, '#FFC978', 0);
-      tz += 47; tr *= 0.84;
+      // lit window on the south face of each tier; when the sixth
+      // tower is lit every tier burns brighter with a halo.
+      scene.box(lm.x, lm.y + tr * 0.94, tz + 14, 13, 3, 22, sixthLit ? '#FFE9A8' : '#FFC978', 0);
+      if (sixthLit) scene.sphere(lm.x, lm.y + tr * 0.94, tz + 25, 16, '#FFD98A', 0.30, 16, 8, null, true);
+      tz += 64; tr *= 0.84;
     }
-    scene.beam([lm.x, lm.y, tz], [lm.x, lm.y, tz + 42], 2.6, '#8A6D2E', 1);
-    scene.sphere(lm.x, lm.y, tz + 22, 6, '#D8A94E');
-    scene.sphere(lm.x, lm.y, tz + 36, 4.2, '#FFD98A');
-    scene.cone(lm.x, lm.y, tz + 40, 5, 18, '#D8A94E', 6, 0, 1, 'roof');
-    scene.glowDisc(lm.x, lm.y, z, 76, '#FFC978', 0.12);
+    scene.beam([lm.x, lm.y, tz], [lm.x, lm.y, tz + 56], 3, '#8A6D2E', 1);
+    scene.sphere(lm.x, lm.y, tz + 28, 7.5, '#D8A94E');
+    scene.sphere(lm.x, lm.y, tz + 46, 5.2, '#FFD98A');
+    scene.cone(lm.x, lm.y, tz + 52, 6, 22, '#D8A94E', 6, 0, 1, 'roof');
+    scene.glowDisc(lm.x, lm.y, z, sixthLit ? 150 : 76, '#FFC978', sixthLit ? 0.26 : 0.12);
+    if (sixthLit) {
+      // The sixth tower lit: gold pillar shells like the town
+      // towers, taller, plus a pulsing crown halo at the spire.
+      const pulse = 1 + Math.sin(time * 2.6) * 0.12;
+      scene.sphere(lm.x, lm.y, tz + 36, 17 * pulse, '#FFE9B0');
+      scene.sphere(lm.x, lm.y, tz + 36, 34 * pulse, '#FFD98A', 0.28, 34 * pulse, 8, null, true);
+      scene.cylinder(lm.x, lm.y, tz + 44, 19, 48, 820, '#FFE9B0', 10, false, 0.18, null, true);
+      scene.cylinder(lm.x, lm.y, tz + 44, 12, 32, 820, '#FFE9B0', 10, false, 0.30, null, true);
+      scene.cylinder(lm.x, lm.y, tz + 44, 7, 18, 820, '#FFF3C8', 8, false, 0.50, null, true);
+      const beamAng = time * 0.4;
+      scene.beamShaft(lm.x, lm.y, tz + 36, beamAng, 640, 8, 52, '#FFE9B0', 0.20);
+      scene.beamShaft(lm.x, lm.y, tz + 36, beamAng + Math.PI, 640, 8, 52, '#FFE9B0', 0.14);
+    }
     scene.box(465, 1050, 4, 150, 42, 9, '#8A6238', 0, '#A87C4A', 1, { bias: -60, tex: 'wood' });
     for (let x = 410; x <= 525; x += 38) for (const sy of [-17, 17]) {
       scene.cylinder(x, 1050 + sy, -8, 3, 3, 24, '#5A3E22', 6, true, 1, 'wood');
@@ -3231,6 +3246,27 @@ function drawBeamsAndRoute(ctx, state, proj) {
       ctx.stroke();
     }
   }
+  if (state.quest.sixthLit) {
+    // Six towers answering: arcs from every town tower converge on
+    // the Fairy Isle pagoda crown.
+    for (const a of lit) {
+      ctx.strokeStyle = 'rgba(255,217,138,0.65)';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      let started = false;
+      for (let s2 = 0; s2 <= 32; s2++) {
+        const t = s2 / 32;
+        const x = a.x + (430 - a.x) * t, y = a.y + (620 - a.y) * t;
+        const z = heightAt(a.x, a.y) + TOWER_M * M
+          + (heightAt(430, 620) + 320 - (heightAt(a.x, a.y) + TOWER_M * M)) * t
+          + Math.sin(t * Math.PI) * 260;
+        const pt = projectPoint(proj, x, y, z);
+        if (!pt) { started = false; continue; }
+        if (!started) { ctx.moveTo(pt.sx, pt.sy); started = true; } else ctx.lineTo(pt.sx, pt.sy);
+      }
+      ctx.stroke();
+    }
+  }
   const obj = currentObjective(state);
   if (obj.kind !== 'done' && state.screen === 'play') {
     const p = state.player;
@@ -3439,7 +3475,7 @@ export function renderScene(ctx, state) {
     if (lm.kind === 'lake') continue;
     // Opening cinematic: a peak landmark must not swallow the tower.
     if (state.screen === 'title' && dist(focusX, focusY, lm.x, lm.y) < 900) continue;
-    if (near(lm.x, lm.y, lm.kind === 'peak' ? 4200 : 2400)) buildLandmark(scene, lm, state.time);
+    if (near(lm.x, lm.y, lm.kind === 'peak' ? 4200 : 2400)) buildLandmark(scene, lm, state.time, !!state.quest.sixthLit);
   }
   for (const tower of TOWERS) {
     if (near(tower.x, tower.y, 4200)) buildTower(scene, tower, state.quest.litTowers.has(tower.id), state.time);

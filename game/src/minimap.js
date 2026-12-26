@@ -402,8 +402,8 @@ export function drawBigMap(ctx, state, viewW, viewH) {
   }
   ctx.font = `bold 15.5px ${FONT_BODY}`;
   ctx.fillStyle = '#7a5a30';
-  const lit2 = String(state.quest.litTowers.size).padStart(2, '0');
-  ctx.fillText(`Surveyed ${surveyPercent(state)}%  ·  Towers lit ${lit2}/05  ·  Landmarks ${state.quest.discovered.size}/${LANDMARKS.length}  ·  Crystals ${state.quest.crystals}/${CRYSTAL_TOTAL}  ·  T — beam between lit towers`, x + 16, y + mh + 26);
+  const lit2 = String(state.quest.litTowers.size + (state.quest.sixthLit ? 1 : 0)).padStart(2, '0');
+  ctx.fillText(`Surveyed ${surveyPercent(state)}%  ·  Towers lit ${lit2}/06  ·  Landmarks ${state.quest.discovered.size}/${LANDMARKS.length}  ·  Crystals ${state.quest.crystals}/${CRYSTAL_TOTAL}  ·  T — beam between lit towers`, x + 16, y + mh + 26);
 
   ctx.beginPath(); ctx.roundRect(x, y, mw, mh, 10); ctx.clip();
   const { sx, sy } = paintContinent(ctx, x, y, mw, mh, 16);
@@ -523,6 +523,26 @@ export function drawBigMap(ctx, state, viewW, viewH) {
     ctx.beginPath(); ctx.roundRect(lx2 - labelW / 2, cy - 38, labelW, 22, 7); ctx.fill(); ctx.stroke();
     ctx.fillStyle = PALETTE.ink;
     ctx.fillText(tower.short, lx2, cy - 22);
+  }
+  // The sixth tower (Fairy Isle pagoda, 430/620): dashed '?' on the
+  // chart until the five town towers burn, then a gold marker.
+  {
+    const revealed = state.quest.litTowers.size >= TOWERS.length
+      || ['sail-fairy-isle', 'fairy-isle-finale', 'complete'].includes(state.quest.stage);
+    const cx = x + 430 * sx, cy = y + 620 * sy;
+    if (revealed) {
+      towerMarker(ctx, cx, cy, !!state.quest.sixthLit, 11);
+    } else {
+      ctx.save();
+      ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = 'rgba(96,110,116,0.85)'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(cx, cy, 10, 0, 6.29); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = 'rgba(60,70,74,0.9)';
+      ctx.font = `bold 13px ${FONT_BODY}`; ctx.textAlign = 'center';
+      ctx.fillText('?', cx, cy + 5);
+      ctx.restore();
+    }
   }
   for (const lm of LANDMARKS) {
     if (!state.quest.discovered.has(lm.id)) continue;
