@@ -1,5 +1,5 @@
 // Salt & Pine index: quest chain in quests.js (stage + litTowers 0/5,
-// 20 NPC dialogues, Q route choice, T beam fast-travel 30 stamina,
+// 22 NPC dialogues, Q route choice, T beam fast-travel 30 stamina,
 // crystal upgrade every 6), travel modes in player.js/vehicle.js
 // (foot/Bramble/skiff, squall slows all every 95s), continent data in
 // world-gen.js (5 Chinese-vernacular towns, 5 towers, 17 landmarks,

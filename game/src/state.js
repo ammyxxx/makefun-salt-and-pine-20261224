@@ -96,7 +96,7 @@ export function updateGame(state, input, dt) {
   // only wander near the surveyor; far away they are texture, not entities.
   for (const npc of state.world.npcs) {
     if (!npc.elder && Math.hypot(npc.x - state.player.x, npc.y - state.player.y) < 1100) {
-      wander(state, npc, dt, 95, 52);
+      wander(state, npc, dt, npc.wanderRadius ?? 95, 52);
     }
   }
   for (const animal of state.world.animals) {

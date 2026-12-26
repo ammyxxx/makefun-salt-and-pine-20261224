@@ -533,7 +533,7 @@ export function findBridges() {
 
 // Every townsfolk reads at a glance: job, hat, hair, skin, prop.
 // look = {skin, hair, hairStyle, hat, beard, glasses, prop, trim, build,
-// job, silhouette} — GPT NPC pass: every one of the 20 reads by
+// job, silhouette} — GPT NPC pass: every one of the 22 reads by
 // job silhouette + hat + oversized prop + main colour at a glance.
 const NPC_DEFS = [
   ['Maren', 'saltmere', '#7a4a8c', 'The five towers, surveyor. Light them all and the continent is ours again.',
@@ -556,7 +556,7 @@ const NPC_DEFS = [
     { skin: '#8a5a3b', hair: '#1c1c22', hairStyle: 'long', hat: 'scarf', prop: 'satchel', trim: '#1f9e8c', build: 0.95, job: 'Merchant', silhouette: 'wrap' }],
   ['Milo', 'dunecamp', '#d97b2f', 'Dunewatch last, at dusk. Trust me, surveyor.',
     { skin: '#eebd93', hair: '#6d4a2a', hairStyle: 'short', hat: 'straw', prop: 'scroll', trim: '#1f7a8c', build: 0.9, job: 'Guide', silhouette: 'slim' }],
-  // Ten more townsfolk for the doubled continent (20 named NPCs).
+  // Ten more townsfolk for the doubled continent (20 townsfolk; +2 Fairy Isle witnesses below).
   ['Tamsin', 'saltmere', '#c96a35', 'The south road runs past Reed Pond now. Long, but the lamps are lit.',
     { skin: '#f2c49b', hair: '#8a3b1e', hairStyle: 'braid', hat: 'straw', prop: 'flower', trim: '#f6d365', build: 0.93, job: 'Flower seller', silhouette: 'dress' }],
   ['Corin', 'saltmere', '#5d7a3a', 'Stay on the road, surveyor. The fields look soft and swallow boots.',
@@ -794,6 +794,27 @@ export function buildWorld(seed = 20261224) {
   }
   const elder = world.npcs[0];
   elder.x = ELDER.x; elder.y = ELDER.y; elder.homeX = ELDER.x; elder.homeY = ELDER.y;
+
+  // Fairy Isle witnesses (zhi: 仙岛加NPC): the pagoda keeper south
+  // of the sixth tower and the old keeper's heir by the ancient
+  // halls. Small wander radius so they stay at their posts and
+  // never drift into the pagoda blocker or off the finale path.
+  for (const def of [
+    { name: 'Keeper Lian', x: 590, y: 928, color: '#1f5f5b',
+      line: 'No boat has crossed the reefs in my lifetime, surveyor.',
+      look: { skin: '#c98a5e', hair: '#e8e2d4', hairStyle: 'bun', hat: 'topknot', beard: '#e8e2d4', glasses: true, prop: 'lantern', trim: '#f2b33d', build: 0.94, job: 'Pagoda keeper', silhouette: 'robe' } },
+    { name: 'Shen', x: 502, y: 884, color: '#b23a2e',
+      line: 'My grandmother copied the register, then burned her copy.',
+      look: { skin: '#f2c49b', hair: '#1c1c22', hairStyle: 'bun', hat: 'topknot', prop: 'scroll', trim: '#f6ead2', build: 0.9, job: "Keeper's heir", silhouette: 'robe' } },
+  ]) {
+    world.npcs.push({
+      name: def.name, color: def.color, line: def.line, look: def.look,
+      town: 'Fairy Isle', homeX: def.x, homeY: def.y,
+      x: def.x, y: def.y, tx: def.x, ty: def.y,
+      wait: rng() * 3, facing: -1, phase: rng() * 9, elder: false,
+      wanderRadius: 30,
+    });
+  }
 
   const animalKinds = [
     ['deer', 1040, 1040], ['deer', 1900, 860], ['deer', 1400, 1800],

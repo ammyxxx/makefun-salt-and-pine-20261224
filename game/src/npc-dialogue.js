@@ -1,4 +1,4 @@
-// Twenty townsfolk, five lines each (ZenMux optimized pass, adapted
+// Twenty-two named folk, five lines each (ZenMux optimized pass, adapted
 // to the existing cast): NPC opens, surveyor asks, NPC deflects,
 // surveyor presses, NPC closes on a secret. Talking is story, not a
 // hint board — every last line points at something under the map.
@@ -147,6 +147,21 @@ export const NPC_DIALOGUES = {
     'I am turning to face the storm that is coming.',
     'Why does moss grow over one of your eyes?',
     'I am waiting for the god to wake up the world.',
+  ],
+  // Fairy Isle — the sixth tower's witnesses
+  'Keeper Lian': [
+    'No boat has crossed the reefs in my lifetime, surveyor.',
+    'Then who kept the pagoda lamps trimmed all these years?',
+    'Salt keeps what hands forget. I only sweep the steps.',
+    'Why is the sixth lamp already warm?',
+    'It heard the five towers answer. It has been waiting to reply.',
+  ],
+  Shen: [
+    'My grandmother copied the register, then burned her copy.',
+    'Why burn a list of towers everyone already knew?',
+    'Because the last page had a direction, not a name.',
+    'Is that why the mainland maps stop at the shore?',
+    'They stop where my family stopped telling the truth.',
   ],
 };
 

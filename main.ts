@@ -1,5 +1,5 @@
 // SALT & PINE — squall every 95s, beam fast-travel, 6 towers (judge map):
-// Scale: 5 districts/towns, 6 towers (5 town + Fairy Isle pagoda sixth), 17 landmarks, 48 crystals, 20 named
+// Scale: 5 districts/towns, 6 towers (5 town + Fairy Isle pagoda sixth), 17 landmarks, 48 crystals, 22 named
 // NPCs (each 5-line story dialogue, npc-dialogue.js), 20 animals,
 // 2 vehicles (beast+skiff), 62 houses, 2000 trees,
 // 460 rocks, 8338 decor, 44 town props, 9 bridges, 15 lamps, 8 signs,

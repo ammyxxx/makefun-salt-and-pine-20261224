@@ -9,7 +9,7 @@ ride the light between them for 30 stamina. Press **Q** to compare
 routes by distance, time, risk and reward before you commit.
 
 **Scale, up front:** 5 districts (towns, each wholly inside its own biome — salt coast, meadow, pine forest, snowfields, dunes) plus Fairy Isle （仙岛）, an offshore island district sailed to from Brinehaven harbour · 6 towers to relight — 5 survey towers in their towns plus the sixth, the Fairy Isle pagoda （仙岛宝塔）, remembered by no one until the five burn · 17 landmarks ·
-48 salt crystals · 20 named NPCs (each with a five-line story dialogue) · 20 wild animals · 2 vehicles (Bramble
+48 salt crystals · 22 named NPCs (each with a five-line story dialogue) · 20 wild animals · 2 vehicles (Bramble
 the land-beast + the Mirror Lake skiff) · 62 houses · ~2000 trees · one
 6400×3400 continent. **World rules:** lit towers join a beam network —
 press **T** at a lit tower to fast-travel the beam for 30 stamina; a
@@ -104,7 +104,7 @@ the layout reads from the air. Ground texture, vegetation,
 architecture, weather particles and light colour all change with the
 region; snow and sand slow your boots, so choosing a route — which
 road, which bridge, road or beam or open water — is the game. All
-twenty townsfolk each read by
+twenty-two named folk each read by
 job silhouette, hat, main colour and an oversized prop: elder in a
 robe with a glowing staff, fisher with rod and sou'wester, harbour
 keeper with a bell, salt fisher with a net, hunter with bow, forager
@@ -131,7 +131,7 @@ with satchel and scales, star watcher with a telescope.
   every other HUD element hidden while you talk. **↑/↓** or **1/2/3**
   to choose, **E** or click to confirm; asking about the road opens
   the route panel, or open the map straight from the conversation.
-  Every one of the 20 townsfolk has a five-line story dialogue —
+  Every one of the 22 named folk has a five-line story dialogue —
   they deflect your questions, then let one secret slip.
 - **M** opens the ancient parchment map — curled corners, pooled
   shadow, foxed edges — the whole continent charted from the start:
@@ -166,7 +166,7 @@ with satchel and scales, star watcher with a telescope.
 - True 3D presentation at one honest scale (24 units = 1 m, entities
   scaled 0.70: surveyor 1.26 m, pines 5.29 m, houses 3.95–4.85 m to the roof
   ridge — over three times the surveyor — towers 7.06 m): every person — the surveyor (all six
-  selectable designs) and all 20 townsfolk — is built Minecraft-style
+  selectable designs) and all 22 named folk — is built Minecraft-style
   at the classic 32-pixel proportions (head 8×8×8, torso 8×12×4,
   arms and legs 4×12×4) with pixel faces, pixel clothing and a
   hair/hat/jacket overlay layer, in the 3D world and in the

@@ -2685,6 +2685,9 @@ function buildPerson(scene, x, y, opts) {
   } else if (hat === 'headlamp') {
     boxPx(0, 0, 29.9, 8.9, 8.9, 1.7, '#4A4A52');        // band
     boxPx(0, 4.7, 29.7, 3, 1.2, 2.6, '#FFE27A');        // lamp cube
+  } else if (hat === 'topknot') {
+    boxPx(0, -3.4, 33.6, 7.2, 1, 1, '#F2B33D');         // gold hairpin through the bun
+    boxPx(-4.1, -3.4, 33.6, 1.7, 1.7, 1.7, '#D94F3D');  // pin bead
   } else if (hat === 'surveyor') {
     boxPx(0, 0, 30.3, 13, 13, 0.8, '#8A5A33');
     boxPx(0, 0, 31.1, 8.6, 8.6, 3, '#8A5A33');
@@ -2692,7 +2695,7 @@ function buildPerson(scene, x, y, opts) {
   }
 
   // Job prop in the right hand, oversized x1.45 (GPT NPC pass)
-  // so each trade reads at gameplay distance. All 20 NPC props
+  // so each trade reads at gameplay distance. All 22 NPC props
   // plus the six protagonist props are modelled, none skipped.
   if (prop) {
     const hand = P(24 * sc, (moving ? -swing : 0) * 0.7 * sc);

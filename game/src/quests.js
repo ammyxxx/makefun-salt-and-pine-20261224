@@ -52,7 +52,7 @@ export function currentObjective(state) {
     }
   }
   if (q.stage === 'sail-fairy-isle') {
-    return { label: 'Finale: sail the buoyed lane to Fairy Isle 仙岛 — the sixth tower waits', x: ISLAND_PIER.x, y: ISLAND_PIER.y, kind: 'sail' };
+    return { label: 'Finale: sail to Fairy Isle 仙岛', x: ISLAND_PIER.x, y: ISLAND_PIER.y, kind: 'sail' };
   }
   if (q.stage === 'fairy-isle-finale') {
     const pagoda = LANDMARKS.find((lm) => lm.id === 'gullrock');

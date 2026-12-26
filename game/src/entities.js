@@ -887,6 +887,9 @@ function drawPersonBody(ctx, opts) {
   } else if (hat === 'headlamp') {
     R(-4.45, 29.9, 8.9, 1.7, '#4A4A52');
     R(-1.5, 29.7, 3, 2.6, '#FFE27A');
+  } else if (hat === 'topknot') {
+    R(-3.6, 33.6, 7.2, 1, '#F2B33D');                   // gold hairpin
+    R(-4.95, 33.6, 1.7, 1.7, '#D94F3D');               // pin bead
   } else if (hat === 'surveyor') {
     R(-6.5, 30.3, 13, 0.8, '#8A5A33');
     R(-4.3, 31.1, 8.6, 3, '#8A5A33');
