@@ -978,6 +978,17 @@ function buildTerrain(scene, state) {
   ring(138, 800, 1950);
 }
 
+// Natural-ground towns (zhi: 沙丘草甸松林去掉砖石地面): the ger
+// camp stands on meadow grass, the mukeleng lane on needle litter,
+// the ayiwang bazaar on packed sand — no slab apron, no house pads,
+// no stone curbs. Lanes and the market ground are worn earth only.
+// Brinehaven and Frostcamp keep their flat paving.
+const NATURAL_GROUND = {
+  saltmere: { plazaTex: 'dirt', plaza: '#C2A878', lane: ['#A98F5F', '#C7AB72'] },
+  pinehollow: { plazaTex: 'needle', plaza: '#6E5638', lane: ['#5F4630', '#7D5E3D'] },
+  dunecamp: { plazaTex: 'sand', plaza: '#E8C98F', lane: ['#D9B878', '#EBCB96'] },
+};
+
 function townAt(x, y) {
   for (const t of TOWNS) {
     if (t.id === 'brinehaven') {
@@ -1006,10 +1017,13 @@ function ribbon(scene, line, width, color, lift, state, maxDist = 2100, tex = nu
       let town = opts.paveTowns ? townAt((x0 + x1) / 2, (y0 + y1) / 2) : null;
       if (town) { const b = biomeAt((x0 + x1) / 2, (y0 + y1) / 2);
         if (b === 'ocean' || b === 'lake' || b === 'river') town = null; }
+      // Natural-ground towns: the road stays a flat dirt track
+      // through town instead of turning into slabs.
+      const paved = town && !NATURAL_GROUND[town.id] ? town : null;
       const flatZ = town ? 6.1 : opts.flatZ;
       const H = flatZ != null ? () => flatZ
         : (x, y) => Math.max(heightAt(x, y), -2) + lift;
-      const segTex = town ? 'paving' : tex;
+      const segTex = paved ? 'paving' : tex;
       // Downstream flow (zhi: 水流流动感): u runs along the line
       // and slides backwards with time, so the printed waves and
       // foam physically travel downstream along the river instead
@@ -1026,7 +1040,9 @@ function ribbon(scene, line, width, color, lift, state, maxDist = 2100, tex = nu
         [x0 - nx * w, y0 - ny * w, H(x0 - nx * w, y0 - ny * w)],
         [x1 - nx * w, y1 - ny * w, H(x1 - nx * w, y1 - ny * w)],
         [x1 + nx * w, y1 + ny * w, H(x1 + nx * w, y1 + ny * w)],
-        town ? town.plaza[opts.paveShade || 0] : color, opts.alpha ?? 1,
+        paved ? paved.plaza[opts.paveShade || 0]
+          : town ? NATURAL_GROUND[town.id].lane[opts.paveShade ? 0 : 1]
+          : color, opts.alpha ?? 1,
         { bias: opts.bias ?? 560, noStroke: true, tex: segTex,
           texAlways: segTex === 'paving', spec: segTex === 'water',
           uvs: flowUvs, noDrift: !!flowUvs });
@@ -1039,7 +1055,7 @@ function ribbon(scene, line, width, color, lift, state, maxDist = 2100, tex = nu
 // built area (clipped to land), house courtyard pads, and a grid
 // plaza with a curb ring — all at constant heights on the town
 // datum, world-UV paving so slabs never stretch or go missing.
-function pavedGrid(scene, cx, cy, rx, ry, z, color, bias, clip) {
+function pavedGrid(scene, cx, cy, rx, ry, z, color, bias, clip, tex = 'paving', alpha = 1) {
   const step = 46;
   for (let gx = Math.floor((cx - rx) / step); gx * step < cx + rx; gx++) {
     for (let gy = Math.floor((cy - ry) / step); gy * step < cy + ry; gy++) {
@@ -1048,8 +1064,8 @@ function pavedGrid(scene, cx, cy, rx, ry, z, color, bias, clip) {
       if (Math.hypot((mx - cx) / rx, (my - cy) / ry) > 1) continue;
       if (clip && !clip(mx, my)) continue;
       scene.quad([x0, y0, z], [x0 + step, y0, z],
-        [x0 + step, y0 + step, z], [x0, y0 + step, z], color, 1,
-        { bias, noStroke: true, tex: 'paving', texAlways: true });
+        [x0 + step, y0 + step, z], [x0, y0 + step, z], color, alpha,
+        { bias, noStroke: true, tex, texAlways: tex === 'paving' });
     }
   }
 }
@@ -1073,6 +1089,17 @@ function buildTownPaving(scene, state, town) {
     const b = biomeAt(x, y);
     return b !== 'ocean' && b !== 'lake' && b !== 'river';
   };
+  const natural = NATURAL_GROUND[town.id];
+  if (natural) {
+    // No brick or stone ground (zhi): houses stand straight on
+    // the biome terrain (meadow / needle litter / sand, already
+    // flattened to the town datum); only the market ground is a
+    // worn-earth patch round the well, no curbs, no pads.
+    const r = { saltmere: 152, pinehollow: 142, dunecamp: 162 }[town.id];
+    pavedGrid(scene, town.x, town.y, r, r * 0.82, 5.6, natural.plaza, 552,
+      land, natural.plazaTex, 0.82); // worn earth melts into the biome
+    return;
+  }
   if (town.id === 'brinehaven') {
     // Fishing village: paved strip along the shore, clipped to land
     // east of the coastline so no slab ever floats on the sea.
@@ -1140,11 +1167,19 @@ function buildRoadsAndTowns(scene, state) {
     // as flat slab streets with curb edges (shore lane / ger ring /
     // forest side lanes / compound rows / ayiwang alley grid).
     buildTownPaving(scene, state, town);
+    const natural = NATURAL_GROUND[town.id];
     for (const lane of TOWN_LANES[town.id]) {
       const line = lane.map(([dx, dy]) => [town.x + dx, town.y + dy]);
       const w = town.id === 'dunecamp' ? 30 : 40;
-      ribbon(scene, line, w + 12, '#8A7A5C', 0, state, 2100, 'paving', { flatZ: 5.95, bias: 546 });
-      ribbon(scene, line, w, town.plaza[0], 0, state, 2100, 'paving', { flatZ: 6.15, bias: 542 });
+      if (natural) {
+        // Worn-earth lanes: ger ring track, forest lane, sand alley.
+        const tex = town.id === 'dunecamp' ? 'sand' : 'dirt';
+        ribbon(scene, line, w + 12, natural.lane[0], 0, state, 2100, tex, { flatZ: 5.8, bias: 546 });
+        ribbon(scene, line, w, natural.lane[1], 0, state, 2100, tex, { flatZ: 5.95, bias: 542 });
+      } else {
+        ribbon(scene, line, w + 12, '#8A7A5C', 0, state, 2100, 'paving', { flatZ: 5.95, bias: 546 });
+        ribbon(scene, line, w, town.plaza[0], 0, state, 2100, 'paving', { flatZ: 6.15, bias: 542 });
+      }
     }
   }
   scene.box(DOCK.x - 30, DOCK.y, 2, 190, 44, 8, '#8A6238', 0, '#A87C4A', 1, { bias: -60, tex: 'wood' });

@@ -30,20 +30,26 @@ const BIOME_COLORS = {
 export function paintBiomeAt(x, y) {
   const base = biomeAt(x, y);
   if (base === 'ocean' || base === 'lake' || base === 'river') return base;
+  // Nearest town wins where paint discs overlap: Brinehaven's long
+  // salt-coast ellipse reaches Pine Hollow's south edge, and that
+  // ground is forest floor, not white salt (cover foreground).
+  let best = null, bestScore = 1;
   for (const town of TOWNS) {
+    let score;
     if (town.id === 'brinehaven') {
       // The salt coast region is genuinely big: a long beach ellipse
       // ~1560 x 2040 round the scattered fishing village.
       const e = Math.hypot((x - town.x) / 780, (y - town.y) / 1020);
       const edge = 1 + Math.sin(Math.atan2(y - town.y, x - town.x) * 5 + town.x) * 0.07;
-      if (e < edge) return town.biome;
-      continue;
+      score = e / edge;
+    } else {
+      const d = Math.hypot(x - town.x, (y - town.y) * 1.25);
+      const edge = 440 + Math.sin(Math.atan2(y - town.y, x - town.x) * 5 + town.x) * 52;
+      score = d / edge;
     }
-    const d = Math.hypot(x - town.x, (y - town.y) * 1.25);
-    const edge = 440 + Math.sin(Math.atan2(y - town.y, x - town.x) * 5 + town.x) * 52;
-    if (d < edge) return town.biome;
+    if (score < bestScore) { bestScore = score; best = town; }
   }
-  return base;
+  return best ? best.biome : base;
 }
 
 export function biomeColor(biome, tx, ty) {
