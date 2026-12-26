@@ -10,7 +10,7 @@ routes by distance, time, risk and reward before you commit.
 
 **Scale, up front:** 5 districts (towns, each wholly inside its own biome — salt coast, meadow, pine forest, snowfields, dunes) plus Fairy Isle （仙岛）, an offshore island district sailed to from Brinehaven harbour · 5 survey towers standing in their towns on the plaza edge · 17 landmarks ·
 48 salt crystals · 20 named NPCs · 20 wild animals · 2 vehicles (Bramble
-the land-beast + the Mirror Lake skiff) · 59 houses · ~2000 trees · one
+the land-beast + the Mirror Lake skiff) · 62 houses · ~2000 trees · one
 6400×3400 continent. **World rules:** lit towers join a beam network —
 press **T** at a lit tower to fast-travel the beam for 30 stamina; a
 storm front rolls in every ~95 s — land rainstorm ashore slows boots
@@ -145,9 +145,13 @@ with satchel and scales, star watcher with a telescope.
   stride). A squall front rolls over the continent every ~95 seconds
   and slows every travel mode (the skiff most), so timing is a route
   choice too. Finishing earns a quantified survey score and grade.
-- Speak with Elder Maren in Saltmere, light Brinewatch, Pinewatch,
-  Saltspire, Frostwatch and Dunewatch in any order, then bring the finished
-  map home. Forty-eight roadside salt crystals and seventeen landmarks
+- Speak with Elder Maren in Saltmere, then follow the route
+  雪原 → 草甸 → 沙丘 → 松林 → 盐海岸 → 仙岛： Frostwatch (snowfields),
+  Saltspire (meadow), Dunewatch (dunes), Pinewatch (pine forest),
+  Brinewatch (salt coast) last — then the finale:
+  sail the winding, reef-strewn buoyed lane from Brinehaven harbour to
+  Fairy Isle （仙岛） and climb to its pagoda to close the map. Fallen
+  pines, boulder falls and broken carts narrow the land roads too. Forty-eight roadside salt crystals and seventeen landmarks
   reward the long roads.
 - A full day cycle in five lighting sets (dawn, morning, noon, dusk,
   night — sky, fog and ambient interpolated), biome weather (salt spray, forest spores, meadow

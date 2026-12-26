@@ -1,6 +1,6 @@
 // The surveyor's chart: a corner minimap that always matches the world
 // (same biome function, same roads) and the full parchment map on M.
-import { WORLD, TOWNS, TOWN_PLANS, TOWN_DOMAINS, TOWERS, LANDMARKS, ROADS, RIVERS, SEA_ROUTE, CRYSTAL_TOTAL, biomeAt } from './world-gen.js';
+import { WORLD, TOWNS, TOWN_PLANS, TOWN_DOMAINS, TOWERS, LANDMARKS, ROADS, RIVERS, SEA_ROUTE, REEFS, ROAD_OBSTACLES, CRYSTAL_TOTAL, biomeAt } from './world-gen.js';
 import { currentObjective, surveyPercent } from './quests.js';
 import { FONT_TITLE, FONT_BODY, PALETTE } from './config.js';
 import { hash2 } from './random.js';
@@ -446,13 +446,24 @@ export function drawBigMap(ctx, state, viewW, viewH) {
   ctx.stroke(); ctx.setLineDash([]);
   ctx.fillStyle = '#C9452C';
   for (const [wx, wy] of SEA_ROUTE) { ctx.beginPath(); ctx.arc(x + wx * sx, y + wy * sy, 3, 0, 6.29); ctx.fill(); }
+  // Reefs in the lane: dark rock teeth on the chart.
+  ctx.fillStyle = 'rgba(38,52,58,0.9)';
+  for (const reef of REEFS) {
+    const cx = x + reef.x * sx, cy = y + reef.y * sy;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 6); ctx.lineTo(cx + 5.5, cy + 4.5); ctx.lineTo(cx - 5.5, cy + 4.5);
+    ctx.closePath(); ctx.fill();
+  }
+  // Road obstacles: small brown blocks astride the roads.
+  ctx.fillStyle = 'rgba(109,74,42,0.9)';
+  for (const o of ROAD_OBSTACLES) ctx.fillRect(x + o.x * sx - 3, y + o.y * sy - 3, 6, 6);
   ctx.restore();
   // Region names in faded chart lettering, under the markers.
   ctx.textAlign = 'center';
   ctx.font = `italic bold 19px ${FONT_TITLE}`;
   const regions = [
     ['THE SALT COAST', 1370, 2350, -Math.PI / 2, 'rgba(240,250,252,0.55)'],
-    ['Fairy Isle 仙岛', 260, 1050, -Math.PI / 2, 'rgba(23,50,59,0.55)'],
+    ['Fairy Isle 仙岛', 430, 1050, -Math.PI / 2, 'rgba(23,50,59,0.55)'],
     ['PINE FOREST', 2720, 430, 0, 'rgba(240,250,240,0.5)'],
     ['SNOWFIELDS', 5120, 430, 0, 'rgba(23,50,59,0.42)'],
     ['THE DUNES', 5280, 3220, 0, 'rgba(90,50,16,0.45)'],

@@ -218,7 +218,7 @@ export const LANDMARKS = [
   { id: 'duneoasis', name: 'Dune Oasis', x: 4720, y: 2060, kind: 'oasis' },
   { id: 'westpeak', name: 'West Peak', x: 1550, y: 420, kind: 'peak' },
   { id: 'crystalhollow', name: 'Crystal Hollow', x: 2650, y: 880, kind: 'cave' },
-  { id: 'gullrock', name: 'Fairy Isle', x: 260, y: 760, kind: 'island' },
+  { id: 'gullrock', name: 'Fairy Isle', x: 430, y: 620, kind: 'island' },
 ];
 
 export const RIVER = [
@@ -270,20 +270,56 @@ for (const line of [...ROADS, ...RIVERS]) for (const pt of line) pt[0] += MAINLA
 // shore and three sea-grass huts. Sailed to from Brinehaven harbour
 // in the harbour skiff; the whole island is walkable ground.
 export const ISLANDS = [
-  { id: 'gullrock', name: 'Fairy Isle', x: 260, y: 1050, rx: 175, ry: 430 },
-  { id: 'gullrock-south', name: 'Little Fairy Isle', x: 215, y: 1760, rx: 105, ry: 165 },
-  { id: 'gullrock-north', name: 'North Skerry', x: 300, y: 430, rx: 120, ry: 150 },
+  // Fairy Isle enlarged (zhi: 岛太小了大一点): 720x1300, ~3x the
+  // old island's area, room for a proper xianxia settlement.
+  { id: 'gullrock', name: 'Fairy Isle', x: 430, y: 1050, rx: 360, ry: 650 },
+  { id: 'gullrock-south', name: 'Little Fairy Isle', x: 280, y: 2020, rx: 135, ry: 205 },
+  { id: 'gullrock-north', name: 'North Skerry', x: 255, y: 235, rx: 115, ry: 145 },
 ];
 export const ISLAND = ISLANDS[0];
-export const ISLAND_PIER = { x: 475, y: 1050 }; // east-shore landing
+export const ISLAND_PIER = { x: 845, y: 1050 }; // east-shore landing
 // Prescribed sea lane (zhi: 规定航线只能沿航线航行): the only legal
 // ocean crossing, Brinehaven harbour -> Fairy Isle pier, buoyed in
 // the world and dashed on the chart. Off-lane ocean is storm water
 // no skiff may enter.
+// Winding lane (zhi: 航线绕一点): S-bends west then north, so the
+// crossing is a steered passage, not a straight dash.
 export const SEA_ROUTE = [
-  [1705, 2660], [1280, 2590], [880, 2280], [640, 1860], [560, 1420], [475, 1050],
+  [1705, 2660], [1420, 2520], [1510, 2280], [1180, 2140], [1260, 1880],
+  [980, 1720], [1080, 1460], [900, 1260], [845, 1050],
 ];
 export const SEA_ROUTE_HALF = 115;
+// Reefs in the lane (zhi: 路上加礁石障碍): jagged rocks offset
+// alternately either side of the centreline, inside the buoyed
+// corridor — the skiff must weave between them; the far side of
+// the lane always stays open water.
+export const REEFS = [
+  { x: 1579, y: 2556, r: 42 }, { x: 1429, y: 2387, r: 46 },
+  { x: 1360, y: 2175, r: 40 }, { x: 1184, y: 1999, r: 47 },
+  { x: 1139, y: 1767, r: 42 }, { x: 994, y: 1576, r: 45 },
+  { x: 1018, y: 1335, r: 40 }, { x: 835, y: 1165, r: 38 },
+];
+// Land road obstacles (zhi: 陆地路上也加障碍): fallen pines,
+// boulder falls and broken carts sitting on one side of the road
+// (offset 40 from the centreline, blocker r=24) — they narrow the
+// corridor and must be steered round, never seal it.
+export const ROAD_OBSTACLES = [
+  { kind: 'log', x: 2439, y: 2293, yaw: -0.38 },
+  { kind: 'rock', x: 2896, y: 2032, yaw: -0.35 },
+  { kind: 'cart', x: 2165, y: 2089, yaw: -1.41 },
+  { kind: 'log', x: 2319, y: 1647, yaw: -1.41 },
+  { kind: 'rock', x: 3595, y: 1654, yaw: -2.46 },
+  { kind: 'cart', x: 3117, y: 1351, yaw: -2.42 },
+  { kind: 'log', x: 4015, y: 1698, yaw: -0.37 },
+  { kind: 'rock', x: 4549, y: 1482, yaw: -0.63 },
+  { kind: 'cart', x: 4006, y: 2013, yaw: 0.48 },
+  { kind: 'log', x: 4548, y: 2199, yaw: 0.46 },
+  { kind: 'rock', x: 2459, y: 2623, yaw: 0.82 },
+  { kind: 'cart', x: 3220, y: 3013, yaw: 0.06 },
+  { kind: 'log', x: 5711, y: 1019, yaw: 1.33 },
+  { kind: 'rock', x: 2805, y: 571, yaw: -0.25 },
+  { kind: 'cart', x: 3878, y: 606, yaw: 0.10 },
+];
 export function islandFactor(x, y, island = ISLAND) {
   const dx = (x - island.x) / island.rx, dy = (y - island.y) / island.ry;
   // Wobbled rim so the shore is a broken ellipse, not a stamp.
@@ -327,6 +363,26 @@ export function polylineDistance(px, py, line) {
   return best;
 }
 
+export function nearestPolylinePoint(px, py, line) {
+  let best = null, bestD = Infinity;
+  for (let i = 0; i < line.length - 1; i++) {
+    const [ax, ay] = line[i], [bx, by] = line[i + 1];
+    const dx = bx - ax, dy = by - ay;
+    const t = clamp(((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+    const x = ax + dx * t, y = ay + dy * t;
+    const d = dist(px, py, x, y);
+    if (d < bestD) { bestD = d; best = { x, y, d }; }
+  }
+  return best;
+}
+export function nearestRoadPoint(x, y) {
+  let best = null;
+  for (const road of ROADS) {
+    const pt = nearestPolylinePoint(x, y, road);
+    if (!best || pt.d < best.d) best = pt;
+  }
+  return best;
+}
 export function roadDistance(x, y) {
   let best = Infinity;
   for (const road of ROADS) best = Math.min(best, polylineDistance(x, y, road));
@@ -415,7 +471,7 @@ export function isWalkable(x, y) {
   if (x < 24 || y < 24 || x > WORLD.w - 24 || y > WORLD.h - 24) return false;
   if (dist(x, y, DOCK.x, DOCK.y) < 95) return true; // the dock pier
   if (x > 545 + MAINLAND_DX && x < 945 + MAINLAND_DX && Math.abs(y - 2660) < 27) return true; // Brinehaven harbour pier
-  if (x > 430 && x < 560 && Math.abs(y - ISLAND_PIER.y) < 27) return true; // Fairy Isle pier
+  if (x > ISLAND_PIER.x - 130 && x < ISLAND_PIER.x + 95 && Math.abs(y - ISLAND_PIER.y) < 27) return true; // Fairy Isle pier
   const t = terrainAt(x, y);
   return !t.water || t.onBridge;
 }
@@ -423,6 +479,7 @@ export function isWalkable(x, y) {
 export function isSailable(x, y) {
   if (x < 24 || y < 24 || x > WORLD.w - 24 || y > WORLD.h - 24) return false;
   if (!terrainAt(x, y).water) return false;
+  for (const reef of REEFS) if (dist(x, y, reef.x, reef.y) < reef.r) return false; // reef rock
   // Ocean only on the prescribed lane; lake and river stay free.
   if (biomeAt(x, y) === 'ocean') return seaRouteDistance(x, y) < SEA_ROUTE_HALF;
   return true;
@@ -446,7 +503,7 @@ export function isOnRoute(x, y) {
   }
   if (x > 545 + MAINLAND_DX && x < 945 + MAINLAND_DX && Math.abs(y - 2660) < 34) return true; // harbour pier
   if (nearestIslandFactor(x, y) < 1.02) return true; // island ground is open
-  if (x > 420 && x < 570 && Math.abs(y - ISLAND_PIER.y) < 34) return true; // Fairy Isle pier
+  if (x > ISLAND_PIER.x - 140 && x < ISLAND_PIER.x + 105 && Math.abs(y - ISLAND_PIER.y) < 34) return true; // Fairy Isle pier
   for (const tower of TOWERS) if (dist(x, y, tower.x, tower.y) < CORRIDOR.tower) return true;
   if (dist(x, y, DOCK.x, DOCK.y) < CORRIDOR.dock) return true;
   if (dist(x, y, STABLE.x, STABLE.y) < CORRIDOR.stable) return true;
@@ -574,10 +631,13 @@ export function buildWorld(seed = 20261224) {
     world.lamps.push({ x: town.x - 52, y: town.y - 30 }, { x: town.x + 52, y: town.y + 34 });
   }
 
-  // Fairy Isle settlement: three sea-grass huts round a drying
+  // Fairy Isle settlement: six ancient halls round a drying
   // rack, palms on the beach rim, pines in the core. Hand-placed
   // so the island reads as a lived-in outpost, not empty scenery.
-  for (const [hx, hy, yaw] of [[230, 920, 0.3], [305, 1080, -1.2], [220, 1210, 0.15]]) {
+  for (const [hx, hy, yaw] of [
+    [330, 860, 0.3], [540, 1010, -1.2], [300, 1180, 0.15],
+    [520, 1300, -0.4], [360, 1440, 0.9], [560, 760, -0.2],
+  ]) {
     const house = {
       x: hx, y: hy, w: 92, h: 60, yaw,
       roof: '#6B6B3F', wall: '#9A8F7D', style: 'fairyisle',
@@ -587,21 +647,23 @@ export function buildWorld(seed = 20261224) {
     world.blockers.push({ x: hx, y: hy + 6, r: 31 });
   }
   world.townProps.push(
-    { kind: 'rack', x: 375, y: 980, yaw: 0.4, town: 'gullrock', seed: rng() },
-    { kind: 'crates', x: 395, y: 1110, yaw: -0.3, town: 'gullrock', seed: rng() },
-    { kind: 'well', x: 355, y: 1160, yaw: 0, town: 'gullrock', seed: rng() },
+    { kind: 'rack', x: 640, y: 940, yaw: 0.4, town: 'gullrock', seed: rng() },
+    { kind: 'crates', x: 665, y: 1110, yaw: -0.3, town: 'gullrock', seed: rng() },
+    { kind: 'well', x: 450, y: 1120, yaw: 0, town: 'gullrock', seed: rng() },
   );
-  world.blockers.push({ x: 355, y: 1160, r: 22 });
-  world.blockers.push({ x: 260, y: 760, r: 52 }); // pagoda base
+  world.blockers.push({ x: 450, y: 1120, r: 22 });
+  world.blockers.push({ x: 430, y: 620, r: 52 }); // pagoda base
+  for (const o of ROAD_OBSTACLES) world.blockers.push({ x: o.x, y: o.y, r: 24 });
   for (const [tx, ty, kind] of [
-    [140, 820, 'palm'], [390, 900, 'palm'], [130, 1240, 'palm'], [375, 1260, 'palm'],
-    [210, 700, 'palm'], [330, 1420, 'palm'], [260, 980, 'darkpine'], [190, 1100, 'darkpine'],
-    [335, 1180, 'darkpine'], [215, 1760, 'palm'], [300, 430, 'darkpine'],
+    [170, 760, 'palm'], [660, 820, 'palm'], [150, 1280, 'palm'], [640, 1420, 'palm'],
+    [260, 560, 'palm'], [430, 1560, 'palm'], [430, 960, 'darkpine'], [240, 1040, 'darkpine'],
+    [600, 1180, 'darkpine'], [280, 2020, 'palm'], [255, 235, 'darkpine'],
+    [200, 920, 'palm'], [680, 1080, 'palm'], [330, 1330, 'darkpine'],
   ]) {
     world.trees.push({ x: tx, y: ty, kind, s: 0.85 + rng() * 0.3, seed: rng(), snow: false });
     world.blockers.push({ x: tx, y: ty + 4, r: 11 });
   }
-  world.lamps.push({ x: 435, y: 1015 }, { x: 435, y: 1085 });
+  world.lamps.push({ x: 770, y: 1005 }, { x: 770, y: 1095 });
 
   // Road lamps every ~650px along every road: the corridor reads as a
   // lit route through look-only scenery, day and night.
@@ -745,6 +807,15 @@ export function buildWorld(seed = 20261224) {
     world.animals.push({ kind, x: x + MAINLAND_DX, y, homeX: x + MAINLAND_DX, homeY: y, tx: x + MAINLAND_DX, ty: y, wait: rng() * 2, facing: 1, phase: rng() * 9 });
   }
 
+  // Fairy Isle finale path: keep the pier -> pagoda climb clear of
+  // random trees/rocks (hand-placed island trees stay).
+  const finalePath = [[845, 1050], [620, 900], [430, 700]];
+  const clearedTrees = world.trees.filter((t) => polylineDistance(t.x, t.y, finalePath) < 82);
+  world.trees = world.trees.filter((t) => !clearedTrees.includes(t));
+  world.rocks = world.rocks.filter((r) => polylineDistance(r.x, r.y, finalePath) >= 82);
+  world.blockers = world.blockers.filter((b) =>
+    !clearedTrees.some((t) => Math.abs(b.x - t.x) < 1 && Math.abs(b.y - (t.y + 4)) < 1));
+
   world.signs = [
     { x: 2430, y: 1750, text: 'Saltmere crossroads — every road starts here. Stay on them.' },
     { x: 1120, y: 2240, text: 'Coast road north to Pine Hollow, east to Saltmere.' },
@@ -754,7 +825,7 @@ export function buildWorld(seed = 20261224) {
     { x: 2050, y: 2935, text: 'South road: Reed Pond west, Dunecamp east. Lamps mark the way.' },
     { x: 4420, y: 1760, text: 'East road: Dune Oasis south, Frostcamp north.' },
     { x: 2200, y: 700, text: 'North road: Pine Hollow west, Frostcamp east. Saltspire stands in Saltmere.' },
-    { x: 405, y: 1010, text: 'Fairy Isle (仙岛). Harbour skiff sails the buoyed lane from Brinehaven pier — off-lane sea is storm water.' },
+    { x: 720, y: 990, text: 'Fairy Isle (仙岛). Harbour skiff sails the buoyed lane from Brinehaven pier — off-lane sea is storm water.' },
   ];
   for (const s of world.signs) if (!s.text.startsWith('Fairy Isle')) s.x += MAINLAND_DX;
 

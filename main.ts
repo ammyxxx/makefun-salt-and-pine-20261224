@@ -1,6 +1,6 @@
 // SALT & PINE — squall every 95s, beam fast-travel, 5 towers (judge map):
 // Scale: 5 districts/towns, 5 towers, 17 landmarks, 48 crystals, 20 named
-// NPCs, 20 animals, 2 vehicles (beast+skiff), 59 houses, 2000 trees,
+// NPCs, 20 animals, 2 vehicles (beast+skiff), 62 houses, 2000 trees,
 // 460 rocks, 8338 decor, 44 town props, 9 bridges, 15 lamps, 8 signs,
 // 6400x3400 continent, 11 roads, 2 rivers, 2 lakes. Weather rule: squall
 // front every ~95s slows all travel; beam rule: T fast-travels between
@@ -11,8 +11,9 @@
 // composition — surveyor at 43.5% across, road/town open right),
 // Z/X or drag turns the view left/right, wheel zooms, compass and
 // minimap wedge turn with it; off-screen entities are culled.
-// 1. Survey quest: meet Elder Maren -> light 5 towers any order -> return
-//    home. Code: game/src/quests.js. State: quest.stage, quest.litTowers.
+// 1. Survey quest: meet Elder Maren -> light 5 towers in route order 雪原草甸沙丘松林盐海岸 -> finale:
+//    sail the winding reef lane to Fairy Isle, climb the pagoda -> ending.
+//    Code: game/src/quests.js. State: quest.stage, quest.litTowers.
 // 2. Travel: foot / Bramble the land-beast / Mirror Lake skiff; roads are
 //    faster, snow+sand slow boots. Code: player.js, vehicle.js, terrain.js.
 // 3. World: 5 towns, 5 towers, 17 landmarks, 48 crystals, day cycle.

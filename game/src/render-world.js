@@ -7,7 +7,7 @@
 // gameplay (road corridor, collision, quests) is untouched.
 import { VIEW_W, VIEW_H, lightingAt, fogProfileAt } from './config.js';
 import {
-  TOWNS, TOWERS, LANDMARKS, ROADS, RIVERS, DOCK, TOWN_LANES, LAKES, ISLANDS, SEA_ROUTE, MAINLAND_DX,
+  TOWNS, TOWERS, LANDMARKS, ROADS, RIVERS, DOCK, TOWN_LANES, LAKES, ISLANDS, SEA_ROUTE, REEFS, ROAD_OBSTACLES, MAINLAND_DX,
   biomeAt, roadDistance, coastX, lakeFactor, riverDistance, nearestIslandFactor,
 } from './world-gen.js';
 import { paintBiomeAt, biomeColor } from './terrain.js';
@@ -1147,6 +1147,7 @@ function buildRoadsAndTowns(scene, state) {
   }
   buildRiverFlow(scene, state);
   buildShoreFoam(scene, state);
+  buildSeaWaves(scene, state);
   for (const b of state.world.bridges) {
     if (dist(state.player.x, state.player.y, b.x0, b.y0) > 1900) continue;
     const ang = Math.atan2(b.y1 - b.y0, b.x1 - b.x0);
@@ -1475,6 +1476,97 @@ function buildSeaRouteBuoys(scene, state) {
         scene.sphere(x, y, 64 + bob, 7, scene.day < 0.6 ? '#FFD98A' : '#FFF3D6', 1);
         if (scene.day < 0.66) scene.glowDisc(x, y, 10, 58, '#FFC978', 0.14);
       }
+    }
+  }
+}
+
+// Open-sea waves (zhi: 海面加波浪): travelling whitecap arcs over
+// the whole ocean, not just the shore breakers — jittered crest
+// dashes that drift east, brighten and fade on a swell phase, and
+// steepen (taller, whiter, denser) inside an ocean storm.
+function buildSeaWaves(scene, state) {
+  const p = state.player, t = state.time;
+  const storm = state.weather.storm === 'sea';
+  const spacing = storm ? 150 : 185;
+  const x0 = Math.floor((p.x - 1900) / spacing), x1 = Math.ceil((p.x + 1900) / spacing);
+  const y0 = Math.floor((p.y - 1900) / spacing), y1 = Math.ceil((p.y + 1900) / spacing);
+  for (let i = x0; i <= x1; i++) for (let j = y0; j <= y1; j++) {
+    const h1 = hash2(i, j, 701), h2 = hash2(j, i, 703);
+    if (h1 < (storm ? 0.08 : 0.3)) continue; // gaps keep it lacy
+    const drift = ((t * (storm ? 46 : 26) + h2 * spacing) % spacing);
+    const x = i * spacing + h1 * 70 + drift - spacing / 2;
+    const y = j * spacing + h2 * 80 + Math.sin(t * 0.9 + i * 1.3 + j) * 9;
+    if (dist(p.x, p.y, x, y) > 1950) continue;
+    if (biomeAt(x, y) !== 'ocean') continue;
+    if (nearestIslandFactor(x, y) < 1.12) continue; // shore lace owns the rim
+    const phase = 0.5 + 0.5 * Math.sin(t * (storm ? 2.6 : 1.7) + x * 0.008 + y * 0.011 + h1 * 6.28);
+    const len = (storm ? 74 : 58) + h2 * 46;
+    const rise = (storm ? 13 : 8) * phase;
+    const alpha = (storm ? 0.5 : 0.34) + phase * (storm ? 0.42 : 0.3);
+    // Two-segment crest arc, bowed toward the wind, foam texture.
+    const mx = x + len / 2, my = y - 13 - rise * 0.5;
+    ribbon(scene, [[x, y], [mx, my]], 9 + phase * 7, '#FFFFFF', 0, state, 2100, 'foam',
+      { flatZ: -5.2 + rise * 0.16, alpha, bias: 526 });
+    ribbon(scene, [[mx, my], [x + len, y + 4]], 9 + phase * 7, '#FFFFFF', 0, state, 2100, 'foam',
+      { flatZ: -5.2 + rise * 0.16, alpha: alpha * 0.85, bias: 526 });
+    if (phase > 0.72) { // whitecap lip at the crest peak
+      ribbon(scene, [[x + len * 0.3, y - 8], [x + len * 0.72, y - 10]], 5.5, '#FFFFFF', 0, state, 2100, null,
+        { flatZ: -4.6 + rise * 0.2, alpha: alpha * 0.9, bias: 524 });
+    }
+  }
+}
+
+// Reefs in the prescribed lane (zhi: 礁石障碍): jagged rock teeth
+// with foam collars, alternating sides of the centreline — weave
+// between them or capsize (player.js).
+function buildReefs(scene, state) {
+  const t = state.time;
+  for (const reef of REEFS) {
+    if (dist(scene.proj.pose.cx, scene.proj.pose.cy, reef.x, reef.y) > 2400) continue;
+    const foam = 0.55 + 0.3 * Math.sin(t * 2.2 + reef.x * 0.02);
+    scene.glowDisc(reef.x, reef.y, -4, reef.r + 34, '#FFFFFF', 0.16 * foam + 0.1);
+    const teeth = [[0, 0, 1], [-0.45, 0.3, 0.66], [0.42, 0.34, 0.58], [0.1, -0.48, 0.5], [-0.3, -0.36, 0.44]];
+    teeth.forEach(([ox, oy, k], i) => {
+      scene.cone(reef.x + ox * reef.r, reef.y + oy * reef.r, -10,
+        reef.r * 0.52 * k + 8, (38 + (i % 3) * 12) * k + 12,
+        i % 2 ? '#5E6B70' : '#47545A', 7, reef.x * 0.01 + i * 1.1, 1, 'stone', 80);
+    });
+    scene.sphere(reef.x, reef.y, 34, 6, '#EAF6F8', 0.75 * foam, 6, 5, null, true);
+  }
+}
+
+// Land road obstacles (zhi: 陆地路上也加障碍): fallen pines,
+// boulder falls, broken carts astride one side of the road —
+// steer round them on foot or beast (blockers in world-gen).
+function buildRoadObstacles(scene, state) {
+  for (const o of ROAD_OBSTACLES) {
+    if (dist(scene.proj.pose.cx, scene.proj.pose.cy, o.x, o.y) > 1900) continue;
+    const z = heightAt(o.x, o.y);
+    const c = Math.cos(o.yaw), sn = Math.sin(o.yaw);
+    const P = (lx, ly, lz) => [o.x + lx * c - ly * sn, o.y + lx * sn + ly * c, z + lz];
+    scene.shadow(o.x, o.y, z, 34, 0.2);
+    if (o.kind === 'log') {
+      // Fallen pine lying across half the road, branches up.
+      const a = P(-6, -52, 9), b = P(10, 54, 13);
+      scene.beam(a, b, 8.5, '#5A4030', 1);
+      scene.beam(P(2, 8, 12), P(-26, 26, 42), 3.4, '#4A3626', 1);
+      scene.beam(P(6, 30, 13), P(30, 44, 38), 3, '#4A3626', 1);
+      scene.cluster(...P(-20, 30, 46), 17, '#1E4630', 1, o.x * 0.01);
+      scene.cluster(...P(26, 46, 42), 14, '#26543A', 1, o.y * 0.01);
+      scene.sphere(...P(-6, -54, 9), 9, '#C9A86A', 1, 9, 6);
+    } else if (o.kind === 'rock') {
+      scene.cone(o.x, o.y, z - 3, 30, 40, '#7E858C', 7, o.yaw, 1, 'stone', 80);
+      scene.cone(o.x + 24, o.y + 14, z - 3, 19, 26, '#8D9499', 6, o.yaw + 1, 1, 'stone', 80);
+      scene.cone(o.x - 22, o.y + 18, z - 3, 14, 19, '#6E767C', 6, o.yaw + 2, 1, 'stone', 80);
+      scene.cone(o.x + 6, o.y - 24, z - 3, 11, 14, '#98A0A5', 6, o.yaw + 3, 1, 'stone', 80);
+    } else { // broken cart, tipped bed and spilt crates
+      scene.box(o.x, o.y, z + 16, 64, 36, 10, '#8A6238', o.yaw + 0.35, '#A87C4A', 1, { tex: 'wood' });
+      scene.box(...P(-16, -24, 8), 30, 6, 30, '#6D4A2A', o.yaw + 0.35, null, 1, { tex: 'wood' });
+      scene.box(...P(20, 22, 6), 26, 6, 26, '#6D4A2A', o.yaw + 1.2, null, 1, { tex: 'wood' });
+      scene.box(...P(38, -18, 10), 24, 24, 20, '#96754E', o.yaw + 0.7, '#B08D5E', 1, { tex: 'wood' });
+      scene.box(...P(-34, 20, 8), 20, 20, 16, '#A87C4A', o.yaw - 0.4, null, 1, { tex: 'wood' });
+      scene.beam(P(-28, 0, 14), P(-62, -16, 4), 3.2, '#5A3E22', 1);
+      scene.beam(P(-28, 0, 14), P(-60, 18, 4), 3.2, '#5A3E22', 1);
     }
   }
 }
@@ -3343,6 +3435,8 @@ export function renderScene(ctx, state) {
   if (near(1040 + MAINLAND_DX, 3050, 2100)) buildSaltPans(scene, state);
   if (near(740 + MAINLAND_DX, 2660, 2100)) buildHarbour(scene, state);
   buildSeaRouteBuoys(scene, state);
+  buildReefs(scene, state);
+  buildRoadObstacles(scene, state);
   for (const house of state.world.houses) {
     if (state.screen === 'title' && dist(pose.cx, pose.cy, house.x, house.y) < 300) continue;
     if (near(house.x, house.y, 1650)) buildHouse(scene, house);

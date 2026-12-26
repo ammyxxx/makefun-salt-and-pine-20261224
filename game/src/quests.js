@@ -1,14 +1,14 @@
 // The survey quest: meet Elder Maren, light the five towers in any
 // order you like, then bring the finished map home. Side discoveries
 // (landmarks, salt crystals) are tracked beside the main chain.
-import { TOWERS, TOWER_REGIONS, LANDMARKS, ELDER, WORLD, TOWNS, CRYSTAL_TOTAL, biomeAt } from './world-gen.js';
+import { TOWERS, TOWER_REGIONS, LANDMARKS, ELDER, WORLD, TOWNS, CRYSTAL_TOTAL, biomeAt, islandFactor, ISLAND_PIER } from './world-gen.js';
 import { TUNING } from './config.js';
 import { dist } from './random.js';
 import { BANNER_LINES, STORY_EN } from './story.js';
 
 export function createQuestState() {
   return {
-    stage: 'meet-elder',          // meet-elder -> light-towers -> return-home -> complete
+    stage: 'meet-elder',          // meet-elder -> light-towers -> sail-fairy-isle -> fairy-isle-finale -> complete
     litTowers: new Set(),
     discovered: new Set(),
     crystals: 0,
@@ -22,14 +22,17 @@ export function createQuestState() {
   };
 }
 
+// Route order (zhi: 路线雪原草甸沙丘松林盐海岸仙岛): Frostwatch
+// (snowfields) -> Saltspire (meadow) -> Dunewatch (dunes) ->
+// Pinewatch (pine forest) -> Brinewatch (salt coast, last) -> sail
+// to Fairy Isle. The fifth light drops you at Brinehaven harbour.
+export const TOWER_ORDER = ['frostwatch', 'saltspire', 'dunewatch', 'pinewatch', 'brinewatch'];
+export const ROUTE_LABEL = '雪原 → 草甸 → 沙丘 → 松林 → 盐海岸 → 仙岛';
 export function nearestUnlitTower(state) {
-  let best = null, bestD = Infinity;
-  for (const tower of TOWERS) {
-    if (state.quest.litTowers.has(tower.id)) continue;
-    const d = dist(state.player.x, state.player.y, tower.x, tower.y);
-    if (d < bestD) { bestD = d; best = tower; }
+  for (const id of TOWER_ORDER) {
+    if (!state.quest.litTowers.has(id)) return TOWERS.find((t) => t.id === id);
   }
-  return best;
+  return null;
 }
 
 export function currentObjective(state) {
@@ -41,13 +44,17 @@ export function currentObjective(state) {
     const tower = nearestUnlitTower(state);
     if (tower) {
       return {
-        label: `Light ${tower.name} (${q.litTowers.size}/5 lit)`,
+        label: `Light ${tower.name} (${q.litTowers.size}/5 lit${tower.id === 'brinewatch' ? ' — salt coast last, then Fairy Isle' : ''})`,
         x: tower.x, y: tower.y, kind: 'tower', tower,
       };
     }
   }
-  if (q.stage === 'return-home') {
-    return { label: 'Bring the finished map to Elder Maren', x: ELDER.x, y: ELDER.y, kind: 'talk' };
+  if (q.stage === 'sail-fairy-isle') {
+    return { label: 'Finale: sail the buoyed lane to Fairy Isle 仙岛', x: ISLAND_PIER.x, y: ISLAND_PIER.y, kind: 'sail' };
+  }
+  if (q.stage === 'fairy-isle-finale') {
+    const pagoda = LANDMARKS.find((lm) => lm.id === 'gullrock');
+    return { label: 'Finale: climb to the Fairy Isle pagoda 仙岛宝塔', x: pagoda.x, y: pagoda.y, kind: 'finale' };
   }
   return { label: 'The continent is mapped. Wander free, surveyor.', x: state.player.x, y: state.player.y, kind: 'done' };
 }
@@ -168,16 +175,23 @@ export function talkToElder(state) {
       speaker: 'Elder Maren',
       lines: [
         'Surveyor. The five survey towers have gone dark, and our map with them.',
-        'Light Brinewatch, Pinewatch, Saltspire, Frostwatch and Dunewatch — any order, any road.',
+        'Follow the old route: Frostwatch in the snowfields, Saltspire in the meadow, Dunewatch in the dunes, Pinewatch in the pines — Brinewatch on the salt coast last.',
+        'When the fifth light burns at the harbour, sail west to Fairy Isle and climb its pagoda. That closes the map.',
         'Take Bramble from the stable, or the skiff at Mirror Lake. Roads are faster than fields.',
       ],
       index: 0,
     };
     showBanner(state, 'QUEST UPDATED', BANNER_LINES.quest);
-  } else if (q.stage === 'return-home') {
-    q.stage = 'complete';
-    q.finishedAt = state.time;
-    state.screen = 'ending';
+  } else if (q.stage === 'sail-fairy-isle' || q.stage === 'fairy-isle-finale') {
+    q.dialogue = {
+      speaker: 'Elder Maren',
+      lines: [
+        'Five towers burn, and their light points west — past the reefs, to Fairy Isle.',
+        'Take the harbour skiff from Brinehaven pier. Hold the buoyed lane; off-lane sea is storm water.',
+        'Climb to the pagoda, surveyor, and close the map where the tide began.',
+      ],
+      index: 0,
+    };
   } else if (q.stage === 'light-towers') {
     q.dialogue = {
       speaker: 'Elder Maren',
@@ -196,11 +210,18 @@ export function lightTower(state, tower) {
     showBanner(state, tower.name.toUpperCase(), 'Dark. Elder Maren in Saltmere holds the survey charter.');
     return false;
   }
+  const expected = TOWER_ORDER[q.litTowers.size];
+  if (tower.id !== expected) {
+    const next = TOWERS.find((t) => t.id === expected);
+    showBanner(state, 'ROUTE ORDER 路线顺序',
+      `${ROUTE_LABEL} — ${next ? next.name : 'Fairy Isle'} comes before ${tower.name}.`, 4);
+    return false;
+  }
   q.litTowers.add(tower.id);
   state.bursts.push({ x: tower.x, y: tower.y - 120, t: 0, color: tower.banner });
   if (q.litTowers.size >= TOWERS.length) {
-    q.stage = 'return-home';
-    showBanner(state, 'ALL FIVE TOWERS LIT', BANNER_LINES.allLit, 4.5);
+    q.stage = 'sail-fairy-isle';
+    showBanner(state, 'ALL FIVE TOWERS LIT — FINALE', BANNER_LINES.allLit, 5.5, 'FAIRY ISLE 仙岛');
   } else {
     const region = TOWER_REGIONS.find((r) => r.tower === tower.id);
     showBanner(state, `${tower.short.toUpperCase()} LIT ${String(q.litTowers.size).padStart(2, '0')}/05`,
@@ -266,6 +287,22 @@ export function routeOptions(state) {
 export function checkDiscoveries(state) {
   const q = state.quest;
   checkRegions(state);
+  // Fairy Isle finale (zhi: 仙岛入主线,点亮五塔后航行仙岛终章):
+  // landing on the island opens the last climb; reaching the
+  // pagoda on foot closes the survey and triggers the ending.
+  if (q.stage === 'sail-fairy-isle' && islandFactor(state.player.x, state.player.y) < 1.25) {
+    q.stage = 'fairy-isle-finale';
+    showBanner(state, 'FAIRY ISLE 仙岛', 'The last page of the map — climb to the pagoda.', 5, 'FINALE 终章');
+    state.events.push('discover');
+  } else if (q.stage === 'fairy-isle-finale' && state.player.mode === 'foot') {
+    const pagoda = LANDMARKS.find((lm) => lm.id === 'gullrock');
+    if (dist(state.player.x, state.player.y, pagoda.x, pagoda.y) < 170) {
+      q.stage = 'complete';
+      q.finishedAt = state.time;
+      state.bursts.push({ x: pagoda.x, y: pagoda.y - 160, t: 0, color: '#F2B33D' });
+      state.screen = 'ending';
+    }
+  }
   for (const lm of LANDMARKS) {
     if (q.discovered.has(lm.id)) continue;
     if (dist(state.player.x, state.player.y, lm.x, lm.y) < TUNING.discoverRadius) {
@@ -322,7 +359,7 @@ export function surveyScore(state) {
   const q = state.quest;
   const seconds = q.finishedAt !== null && q.finishedAt !== undefined
     ? Math.max(1, q.finishedAt - (q.startedAt || 0)) : null;
-  const points = q.litTowers.size * 1000 + q.discovered.size * 250 + q.crystals * 60
+  const points = q.litTowers.size * 1000 + (q.stage === 'complete' ? 1500 : 0) + q.discovered.size * 250 + q.crystals * 60
     + (q.visitedRegions ? q.visitedRegions.size * 25 : 0)
     + (seconds ? Math.max(0, 1800 - Math.round(seconds)) : 0);
   const grade = points >= 11800 ? 'S — Master Surveyor' : points >= 10000 ? 'A — Chief Cartographer'

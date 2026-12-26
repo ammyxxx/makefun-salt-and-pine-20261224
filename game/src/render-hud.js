@@ -705,6 +705,17 @@ export function drawHud(ctx, state, viewW, viewH) {
   drawRegionToast(ctx, state, viewW);
   drawMinimap(ctx, state, viewW - 244, 12, 230, 151);
   drawStatusBar(ctx, state, viewH);
+  if (state.player.mode === 'boat' && (state.sailRisk || 0) > 0.03) {
+    const w = 340, x = viewW / 2 - w / 2, y = viewH - 176;
+    panel(ctx, x, y, w, 44, 12);
+    ctx.fillStyle = '#FFB59D'; ctx.textAlign = 'center';
+    ctx.font = `bold 14px ${FONT_BODY}`;
+    ctx.fillText('⚠ CAPSIZE RISK 翻船危险 — hold the buoyed lane', viewW / 2, y + 19);
+    ctx.fillStyle = 'rgba(255,247,230,0.22)';
+    ctx.beginPath(); ctx.roundRect(x + 18, y + 27, w - 36, 9, 5); ctx.fill();
+    ctx.fillStyle = '#C9452C';
+    ctx.beginPath(); ctx.roundRect(x + 18, y + 27, Math.max(9, (w - 36) * state.sailRisk), 9, 5); ctx.fill();
+  }
   drawControlsHint(ctx, viewW, viewH);
   drawBanner(ctx, state, viewW);
   drawRouteChoice(ctx, state, viewW, viewH);

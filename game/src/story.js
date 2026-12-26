@@ -28,7 +28,7 @@ export const BANNER_LINES = {
   landStorm: '陆地暴风雨 · Land rainstorm — roads flood, boots and beast slow',
   seaStorm: '海洋风暴 · Ocean storm — hold the buoyed lane, the skiff crawls and drifts',
   towerLit: '潮信与灯火应五行而立 · Tide-signal and tower-light stand by the Five Phases — press T to ride the beam',
-  allLit: '五塔复明，沧海桑田 · Five towers burn again — return the finished map to Elder Maren',
+  allLit: '五塔复明，沧海桑田 · Five towers burn again — sail the buoyed lane west to Fairy Isle 仙岛',
   crystal: '二十四枚水晶合二十四节气 · Twenty-four crystals accord with the twenty-four solar terms',
   landmark: '八处地标暗应八卦 · Eight landmarks answer in secret to the Eight Trigrams',
   beam: '灯火相连，潮信可达 · Tower-lights joined, the tide-signal carries you',
