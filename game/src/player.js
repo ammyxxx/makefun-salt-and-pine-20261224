@@ -116,7 +116,7 @@ export function findInteraction(state) {
     const d = dist(p.x, p.y, tower.x, tower.y);
     if (d < 118) {
       const lit = state.quest.litTowers.has(tower.id);
-      options.push({ kind: 'tower', tower, d, label: lit ? `${tower.short} burns bright` : `Light ${tower.name}` });
+      options.push({ kind: 'tower', tower, d: lit ? d : d - 500, label: lit ? `${tower.short} burns bright` : `Light ${tower.name}` }); // quest tower outranks plaza chatter
     }
   }
   for (const npc of state.world.npcs) {

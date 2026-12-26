@@ -8,7 +8,7 @@ is a timing decision. Lit towers join a beam network: press **T** to
 ride the light between them for 30 stamina. Press **Q** to compare
 routes by distance, time, risk and reward before you commit.
 
-**Scale, up front:** 5 districts (towns) · 5 survey towers · 16 landmarks ·
+**Scale, up front:** 5 districts (towns, each wholly inside its own biome — salt coast, meadow, pine forest, snowfields, dunes) · 5 survey towers standing in their towns on the plaza edge · 16 landmarks ·
 48 salt crystals · 20 named NPCs · 20 wild animals · 2 vehicles (Bramble
 the land-beast + the Mirror Lake skiff) · 53 houses · ~2000 trees · one
 5200×3400 continent. **World rules:** lit towers join a beam network —

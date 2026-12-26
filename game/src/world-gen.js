@@ -29,7 +29,7 @@ export const TOWNS = [
   { id: 'frostcamp', name: 'Frostcamp', x: 3980, y: 1120, houses: 9, biome: 'snow',
     roof: '#5A6B7A', roofs: ['#5A6B7A', '#4E5E6E', '#687888'],
     walls: ['#C8B49A', '#BBA888', '#D4C2A6'], plaza: ['#EEF6FA', '#CFE4F0'], plazaRing: '#5AA7D6' },
-  { id: 'dunecamp', name: 'Dunecamp', x: 4140, y: 2820, // south of Mirror Lake: north row on land, not in the water houses: 12, biome: 'desert',
+  { id: 'dunecamp', name: 'Dunecamp', x: 4140, y: 2820, houses: 12, biome: 'desert', // south of Mirror Lake: north row on land, not in the water
     roof: '#D9B98A', roofs: ['#D9B98A', '#CEAA76', '#E4C69A'],
     walls: ['#E0BE92', '#D4AE7E', '#EAC9A0'], plaza: ['#F0D49A', '#E0B978'], plazaRing: '#1F9E8C' },
 ];
@@ -171,12 +171,19 @@ export const TOWER_REGIONS = [
   { tower: 'dunewatch', name: 'THE DUNES', cx: 4350, cy: 2720, rx: 1280, ry: 1080 },
 ];
 
+// The five towers stand IN their towns now (zhi: 灯塔放在小镇里),
+// each on the edge of its town plaza — Brinewatch north-west of
+// Brinehaven's market ground, Pinewatch at the north end of Pine
+// Hollow's main street, Saltspire on Saltmere's east plaza edge
+// inside the ger ring, Frostwatch north-east of Frostcamp's plaza,
+// Dunewatch on Dunecamp's north bazaar edge. Lighting one still
+// reveals its whole chart region (TOWER_REGIONS above).
 export const TOWERS = [
-  { id: 'brinewatch', name: 'Brinewatch Tower', short: 'Brinewatch', x: 760, y: 1980, banner: '#ef6f53' },
-  { id: 'pinewatch', name: 'Pinewatch Tower', short: 'Pinewatch', x: 1600, y: 740, banner: '#2e8b6e' },
-  { id: 'saltspire', name: 'Saltspire Tower', short: 'Saltspire', x: 2490, y: 1200, banner: '#f2b33d' },
-  { id: 'frostwatch', name: 'Frostwatch Tower', short: 'Frostwatch', x: 4580, y: 660, banner: '#5aa7d6' },
-  { id: 'dunewatch', name: 'Dunewatch Tower', short: 'Dunewatch', x: 4580, y: 2940, banner: '#d97b2f' },
+  { id: 'brinewatch', name: 'Brinewatch Tower', short: 'Brinewatch', x: 800, y: 2240, banner: '#ef6f53' },
+  { id: 'pinewatch', name: 'Pinewatch Tower', short: 'Pinewatch', x: 1300, y: 1140, banner: '#2e8b6e' },
+  { id: 'saltspire', name: 'Saltspire Tower', short: 'Saltspire', x: 2710, y: 1840, banner: '#f2b33d' },
+  { id: 'frostwatch', name: 'Frostwatch Tower', short: 'Frostwatch', x: 4160, y: 940, banner: '#5aa7d6' },
+  { id: 'dunewatch', name: 'Dunewatch Tower', short: 'Dunewatch', x: 4140, y: 2740, banner: '#d97b2f' },
 ];
 
 // Sixteen landmarks: the original eight pulled apart, eight more in
@@ -215,25 +222,25 @@ export const ROADS = [
   // Brinehaven -> Saltmere (the coast road)
   [[960, 2360], [1440, 2170], [1980, 1970], [2560, 1840]],
   // Brinehaven -> Pine Hollow -> Pinewatch
-  [[960, 2360], [1060, 1880], [1300, 1400], [1470, 1040], [1600, 740]],
+  [[960, 2360], [1060, 1880], [1300, 1400], [1300, 1140]],
   // Saltmere -> Pinewatch (forest road)
-  [[2560, 1840], [2180, 1530], [1840, 1130], [1600, 740]],
+  [[2560, 1840], [2180, 1530], [1840, 1130], [1300, 1140]],
   // Saltmere -> Saltspire
-  [[2560, 1840], [2530, 1520], [2490, 1200]],
+  [[2560, 1840], [2710, 1840]],
   // Saltmere -> Frostcamp -> Frostwatch (crosses the river on a bridge)
-  [[2560, 1840], [3020, 1770], [3520, 1400], [3980, 1120], [4320, 880], [4580, 660]],
+  [[2560, 1840], [3020, 1770], [3520, 1400], [3980, 1120], [4160, 940]],
   // Saltmere -> Dunecamp -> Dunewatch (bridge, then the lake shore)
-  [[2560, 1840], [3040, 2090], [3620, 2380], [3900, 2720], [4140, 2820], [4580, 2940]],
+  [[2560, 1840], [3040, 2090], [3620, 2380], [3900, 2720], [4140, 2820], [4140, 2740]],
   // spur to the Mirror Lake dock
   [[3620, 2380], [3580, 2150]],
   // spur to Brinewatch
-  [[960, 2360], [850, 2160], [760, 1980]],
+  [[960, 2360], [880, 2300], [800, 2240]],
   // south road: Brinehaven -> Reed Pond shore -> Dunecamp
   [[960, 2360], [1500, 2940], [2450, 3000], [3350, 2880], [4140, 2820]],
   // east road: Frostcamp -> Dune Oasis -> Dunecamp
   [[3980, 1120], [4380, 1620], [4620, 1980], [4480, 2380], [4520, 2680], [4140, 2820]],
-  // north road: Pinewatch -> Saltspire -> Frostcamp
-  [[1600, 740], [2050, 640], [2490, 1200], [3100, 980], [3980, 1120]],
+  // north road: Pine Hollow -> Frostcamp through the wilds
+  [[1300, 1140], [2050, 640], [3100, 980], [3980, 1120]],
 ];
 
 export const LAKE = { x: 3920, y: 2080, rx: 610, ry: 390 };
@@ -288,10 +295,38 @@ export function nearestLakeFactor(x, y) {
   return Math.min(...LAKES.map((lake) => lakeFactor(x, y, lake)));
 }
 
+// Town domains (zhi: 五镇都在各地形内,不要交界处): each town's
+// whole built ground — houses, plaza, lanes, tower — sits inside
+// ONE biome, never straddling a boundary. The score fields below
+// put Brinehaven's cottages on grass, Saltmere mostly on grass and
+// Frostcamp's centre on grass, so inside a town domain the town's
+// own biome wins outright (water still wins over the domain: the
+// sea, lakes and rivers stay water). Domain ellipse = the paved
+// town apron, so map, minimap, ground paint, weather and speed all
+// agree the town is wholly in its terrain.
+export const TOWN_DOMAINS = {
+  brinehaven: [480, 660], saltmere: [445, 415], pinehollow: [400, 370],
+  frostcamp: [445, 415], dunecamp: [445, 415],
+};
+export function townDomainAt(x, y) {
+  // Nearest domain wins where ellipses overlap (Brinehaven's long
+  // salt-coast ellipse reaches Pine Hollow's south edge — that
+  // ground is forest town, not beach).
+  let best = null, bestD = 1;
+  for (const town of TOWNS) {
+    const [rx, ry] = TOWN_DOMAINS[town.id];
+    const d = Math.hypot((x - town.x) / rx, (y - town.y) / ry);
+    if (d < bestD) { bestD = d; best = town; }
+  }
+  return best;
+}
+
 export function biomeAt(x, y) {
   if (x < coastX(y)) return 'ocean';
   if (nearestLakeFactor(x, y) < 1) return 'lake';
   if (riverDistance(x, y) < 36) return 'river';
+  const domain = townDomainAt(x, y);
+  if (domain) return domain.biome;
   const n = valueNoise(x / 520, y / 520, 11) - 0.5;
   if (x < coastX(y) + 110) return 'beach';
   if (nearestLakeFactor(x, y) < 1.14 || riverDistance(x, y) < 56) return 'shore';
@@ -411,7 +446,7 @@ const NPC_DEFS = [
     { skin: '#6b4226', hair: '#1c1c22', hairStyle: 'bald', hat: 'souwester', beard: '#2c2c34', prop: 'net', trim: '#f2b33d', build: 1.12, job: 'Salt fisher', silhouette: 'broad' }],
   ['Alder', 'pinehollow', '#356848', 'The Mother Pine is older than the towers. Bow when you pass.',
     { skin: '#c98a5e', hair: '#e8e2d4', hairStyle: 'long', hat: 'hood', beard: '#e8e2d4', prop: 'axe', trim: '#8a6238', build: 1.0, job: 'Forester', silhouette: 'cloak' }],
-  ['Fenn', 'pinehollow', '#7050b5', 'North road to Saltspire, if the squall lets you. Z and X to look around.',
+  ['Fenn', 'pinehollow', '#7050b5', 'Saltspire stands on our plaza edge in Saltmere. Z and X to look around.',
     { skin: '#eebd93', hair: '#4a2e1a', hairStyle: 'short', hat: 'mushroom', prop: 'rope', trim: '#d94f3d', build: 0.91, job: 'Scout', silhouette: 'slim' }],
   ['Signe', 'frostcamp', '#5aa7d6', 'Frost Cave sings when the wind is east. Pretty. Do not go in alone.',
     { skin: '#f7d7b8', hair: '#d8d8d8', hairStyle: 'braid', hat: 'furhood', prop: 'crystal', trim: '#d94f3d', build: 0.95, job: 'Crystal keeper', silhouette: 'parka' }],
@@ -590,7 +625,7 @@ export function buildWorld(seed = 20261224) {
     const y = ay + (by - ay) * t + ((bx - ax) / len) * off;
     if (!isWalkable(x, y) || WATER_BIOMES.has(biomeAt(x, y))) continue; // never in lake/river beside a bridge
     if (world.houses.some((h) => dist(x, y, h.x, h.y) < 92)) continue;
-    if (world.crystals.some((c) => dist(x, y, c.x, c.y) < 260)) continue;
+    if (world.crystals.some((c) => dist(x, y, c.x, c.y) < 228)) continue; // towers in towns shortened the roads
     world.crystals.push({ id: world.crystals.length, x, y, taken: false, seed: rng() });
   }
 
@@ -622,10 +657,10 @@ export function buildWorld(seed = 20261224) {
     { x: 1120, y: 2240, text: 'Coast road north to Pine Hollow, east to Saltmere.' },
     { x: 3040, y: 1680, text: 'River bridge. Frostcamp and Frostwatch beyond.' },
     { x: 3170, y: 2210, text: 'Mirror Lake dock south-east. The skiff is free to surveyors.' },
-    { x: 1696, y: 984, text: 'Pinewatch Tower. Mind the roots.' },
+    { x: 1385, y: 1210, text: 'Pinewatch Tower stands in Pine Hollow. Mind the roots.' },
     { x: 2050, y: 2935, text: 'South road: Reed Pond west, Dunecamp east. Lamps mark the way.' },
     { x: 4420, y: 1760, text: 'East road: Dune Oasis south, Frostcamp north.' },
-    { x: 2200, y: 700, text: 'North road: Pinewatch west, Saltspire and Frostcamp east.' },
+    { x: 2200, y: 700, text: 'North road: Pine Hollow west, Frostcamp east. Saltspire stands in Saltmere.' },
   ];
 
   // Keep the stable, dock and start clear of scenery blockers so

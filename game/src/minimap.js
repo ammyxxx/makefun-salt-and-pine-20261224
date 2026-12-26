@@ -503,7 +503,7 @@ export function drawBigMap(ctx, state, viewW, viewH) {
     const lit = state.quest.litTowers.has(tower.id);
     const isObj = obj.tower?.id === tower.id;
     if (!lit && !isObj && !isCharted(state, tower.x, tower.y)) continue;
-    const cx = x + tower.x * sx + (tower.id === 'dunewatch' ? 22 : 0), cy = y + tower.y * sy;
+    const cx = x + tower.x * sx + (tower.id === 'dunewatch' ? 22 : tower.id === 'saltspire' ? 36 : 0), cy = y + tower.y * sy; // towers in towns: nudge labels clear of town name / YOU
     towerMarker(ctx, cx, cy, lit, 10);
     ctx.fillStyle = lit ? 'rgba(250,236,200,0.96)' : 'rgba(240,238,228,0.94)';
     ctx.strokeStyle = lit ? 'rgba(190,138,44,0.9)' : 'rgba(96,110,116,0.8)';
