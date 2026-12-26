@@ -11,10 +11,12 @@ routes by distance, time, risk and reward before you commit.
 **Scale, up front:** 5 districts (towns, each wholly inside its own biome — salt coast, meadow, pine forest, snowfields, dunes) plus Fairy Isle （仙岛）, an offshore island district sailed to from Brinehaven harbour · 5 survey towers standing in their towns on the plaza edge · 17 landmarks ·
 48 salt crystals · 20 named NPCs · 20 wild animals · 2 vehicles (Bramble
 the land-beast + the Mirror Lake skiff) · 59 houses · ~2000 trees · one
-5200×3400 continent. **World rules:** lit towers join a beam network —
+6400×3400 continent. **World rules:** lit towers join a beam network —
 press **T** at a lit tower to fast-travel the beam for 30 stamina; a
-squall front rolls in every ~95 s and slows every travel mode (skiff
-most); you travel the roads — town plazas and tower grounds are open,
+storm front rolls in every ~95 s — land rainstorm ashore slows boots
+and beast, ocean storm at sea slows the skiff most and drifts it off
+line; the west sea crossing to Fairy Isle follows one prescribed
+buoyed lane (dashed on the chart) and off-lane ocean cannot be entered; you travel the roads — town plazas and tower grounds are open,
 the scenery on both sides is for looking at; every 6 crystals
 permanently upgrade stamina + stride. Event banners state the rule
 they announce (beam network, squall front, crystal upgrade).
@@ -58,7 +60,7 @@ Bramble the shaggy land-beast, or sailing the skiff from Mirror Lake dock.
 
 ## The world
 
-One hand-placed continent, 5200 × 3400, with five towns (Brinehaven,
+One hand-placed continent, 6400 × 3400, with five towns (Brinehaven,
 Saltmere, Pine Hollow, Frostcamp, Dunecamp) pulled far apart with real
 wilderness between them, five survey towers, seventeen landmarks (two
 lighthouses, windmills, a whalebone arch, crystal caves, Crown Peak…),

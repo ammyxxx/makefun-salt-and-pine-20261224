@@ -11,7 +11,7 @@ export function createVehicles() {
     boat: { x: DOCK.x + 55, y: DOCK.y, facing: 1, phase: 0, name: 'the skiff' },
     // Harbour skiff moored off Brinehaven pier: sails the west sea
     // to Fairy Isle. Boarding either boat makes it the active one.
-    harbourBoat: { x: 505, y: 2660, facing: -1, phase: 0, name: 'the harbour skiff' },
+    harbourBoat: { x: 1705, y: 2660, facing: -1, phase: 0, name: 'the harbour skiff' },
   };
 }
 

@@ -1,6 +1,6 @@
 // The surveyor's chart: a corner minimap that always matches the world
 // (same biome function, same roads) and the full parchment map on M.
-import { WORLD, TOWNS, TOWN_PLANS, TOWN_DOMAINS, TOWERS, LANDMARKS, ROADS, RIVERS, CRYSTAL_TOTAL, biomeAt } from './world-gen.js';
+import { WORLD, TOWNS, TOWN_PLANS, TOWN_DOMAINS, TOWERS, LANDMARKS, ROADS, RIVERS, SEA_ROUTE, CRYSTAL_TOTAL, biomeAt } from './world-gen.js';
 import { currentObjective, surveyPercent } from './quests.js';
 import { FONT_TITLE, FONT_BODY, PALETTE } from './config.js';
 import { hash2 } from './random.js';
@@ -438,17 +438,26 @@ export function drawBigMap(ctx, state, viewW, viewH) {
     }
   }
   ctx.setLineDash([]);
+  // Prescribed sea lane to Fairy Isle: dashed buoy line on the chart.
+  ctx.save();
+  ctx.strokeStyle = 'rgba(201,69,44,0.85)'; ctx.lineWidth = 2.2;
+  ctx.setLineDash([7, 5]); ctx.beginPath();
+  SEA_ROUTE.forEach(([wx, wy], i) => i ? ctx.lineTo(x + wx * sx, y + wy * sy) : ctx.moveTo(x + wx * sx, y + wy * sy));
+  ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = '#C9452C';
+  for (const [wx, wy] of SEA_ROUTE) { ctx.beginPath(); ctx.arc(x + wx * sx, y + wy * sy, 3, 0, 6.29); ctx.fill(); }
+  ctx.restore();
   // Region names in faded chart lettering, under the markers.
   ctx.textAlign = 'center';
   ctx.font = `italic bold 19px ${FONT_TITLE}`;
   const regions = [
-    ['THE SALT COAST', 170, 2350, -Math.PI / 2, 'rgba(240,250,252,0.55)'],
+    ['THE SALT COAST', 1370, 2350, -Math.PI / 2, 'rgba(240,250,252,0.55)'],
     ['Fairy Isle 仙岛', 260, 1050, -Math.PI / 2, 'rgba(23,50,59,0.55)'],
-    ['PINE FOREST', 1520, 430, 0, 'rgba(240,250,240,0.5)'],
-    ['SNOWFIELDS', 3920, 430, 0, 'rgba(23,50,59,0.42)'],
-    ['THE DUNES', 4080, 3220, 0, 'rgba(90,50,16,0.45)'],
-    ['Mirror Lake', 3920, 2080, 0, 'rgba(240,250,252,0.6)'],
-    ['Reed Pond', 1750, 2620, 0, 'rgba(240,250,252,0.6)'],
+    ['PINE FOREST', 2720, 430, 0, 'rgba(240,250,240,0.5)'],
+    ['SNOWFIELDS', 5120, 430, 0, 'rgba(23,50,59,0.42)'],
+    ['THE DUNES', 5280, 3220, 0, 'rgba(90,50,16,0.45)'],
+    ['Mirror Lake', 5120, 2080, 0, 'rgba(240,250,252,0.6)'],
+    ['Reed Pond', 2950, 2620, 0, 'rgba(240,250,252,0.6)'],
   ];
   for (const [label, wx, wy, rot, color] of regions) {
     ctx.save();

@@ -25,6 +25,8 @@ export const TAGLINE = 'Where the tide recedes';
 // Short banner lines: Chinese first, English after, same image.
 export const BANNER_LINES = {
   squall: '每隔九十五息，暴风雨必至 · Every ninety-five breaths, the storm must come — all travel slows',
+  landStorm: '陆地暴风雨 · Land rainstorm — roads flood, boots and beast slow',
+  seaStorm: '海洋风暴 · Ocean storm — hold the buoyed lane, the skiff crawls and drifts',
   towerLit: '潮信与灯火应五行而立 · Tide-signal and tower-light stand by the Five Phases — press T to ride the beam',
   allLit: '五塔复明，沧海桑田 · Five towers burn again — return the finished map to Elder Maren',
   crystal: '二十四枚水晶合二十四节气 · Twenty-four crystals accord with the twenty-four solar terms',

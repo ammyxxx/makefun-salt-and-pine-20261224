@@ -111,15 +111,20 @@ export function updateGame(state, input, dt) {
   state.bursts = state.bursts.filter((b) => (b.t += dt) < 1.6);
 
   const biome = biomeAt(state.player.x, state.player.y);
-  // Squall front: 18s of driving rain every 95s, announced by the HUD.
+  // Storm front: 18s every 95s — land rainstorm ashore, ocean
+  // storm at sea (zhi: 陆地暴风雨,海洋风暴). Same clock, worse water.
   const squallNow = (state.time % 95) > 77;
+  const atSea = biome === 'ocean' || (state.player.mode === 'boat' && biome === 'lake');
+  state.weather.storm = squallNow ? (atSea ? 'sea' : 'land') : null;
   if (squallNow && !state.weather.squall && state.screen === 'play') {
-    state.quest.banner = { kicker: 'WEATHER RULE', title: 'SQUALL FRONT', sub: BANNER_LINES.squall, until: state.time + 3 };
+    state.quest.banner = atSea
+      ? { kicker: 'WEATHER RULE', title: 'OCEAN STORM 海洋风暴', sub: BANNER_LINES.seaStorm, until: state.time + 3 }
+      : { kicker: 'WEATHER RULE', title: 'LAND RAINSTORM 陆地暴风雨', sub: BANNER_LINES.landStorm, until: state.time + 3 };
   }
   state.weather.squall = squallNow;
   // Ambient particles name the biome: salt spray on the coast,
   // spores in the pine dark, petals over the meadow, snow, sand.
-  state.weather.kind = squallNow ? 'rain' : biome === 'snow' ? 'snow'
+  state.weather.kind = squallNow ? (state.weather.storm === 'sea' ? 'storm' : 'rain') : biome === 'snow' ? 'snow'
     : biome === 'forest' ? 'spores'
     : biome === 'meadow' ? 'petals'
     : biome === 'desert' ? 'sand'

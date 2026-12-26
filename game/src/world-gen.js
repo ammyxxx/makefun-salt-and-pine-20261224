@@ -7,7 +7,11 @@ import { makeRng, valueNoise, clamp, dist } from './random.js';
 // doubled to 5200x3400, towns/towers/landmarks pulled apart with real
 // wilderness, extra roads, a second river and a second lake between
 // them, and content scaled with the area so density never thins.
-export const WORLD = { w: 5200, h: 3400 };
+export const WORLD = { w: 6400, h: 3400 };
+// West sea expansion (zhi: 地图扩大,陆地到仙岛距离拉远): the whole
+// mainland sits 1200 east of its old coordinates, Fairy Isle stays
+// in the far west sea, so the crossing is a real voyage, not a hop.
+export const MAINLAND_DX = 1200;
 export const CRYSTAL_TOTAL = 48;
 
 // Five towns, five Chinese vernacular settlements (zhi: 以中国民居
@@ -253,6 +257,13 @@ export const ROADS = [
   [[1180, 720], [2050, 500], [3200, 620], [4100, 1100], [4480, 1100], [4480, 720]],
 ];
 
+// Apply the west-sea expansion to every mainland placement above.
+for (const t of TOWNS) t.x += MAINLAND_DX;
+for (const t of TOWERS) t.x += MAINLAND_DX;
+for (const r of TOWER_REGIONS) r.cx += MAINLAND_DX;
+for (const lm of LANDMARKS) if (lm.id !== 'gullrock') lm.x += MAINLAND_DX;
+for (const line of [...ROADS, ...RIVERS]) for (const pt of line) pt[0] += MAINLAND_DX;
+
 // Offshore island district (zhi: 增加一个地图板块,海岛):
 // Fairy Isle in the north-west sea plus two satellite islets.
 // Beach rim, grass shoulder, pine core; a timber pier on its east
@@ -265,6 +276,14 @@ export const ISLANDS = [
 ];
 export const ISLAND = ISLANDS[0];
 export const ISLAND_PIER = { x: 475, y: 1050 }; // east-shore landing
+// Prescribed sea lane (zhi: 规定航线只能沿航线航行): the only legal
+// ocean crossing, Brinehaven harbour -> Fairy Isle pier, buoyed in
+// the world and dashed on the chart. Off-lane ocean is storm water
+// no skiff may enter.
+export const SEA_ROUTE = [
+  [1705, 2660], [1280, 2590], [880, 2280], [640, 1860], [560, 1420], [475, 1050],
+];
+export const SEA_ROUTE_HALF = 115;
 export function islandFactor(x, y, island = ISLAND) {
   const dx = (x - island.x) / island.rx, dy = (y - island.y) / island.ry;
   // Wobbled rim so the shore is a broken ellipse, not a stamp.
@@ -276,20 +295,20 @@ export function nearestIslandFactor(x, y) {
   return Math.min(...ISLANDS.map((isle) => islandFactor(x, y, isle)));
 }
 
-export const LAKE = { x: 3920, y: 2080, rx: 610, ry: 390 };
-export const LAKE2 = { x: 1750, y: 2620, rx: 330, ry: 200 };
+export const LAKE = { x: 5120, y: 2080, rx: 610, ry: 390 };
+export const LAKE2 = { x: 2950, y: 2620, rx: 330, ry: 200 };
 export const LAKES = [LAKE, LAKE2];
-export const DOCK = { x: 3590, y: 2080 };
-export const STABLE = { x: 2750, y: 1990 };
-export const START = { x: 2470, y: 1930 };
-export const ELDER = { x: 2590, y: 1776, name: 'Elder Maren' };
+export const DOCK = { x: 4790, y: 2080 };
+export const STABLE = { x: 3950, y: 1990 };
+export const START = { x: 3670, y: 1930 };
+export const ELDER = { x: 3790, y: 1776, name: 'Elder Maren' };
 
 export function coastX(y) {
   // Brinehaven reach (y 1600-3200) gets extra coves and headlands
   // so the salt coast shoreline runs long and broken, not a smooth
   // arc — the fishing village spreads along a real coast.
   const brineReach = Math.exp(-(((y - 2400) / 850) ** 2));
-  return 610 + 150 * Math.sin(y * 0.0021 + 1.2) + 60 * Math.sin(y * 0.0055)
+  return MAINLAND_DX + 610 + 150 * Math.sin(y * 0.0021 + 1.2) + 60 * Math.sin(y * 0.0055)
     + 70 * Math.sin((y - 1700) * 0.0075) * brineReach;
 }
 
@@ -365,11 +384,12 @@ export function biomeAt(x, y) {
   const n = valueNoise(x / 520, y / 520, 11) - 0.5;
   if (x < coastX(y) + 110) return 'beach';
   if (nearestLakeFactor(x, y) < 1.14 || riverDistance(x, y) < 56) return 'shore';
-  const snowScore = (x - 3600) / 1000 + (1320 - y) / 1000 + n * 0.9;
+  const lx = x - MAINLAND_DX;
+  const snowScore = (lx - 3600) / 1000 + (1320 - y) / 1000 + n * 0.9;
   if (snowScore > 0.30) return 'snow';
-  const desertScore = (x - 3400) / 1050 + (y - 2380) / 1000 + n * 0.9;
+  const desertScore = (lx - 3400) / 1050 + (y - 2380) / 1000 + n * 0.9;
   if (desertScore > 0.66) return 'desert';
-  const forestScore = (2200 - x) / 1150 + (1560 - y) / 1150 + n * 1.1;
+  const forestScore = (2200 - lx) / 1150 + (1560 - y) / 1150 + n * 1.1;
   if (forestScore > 0.72) return 'forest';
   if (valueNoise(x / 680, y / 680, 23) > 0.44) return 'meadow';
   return 'grass';
@@ -394,7 +414,7 @@ export function terrainAt(x, y) {
 export function isWalkable(x, y) {
   if (x < 24 || y < 24 || x > WORLD.w - 24 || y > WORLD.h - 24) return false;
   if (dist(x, y, DOCK.x, DOCK.y) < 95) return true; // the dock pier
-  if (x > 545 && x < 945 && Math.abs(y - 2660) < 27) return true; // Brinehaven harbour pier
+  if (x > 545 + MAINLAND_DX && x < 945 + MAINLAND_DX && Math.abs(y - 2660) < 27) return true; // Brinehaven harbour pier
   if (x > 430 && x < 560 && Math.abs(y - ISLAND_PIER.y) < 27) return true; // Fairy Isle pier
   const t = terrainAt(x, y);
   return !t.water || t.onBridge;
@@ -402,7 +422,13 @@ export function isWalkable(x, y) {
 
 export function isSailable(x, y) {
   if (x < 24 || y < 24 || x > WORLD.w - 24 || y > WORLD.h - 24) return false;
-  return terrainAt(x, y).water;
+  if (!terrainAt(x, y).water) return false;
+  // Ocean only on the prescribed lane; lake and river stay free.
+  if (biomeAt(x, y) === 'ocean') return seaRouteDistance(x, y) < SEA_ROUTE_HALF;
+  return true;
+}
+export function seaRouteDistance(x, y) {
+  return polylineDistance(x, y, SEA_ROUTE);
 }
 
 // Road-corridor rule (zhi): the surveyor travels the roads and cannot
@@ -418,7 +444,7 @@ export function isOnRoute(x, y) {
       if (Math.hypot((x - town.x) / 560, (y - town.y) / 840) < 1) return true;
     } else if (dist(x, y, town.x, town.y) < CORRIDOR.town) return true;
   }
-  if (x > 545 && x < 945 && Math.abs(y - 2660) < 34) return true; // harbour pier
+  if (x > 545 + MAINLAND_DX && x < 945 + MAINLAND_DX && Math.abs(y - 2660) < 34) return true; // harbour pier
   if (nearestIslandFactor(x, y) < 1.02) return true; // island ground is open
   if (x > 420 && x < 570 && Math.abs(y - ISLAND_PIER.y) < 34) return true; // Fairy Isle pier
   for (const tower of TOWERS) if (dist(x, y, tower.x, tower.y) < CORRIDOR.tower) return true;
@@ -517,8 +543,8 @@ export function buildWorld(seed = 20261224) {
     [4900, 1500, 96], [600, 900, 76], [3100, 3200, 82],
   ];
   for (const [x, y, s] of peaks) {
-    world.mountains.push({ x, y, s, snow: x > 3800 });
-    world.blockers.push({ x, y: y + s * 0.18, r: s * 0.52 });
+    world.mountains.push({ x: x + MAINLAND_DX, y, s, snow: x > 3800 });
+    world.blockers.push({ x: x + MAINLAND_DX, y: y + s * 0.18, r: s * 0.52 });
   }
 
   // Houses follow each town's hand-planned settlement layout
@@ -606,7 +632,7 @@ export function buildWorld(seed = 20261224) {
   // dark tall pines in the forest, snow-loaded blue pines, blossom
   // trees over the meadow, palms only on the salt coast, cacti in
   // the dunes (palms survive at the oasis landmark only).
-  for (let i = 0; i < 15000 && world.trees.length < 2000; i++) {
+  for (let i = 0; i < 19000 && world.trees.length < 2000; i++) {
     const x = 60 + rng() * (WORLD.w - 120);
     const y = 60 + rng() * (WORLD.h - 120);
     let biome = biomeAt(x, y);
@@ -662,7 +688,7 @@ export function buildWorld(seed = 20261224) {
   // shells/starfish, flower drifts, mushrooms/ferns, ice shards,
   // bones/tumbleweed. Extra rings around each town so the plaza
   // edge already announces the region.
-  for (let i = 0; i < 9500; i++) {
+  for (let i = 0; i < 11800; i++) {
     const x = 40 + rng() * (WORLD.w - 80), y = 40 + rng() * (WORLD.h - 80);
     const biome = biomeAt(x, y);
     if (WATER_BIOMES.has(biome)) continue;
@@ -716,7 +742,7 @@ export function buildWorld(seed = 20261224) {
     ['gull', 3800, 1900], ['fox', 1580, 1260], ['fox', 4300, 2400], ['deer', 2900, 2100],
   ];
   for (const [kind, x, y] of animalKinds) {
-    world.animals.push({ kind, x, y, homeX: x, homeY: y, tx: x, ty: y, wait: rng() * 2, facing: 1, phase: rng() * 9 });
+    world.animals.push({ kind, x: x + MAINLAND_DX, y, homeX: x + MAINLAND_DX, homeY: y, tx: x + MAINLAND_DX, ty: y, wait: rng() * 2, facing: 1, phase: rng() * 9 });
   }
 
   world.signs = [
@@ -728,8 +754,9 @@ export function buildWorld(seed = 20261224) {
     { x: 2050, y: 2935, text: 'South road: Reed Pond west, Dunecamp east. Lamps mark the way.' },
     { x: 4420, y: 1760, text: 'East road: Dune Oasis south, Frostcamp north.' },
     { x: 2200, y: 700, text: 'North road: Pine Hollow west, Frostcamp east. Saltspire stands in Saltmere.' },
-    { x: 405, y: 1010, text: 'Fairy Isle (仙岛). Harbour skiff sails from Brinehaven pier.' },
+    { x: 405, y: 1010, text: 'Fairy Isle (仙岛). Harbour skiff sails the buoyed lane from Brinehaven pier — off-lane sea is storm water.' },
   ];
+  for (const s of world.signs) if (!s.text.startsWith('Fairy Isle')) s.x += MAINLAND_DX;
 
   // Keep the stable, dock and start clear of scenery blockers so
   // mounting / boarding / spawning can never wedge on a tree.

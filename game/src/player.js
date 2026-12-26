@@ -64,9 +64,12 @@ export function updatePlayer(state, input, dt) {
   p.onRoad = terrain.onRoad && !terrain.water;
 
   let top = vehicleSpeed(p.mode) * strideBonus(state);
-  // Weather front: a squall rolls over the continent on a fixed cycle
-  // and genuinely slows every travel mode — route choice includes timing.
-  if (state.weather.squall) top *= p.mode === 'boat' ? 0.62 : 0.8;
+  // Weather front: land rainstorm slows boots/beast; ocean storm
+  // slows the skiff far more and shoves it sideways (drift below),
+  // so the buoyed lane must be actively held.
+  if (state.weather.storm === 'sea') top *= 0.45;
+  else if (state.weather.storm === 'land') top *= p.mode === 'boat' ? 0.62 : 0.75;
+  else if (state.weather.squall) top *= p.mode === 'boat' ? 0.62 : 0.8;
   if (p.mode === 'foot') {
     top *= terrain.speed;
     const wantsSprint = input.sprint && len > 0 && !p.exhausted && p.stamina > 1;
@@ -90,6 +93,11 @@ export function updatePlayer(state, input, dt) {
   p.vy += (iy * top - p.vy) * blend;
   if (len === 0 && Math.hypot(p.vx, p.vy) < 6) { p.vx = 0; p.vy = 0; }
 
+  if (state.weather.storm === 'sea' && p.mode === 'boat') {
+    // Storm drift: gusting cross-wind pushes the skiff off line.
+    p.vx += Math.sin(state.time * 0.9) * 46 * dt * 3;
+    p.vy += Math.cos(state.time * 0.7) * 38 * dt * 3;
+  }
   const nx = p.x + p.vx * dt, ny = p.y + p.vy * dt;
   // If a dismount or a shove left the surveyor inside a blocker's ring,
   // let them walk out of it instead of freezing in place forever.

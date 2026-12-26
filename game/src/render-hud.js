@@ -236,9 +236,11 @@ export function drawSquallBar(ctx, state, viewW) {
   ctx.textAlign = 'center';
   ctx.fillStyle = active ? '#ffb59d' : PALETTE.cream;
   ctx.font = `bold 12px ${FONT_BODY}`;
+  const sea = state.weather.storm === 'sea' || state.player.mode === 'boat';
   ctx.fillText(active
-    ? `SQUALL — all travel slowed · clears in ${Math.ceil(remain)}s`
-    : `squall front in ${Math.ceil(remain)}s · every 95s`, viewW / 2, y + 15);
+    ? (sea ? `OCEAN STORM 海洋风暴 · ${Math.ceil(remain)}s`
+           : `LAND RAINSTORM 陆地暴风雨 · ${Math.ceil(remain)}s`)
+    : `storm in ${Math.ceil(remain)}s · land rain / sea storm`, viewW / 2, y + 15);
 }
 
 // Route decision panel (Q): distance / time / risk / reward for the

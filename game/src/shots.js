@@ -51,8 +51,8 @@ export function applyShotScenario(state, name) {
     // the horizon, rider foreground on the road leading to them.
     // HUD stays in the corners and never covers the landmark.
     setQuestProgress(state, ['pinewatch'], 13, ['lighthouse', 'windmill', 'giantpine']);
-    placePlayer(state, 1180, 2620, 'beast', 1, -150, -390);
-    state.camera = { x: 1180, y: 2620, zoom: 1.65, angle: -2.1 + Math.PI / 2, yaw: -2.1, pitchDeg: 8 };
+    placePlayer(state, 2380, 2620, 'beast', 1, -150, -390);
+    state.camera = { x: 2380, y: 2620, zoom: 1.65, angle: -2.1 + Math.PI / 2, yaw: -2.1, pitchDeg: 8 };
     state.dayT = 0.42;
     state.time = 58; // squall front in 19s: countdown bar turns amber
     state.weather.kind = 'salt';
@@ -63,8 +63,8 @@ export function applyShotScenario(state, name) {
     // progress 02/05, beam arc joining the lit pair.
     setQuestProgress(state, ['brinewatch', 'pinewatch'], 21,
       ['lighthouse', 'windmill', 'giantpine', 'mirrorlake', 'crystalcave']);
-    placePlayer(state, 2560, 1840, 'foot', 1, 0, 0);
-    state.camera = { x: 2560, y: 1840, zoom: 1.65, angle: 0 };
+    placePlayer(state, 3760, 1840, 'foot', 1, 0, 0);
+    state.camera = { x: 3760, y: 1840, zoom: 1.65, angle: 0 };
     state.dayT = 0.42;
     state.mapOpen = true;
     // No fog of war: the whole continent chart shows at 02/05 —
@@ -74,8 +74,8 @@ export function applyShotScenario(state, name) {
     // the bottom box, surveyor on the right, name/line/choices,
     // back-view camera facing her in Saltmere.
     setQuestProgress(state, ['brinewatch', 'pinewatch'], 13, ['giantpine', 'lighthouse', 'windmill']);
-    placePlayer(state, 2552, 1965, 'foot', 1, 0, -60);
-    state.camera = { x: 2552, y: 1965, zoom: 1.65, angle: -1.57 + Math.PI / 2, yaw: -1.57 };
+    placePlayer(state, 3752, 1965, 'foot', 1, 0, -60);
+    state.camera = { x: 3752, y: 1965, zoom: 1.65, angle: -1.57 + Math.PI / 2, yaw: -1.57 };
     state.dayT = 0.5;
     state.time = 44; // squall in 33s
     state.weather.kind = 'petals';
@@ -94,8 +94,8 @@ export function applyShotScenario(state, name) {
       ['mirrorlake', 'crystalcave', 'crownpeak', 'windmill']);
     // Close to the south shore so Dunecamp's ayiwang blocks and
     // Dunewatch fill the background instead of empty night water.
-    placePlayer(state, 4180, 2335, 'boat', 1, 300, 210);
-    state.camera = { x: 4180, y: 2335, zoom: 1.65, angle: 0.82 + Math.PI / 2, yaw: 0.82 };
+    placePlayer(state, 5380, 2335, 'boat', 1, 300, 210);
+    state.camera = { x: 5380, y: 2335, zoom: 1.65, angle: 0.82 + Math.PI / 2, yaw: 0.82 };
     state.dayT = 0.74; // warm dusk, not near-black night: sail and shore stay readable
     state.time = 30;
     state.weather.kind = 'motes';
@@ -103,8 +103,8 @@ export function applyShotScenario(state, name) {
     // Conventional start screen mid-cinematic: orbiting the second
     // tower, Start Game selected, no NPC carousel.
     state.screen = 'title';
-    placePlayer(state, 2470, 1930, 'foot', 1, 0, 0);
-    state.camera = { x: 2470, y: 1930, zoom: 1.65, angle: 0, yaw: -Math.PI / 2 };
+    placePlayer(state, 3670, 1930, 'foot', 1, 0, 0);
+    state.camera = { x: 3670, y: 1930, zoom: 1.65, angle: 0, yaw: -Math.PI / 2 };
     state.title.orbitT = 9.6;
     state.title.menuIndex = 0;
     updateTitle(state, 0);
@@ -112,8 +112,8 @@ export function applyShotScenario(state, name) {
     // Opening visual-novel scene just after Start Game: second
     // teller (Sella of Brinehaven) mid-story, NPC top-left,
     // surveyor bottom-right, Continue / Skip intro choices.
-    placePlayer(state, 2470, 1930, 'foot', 1, 0, 0);
-    state.camera = { x: 2470, y: 1930, zoom: 1.65, angle: -1.04 + Math.PI / 2, yaw: -1.04 };
+    placePlayer(state, 3670, 1930, 'foot', 1, 0, 0);
+    state.camera = { x: 3670, y: 1930, zoom: 1.65, angle: -1.04 + Math.PI / 2, yaw: -1.04 };
     state.dayT = 0.62;
     state.time = 44;
     state.weather.kind = 'petals';

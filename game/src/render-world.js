@@ -7,7 +7,7 @@
 // gameplay (road corridor, collision, quests) is untouched.
 import { VIEW_W, VIEW_H, lightingAt, fogProfileAt } from './config.js';
 import {
-  TOWNS, TOWERS, LANDMARKS, ROADS, RIVERS, DOCK, TOWN_LANES, LAKES, ISLANDS,
+  TOWNS, TOWERS, LANDMARKS, ROADS, RIVERS, DOCK, TOWN_LANES, LAKES, ISLANDS, SEA_ROUTE, MAINLAND_DX,
   biomeAt, roadDistance, coastX, lakeFactor, riverDistance, nearestIslandFactor,
 } from './world-gen.js';
 import { paintBiomeAt, biomeColor } from './terrain.js';
@@ -1422,14 +1422,14 @@ function buildShrub(scene, x, y, seed, time) {
 // rocks and harbour lanterns. Houses stay inland; only the pier
 // and boats touch the water.
 function buildHarbour(scene, state) {
-  const py = 2660;
-  scene.box(740, py, 4, 360, 46, 9, '#8A6238', 0, '#A87C4A', 1, { bias: -60, tex: 'wood' });
-  for (let x = 580; x <= 880; x += 42) for (const sy of [-19, 19]) {
+  const py = 2660, hx = MAINLAND_DX;
+  scene.box(740 + hx, py, 4, 360, 46, 9, '#8A6238', 0, '#A87C4A', 1, { bias: -60, tex: 'wood' });
+  for (let x = 580 + hx; x <= 880 + hx; x += 42) for (const sy of [-19, 19]) {
     scene.cylinder(x, py + sy, -8, 3.2, 3.2, 26, '#5A3E22', 6, true, 1, 'wood');
   }
-  for (const sy of [-21, 21]) scene.box(740, py + sy, 15, 360, 4, 4, '#6D4A2A', 0, null, 1, { tex: 'wood' });
+  for (const sy of [-21, 21]) scene.box(740 + hx, py + sy, 15, 360, 4, 4, '#6D4A2A', 0, null, 1, { tex: 'wood' });
   // Moored fishing boats: lofted hull, mast, furled sail, crates.
-  const boats = [[605, 2592, 0.25, '#1F7A8C'], [640, 2732, -0.18, '#C9452C'], [560, 2668, 0.12, '#33597E']];
+  const boats = [[605 + hx, 2592, 0.25, '#1F7A8C'], [640 + hx, 2732, -0.18, '#C9452C'], [560 + hx, 2668, 0.12, '#33597E']];
   for (const [bx, by, yaw, col] of boats) {
     const c = Math.cos(yaw), sn = Math.sin(yaw);
     const P = (lx, ly, lz) => [bx + lx * c - ly * sn, by + lx * sn + ly * c, lz];
@@ -1445,13 +1445,37 @@ function buildHarbour(scene, state) {
   // Breakwater rocks arcing round the harbour mouth.
   for (let i = 0; i < 9; i++) {
     const a = -0.9 + i * 0.22;
-    const rx = 535 + Math.cos(a) * 55, ry = py + Math.sin(a) * 150;
+    const rx = 535 + hx + Math.cos(a) * 55, ry = py + Math.sin(a) * 150;
     scene.cone(rx, ry, -8, 19 + (i % 3) * 5, 24 + (i % 3) * 4, '#7E858C', 7, i * 0.7, 1, 'stone', 90);
   }
-  for (const lx of [590, 740, 900]) {
+  for (const lx of [590 + hx, 740 + hx, 900 + hx]) {
     scene.cylinder(lx, py - 17, 10, 1.8, 1.5, 42, '#3A3428', 5, true, 1);
     scene.sphere(lx, py - 17, 56, 5.3, scene.day < 0.55 ? '#FFD98A' : '#E8DCC2', 1);
     if (scene.day < 0.62) scene.glowDisc(lx, py - 17, 12, 42, '#FFC978', 0.13);
+  }
+}
+
+// Prescribed sea lane buoys (zhi: 规定航线): red-white channel marks
+// every ~260 along SEA_ROUTE, bobbing, lantern-lit at dusk — the
+// lane you must sail, visible from the helm.
+function buildSeaRouteBuoys(scene, state) {
+  for (let i = 0; i < SEA_ROUTE.length - 1; i++) {
+    const [ax, ay] = SEA_ROUTE[i], [bx, by] = SEA_ROUTE[i + 1];
+    const len = Math.hypot(bx - ax, by - ay), steps = Math.max(1, Math.round(len / 260));
+    for (let s = 0; s <= steps; s++) {
+      if (i > 0 && s === 0) continue;
+      const cx0 = ax + (bx - ax) * s / steps, cy0 = ay + (by - ay) * s / steps;
+      const px = -(by - ay) / len, py = (bx - ax) / len;
+      for (const side of [-72, 72]) { // paired channel marks: sail between them
+        const x = cx0 + px * side, y = cy0 + py * side;
+        if (dist(scene.proj.pose.cx, scene.proj.pose.cy, x, y) > 2400) continue;
+        const bob = Math.sin(state.time * 1.7 + x * 0.01 + y * 0.013) * 2.6;
+        scene.cone(x, y, -8 + bob, 20, 44, side < 0 ? '#C9452C' : '#1F7A8C', 8, x * 0.01, 1, 'wood', 60);
+        scene.cylinder(x, y, 24 + bob, 2.6, 2.6, 34, '#3A3428', 5, true, 1);
+        scene.sphere(x, y, 64 + bob, 7, scene.day < 0.6 ? '#FFD98A' : '#FFF3D6', 1);
+        if (scene.day < 0.66) scene.glowDisc(x, y, 10, 58, '#FFC978', 0.14);
+      }
+    }
   }
 }
 
@@ -1462,7 +1486,7 @@ function buildSaltPans(scene, state) {
   const brine = ['#6FB7B0', '#57A8B8', '#FFFFFF', '#8FC8BE', '#4E9CA8', '#F7F3E6'];
   let idx = 0;
   for (let row = 0; row < 4; row++) for (let col = 0; col < 2; col++, idx++) {
-    const cx = 980 + col * 112, cy = 2920 + row * 88;
+    const cx = 980 + MAINLAND_DX + col * 112, cy = 2920 + row * 88;
     const w = 96, d = 78, z = heightAt(cx, cy) + 5.5;
     // Levee frame.
     scene.box(cx, cy - d / 2, z - 2, w + 10, 9, 8, '#A98A5E', 0, null, 1, { tex: 'dirt' });
@@ -1483,7 +1507,7 @@ function buildSaltPans(scene, state) {
   }
   // Extra drying piles along the shore path to the pans.
   for (let i = 0; i < 5; i++) {
-    scene.cone(1165 + (i % 2) * 30, 2860 + i * 68, 3, 14 + (i % 3) * 3, 19 + (i % 3) * 4,
+    scene.cone(1165 + MAINLAND_DX + (i % 2) * 30, 2860 + i * 68, 3, 14 + (i % 3) * 3, 19 + (i % 3) * 4,
       '#FFFFFF', 9, i * 1.3, 1, 'salt');
   }
 }
@@ -3042,7 +3066,7 @@ function drawSky(ctx, state, proj) {
   ctx.fillStyle = day > 0.35 ? 'rgba(255,250,240,0.75)' : 'rgba(90,104,140,0.5)';
   for (const cloud of state.clouds) {
     const c = proj.toCam(cloud.x, cloud.y, 520);
-    if (c[2] < 200 || c[2] > 5200) continue;
+    if (c[2] < 200 || c[2] > 6400) continue;
     const [sx, sy] = proj.toScreen(c);
     const w = (240 * cloud.s / c[2]) * proj.focal;
     if (sx < -w || sx > VIEW_W + w || sy < -60 || sy > horizonY + 90) continue;
@@ -3162,22 +3186,22 @@ function drawLabels3d(ctx, state, proj) {
 function drawWeather3d(ctx, state) {
   const kind = state.weather.kind;
   const colors = {
-    rain: 'rgba(190,220,245,0.75)', snow: 'rgba(255,255,255,0.9)',
+    rain: 'rgba(190,220,245,0.75)', storm: 'rgba(170,215,250,0.9)', snow: 'rgba(255,255,255,0.9)',
     petals: 'rgba(246,200,214,0.85)', sand: 'rgba(240,200,140,0.8)',
     salt: 'rgba(255,252,240,0.8)', spores: 'rgba(170,230,190,0.7)', motes: 'rgba(255,230,170,0.65)',
   };
   ctx.save();
   ctx.fillStyle = colors[kind] || colors.motes;
   ctx.strokeStyle = colors[kind] || colors.motes;
-  const drops = kind === 'snow' ? state.weather.drops : state.weather.drops.slice(0, 90);
+  const drops = (kind === 'snow' || kind === 'storm') ? state.weather.drops : state.weather.drops.slice(0, 90);
   for (const drop of drops) {
-    const speed = kind === 'rain' ? 620 : kind === 'snow' ? 64 : 90;
+    const speed = (kind === 'rain' || kind === 'storm') ? 620 : kind === 'snow' ? 64 : 90;
     const swayX = kind === 'snow' ? Math.sin(state.time * 1.4 + drop.x * 40) * 22 * drop.s : 0;
-    const x = ((drop.x * VIEW_W + state.time * (kind === 'rain' ? -140 : 26) * drop.s + swayX) % VIEW_W + VIEW_W) % VIEW_W;
+    const x = ((drop.x * VIEW_W + state.time * (kind === 'storm' ? -330 : kind === 'rain' ? -140 : 26) * drop.s + swayX) % VIEW_W + VIEW_W) % VIEW_W;
     const y = ((drop.y * VIEW_H + state.time * speed * drop.s) % VIEW_H + VIEW_H) % VIEW_H;
-    if (kind === 'rain') {
-      ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 5, y + 17); ctx.stroke();
+    if (kind === 'rain' || kind === 'storm') {
+      ctx.lineWidth = kind === 'storm' ? 2.1 : 1.6;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - (kind === 'storm' ? 14 : 5), y + 17); ctx.stroke();
     } else if (kind === 'snow') {
       ctx.globalAlpha = 0.45 + drop.s * 0.55;
       ctx.beginPath(); ctx.arc(x, y, 1.2 + drop.s * 2.6, 0, 6.29); ctx.fill();
@@ -3316,15 +3340,16 @@ export function renderScene(ctx, state) {
   for (const tower of TOWERS) {
     if (near(tower.x, tower.y, 4200)) buildTower(scene, tower, state.quest.litTowers.has(tower.id), state.time);
   }
-  if (near(1040, 3050, 2100)) buildSaltPans(scene, state);
-  if (near(740, 2660, 2100)) buildHarbour(scene, state);
+  if (near(1040 + MAINLAND_DX, 3050, 2100)) buildSaltPans(scene, state);
+  if (near(740 + MAINLAND_DX, 2660, 2100)) buildHarbour(scene, state);
+  buildSeaRouteBuoys(scene, state);
   for (const house of state.world.houses) {
     if (state.screen === 'title' && dist(pose.cx, pose.cy, house.x, house.y) < 300) continue;
     if (near(house.x, house.y, 1650)) buildHouse(scene, house);
   }
   buildTownProps(scene, state);
   for (const tree of state.world.trees) {
-    if (tree.x > 700 && tree.x < 1030 && tree.y > 2520 && tree.y < 3020) continue; // salt pans stay clear
+    if (tree.x > 700 + MAINLAND_DX && tree.x < 1030 + MAINLAND_DX && tree.y > 2520 && tree.y < 3020) continue; // salt pans stay clear
     if (state.screen === 'title' && dist(pose.cx, pose.cy, tree.x, tree.y) < 240) continue;
     if (near(tree.x, tree.y, 1280)) buildTree(scene, tree, state.time);
   }

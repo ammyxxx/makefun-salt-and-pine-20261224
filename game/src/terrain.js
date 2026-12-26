@@ -244,8 +244,8 @@ export function drawTerrain(ctx, view, time) {
 // Smooth water shapes over the tile grid: the ocean follows the curved
 // coastline and Mirror Lake is a true ellipse, so shores never stair-step.
 export function drawWaterBodies(ctx, view, time) {
-  if (view.x0 < 1120) {
-    const sea = ctx.createLinearGradient(view.x0, 0, 1120, 0);
+  if (view.x0 < 2320) {
+    const sea = ctx.createLinearGradient(view.x0, 0, 2320, 0);
     sea.addColorStop(0, '#0F5E78');
     sea.addColorStop(0.75, '#1B7F96');
     sea.addColorStop(1, '#35A8BC');
