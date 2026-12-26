@@ -464,9 +464,12 @@ function cameraPose(state) {
   const rig = cinematic
     ? { dist: state.camera.distM || 16.5, target: 3.1 }
     : p.mode === 'beast'
-      ? { dist: 9.4, target: 1.55 }
+      // Critique pass: rider read too small in the cover frame —
+      // pull the beast rig in ~22% so rider+mount fill the lower
+      // centre, town/tower still open ahead on the right.
+      ? { dist: 7.3, target: 1.42 }
       : p.mode === 'boat'
-        ? { dist: 11.4, target: 1.7 }
+        ? { dist: 9.7, target: 1.6 }
         : { dist: 5.5, target: 0.95 };
   const k = 1.65 / zoom;
   const back = rig.dist * M * k;
@@ -2594,11 +2597,56 @@ function buildBoat(scene, boat, rider, state) {
   scene.quad(P(-58, -24, 26), P(-58, 24, 26), P(-44, 13, 2), P(-44, -13, 2), '#644626', 1, { tex: 'wood' });
   scene.box(x, y, z + 17, 49, 25, 4.2, '#A87C4A', yaw, null, 1, { tex: 'wood' });
   scene.cylinder(x - 3, y, z + 18, 2.5, 1.8, 66, '#6D4A2A', 6, true, 1, 'wood');
-  // Triangular sails: main + jib, each with stitched seam panels.
-  scene.tri(P(-4, 7, 116), P(-4, 2, 34), P(-52, -13, 40), '#F1EBDD', 0.98);
-  scene.tri(P(-4, 7, 116), P(-28, -5, 62), P(-4, 2, 34), '#E4D6B8', 0.98);
-  scene.tri(P(-4, 7, 116), P(36, -9, 44), P(-4, 2, 34), '#E8DCC2', 0.98);
-  scene.tri(P(-4, 7, 116), P(16, -3, 58), P(-4, 2, 34), '#F6EFE0', 0.98);
+  // Wake (critique pass): the skiff used to sit on glass. A V of
+  // foam chevrons now trails the stern, widening and fading with
+  // distance, marching astern with time; bow foam at the cutwater.
+  if (rider) {
+    const speedK = Math.min(1, (p.speedNow || 0) / 260);
+    for (let i = 0; i < 7; i++) {
+      const t = (i + ((state.time * 0.55) % 1)) / 7;
+      const lx = -52 - t * 240, half = 16 + t * 74;
+      const alpha = (0.95 - t * 0.6) * (0.45 + speedK * 0.55);
+      for (const side of [-1, 1]) {
+        scene.quad(P(lx + 16, side * (half - 9), 7), P(lx, side * half, 7),
+          P(lx - 13, side * (half + 5), 7), P(lx + 3, side * (half - 4), 7),
+          '#EAF6F2', alpha, { doubleSided: true, noStroke: true });
+      }
+      scene.quad(P(lx + 10, -7 + t * 4, 7), P(lx + 10, 7 - t * 4, 7),
+        P(lx - 16, 10 + t * 8, 7), P(lx - 16, -10 - t * 8, 7),
+        '#DCEEE8', alpha * 0.5, { doubleSided: true, noStroke: true });
+    }
+    for (const side of [-1, 1]) {
+      scene.tri(P(72, 0, 8), P(38, side * 25, 8), P(30, side * 13, 8),
+        '#F2FAF6', 0.55 + speedK * 0.3, { doubleSided: true, noStroke: true });
+    }
+  }
+  // Billowing sails (critique pass): flat triangles read as boards.
+  // Each sail is a subdivided sheet bellied to leeward, belly
+  // breathing with time, seam panels alternating cream shades.
+  const sail = (top, footA, footB, bulge, cols) => {
+    const rows = 5, colsN = 4, grid = [];
+    for (let r = 0; r <= rows; r++) {
+      const v = r / rows, row = [];
+      for (let cIdx = 0; cIdx <= colsN; cIdx++) {
+        const u = cIdx / colsN;
+        const lx = top[0] + (footA[0] + (footB[0] - footA[0]) * u - top[0]) * v;
+        const lz = top[2] + (footA[2] + (footB[2] - footA[2]) * u - top[2]) * v;
+        const belly = bulge * Math.sin(Math.PI * u) * Math.sin(Math.PI * Math.min(1, v * 1.15))
+          * (0.9 + Math.sin(state.time * 1.9 + v * 2.2) * 0.14);
+        const ly = top[1] + (footA[1] + (footB[1] - footA[1]) * u - top[1]) * v + belly;
+        row.push(P(lx, ly, lz));
+      }
+      grid.push(row);
+    }
+    for (let r = 0; r < rows; r++) {
+      for (let cIdx = 0; cIdx < colsN; cIdx++) {
+        scene.quad(grid[r][cIdx], grid[r][cIdx + 1], grid[r + 1][cIdx + 1], grid[r + 1][cIdx],
+          cols[(r + cIdx) % cols.length], 0.98, { doubleSided: true });
+      }
+    }
+  };
+  sail([-4, 7, 116], [-4, 2, 34], [-52, -13, 40], 17, ['#F1EBDD', '#E4D6B8']);
+  sail([-4, 7, 116], [36, -9, 44], [-4, 2, 34], 12, ['#F6EFE0', '#E8DCC2']);
   scene.beam(P(-4, 7, 116), P(-52, -13, 40), 1.1, '#8A6238');
   scene.beam(P(-4, 7, 116), P(36, -9, 44), 1.1, '#8A6238');
   // Salt sacks stacked on deck: squashed sacks with tied necks.

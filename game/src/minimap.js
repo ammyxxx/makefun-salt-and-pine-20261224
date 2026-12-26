@@ -147,6 +147,38 @@ function paintContinent(ctx, x, y, w, h, step) {
   return paintContinentRaw(ctx, x, y, w, h, step);
 }
 
+// Unexplored fog (critique pass): the chart used to show the whole
+// continent in full colour, so nothing read as discovery. Land far
+// from the surveyor, lit towers, found landmarks and visited towns
+// now sits under a grey-parchment fog; markers and the route are
+// painted over it, so the goal still pops through the unknown.
+function paintFog(ctx, state, x, y, w, h, strength = 1) {
+  const sx = w / WORLD.w, sy = h / WORLD.h;
+  const anchors = [[state.player.x, state.player.y, 520]];
+  for (const t of TOWERS) if (state.quest.litTowers.has(t.id)) anchors.push([t.x, t.y, 660]);
+  for (const lm of LANDMARKS) if (state.quest.discovered.has(lm.id)) anchors.push([lm.x, lm.y, 430]);
+  for (const town of TOWNS) {
+    if (state.quest.visitedRegions?.has(`town:${town.id}`)) anchors.push([town.x, town.y, 550]);
+  }
+  const cell = Math.max(14, w / 34);
+  for (let py = y; py < y + h; py += cell) {
+    for (let px = x; px < x + w; px += cell) {
+      const wx = (px + cell / 2 - x) / sx, wy = (py + cell / 2 - y) / sy;
+      let clear = 0;
+      for (const [ax, ay, r] of anchors) {
+        clear = Math.max(clear, 1 - Math.hypot(wx - ax, wy - ay) / r);
+      }
+      const fog = Math.min(1, Math.max(0, 0.38 - clear) / 0.5);
+      if (fog <= 0.02) continue;
+      const wobble = 0.88 + hash2(Math.round(px / cell), Math.round(py / cell), 401) * 0.24;
+      ctx.fillStyle = `rgba(140,152,146,${(0.8 * fog * strength * wobble).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.ellipse(px + cell / 2, py + cell / 2, cell * 0.78, cell * 0.62, 0, 0, 6.29);
+      ctx.fill();
+    }
+  }
+}
+
 function towerMarker(ctx, cx, cy, lit, r) {
   if (lit) {
     const glow = ctx.createRadialGradient(cx, cy, 1, cx, cy, r * 3.2);
@@ -207,9 +239,16 @@ export function drawMinimap(ctx, state, x, y, w, h) {
   ctx.beginPath(); ctx.roundRect(x - 2.5, y - 2.5, w + 5, h + 5, 11); ctx.stroke();
   ctx.beginPath(); ctx.roundRect(x, y, w, h, 9); ctx.clip();
   const { sx, sy } = paintContinent(ctx, x, y, w, h, 52);
-  // route to the current objective
+  paintFog(ctx, state, x, y, w, h, 0.8);
+  // route to the current objective: pale casing under the gold
+  // dashes so it reads over fog and every biome
   const obj = currentObjective(state);
-  ctx.strokeStyle = '#f2b33d'; ctx.lineWidth = 3; ctx.setLineDash([7, 6]);
+  ctx.strokeStyle = 'rgba(255,247,230,0.9)'; ctx.lineWidth = 5.5; ctx.setLineDash([7, 6]);
+  ctx.beginPath();
+  ctx.moveTo(x + state.player.x * sx, y + state.player.y * sy);
+  ctx.lineTo(x + obj.x * sx, y + obj.y * sy);
+  ctx.stroke();
+  ctx.strokeStyle = '#e8871e'; ctx.lineWidth = 3.2; ctx.setLineDash([7, 6]);
   ctx.beginPath();
   ctx.moveTo(x + state.player.x * sx, y + state.player.y * sy);
   ctx.lineTo(x + obj.x * sx, y + obj.y * sy);
@@ -265,8 +304,17 @@ export function drawBigMap(ctx, state, viewW, viewH) {
 
   ctx.beginPath(); ctx.roundRect(x, y, mw, mh, 10); ctx.clip();
   const { sx, sy } = paintContinent(ctx, x, y, mw, mh, 30);
+  paintFog(ctx, state, x, y, mw, mh, 1);
   const obj = currentObjective(state);
-  ctx.strokeStyle = '#c8452c'; ctx.lineWidth = 4; ctx.setLineDash([11, 9]);
+  // Route over the fog: cream casing, then bold vermilion dashes
+  // marching toward the objective — the one line that must read.
+  ctx.strokeStyle = 'rgba(255,247,230,0.95)'; ctx.lineWidth = 9; ctx.setLineDash([13, 10]);
+  ctx.lineDashOffset = -state.time * 30;
+  ctx.beginPath();
+  ctx.moveTo(x + state.player.x * sx, y + state.player.y * sy);
+  ctx.lineTo(x + obj.x * sx, y + obj.y * sy);
+  ctx.stroke();
+  ctx.strokeStyle = '#c8452c'; ctx.lineWidth = 5; ctx.setLineDash([13, 10]);
   ctx.beginPath();
   ctx.moveTo(x + state.player.x * sx, y + state.player.y * sy);
   ctx.lineTo(x + obj.x * sx, y + obj.y * sy);
@@ -369,10 +417,11 @@ export function drawBigMap(ctx, state, viewW, viewH) {
     ['#fff7e6', 'Town'], ['#1f7a72', 'Landmark found'],
     ['#dec084', 'Road (fast)'], ['#8fb5af', 'River / lake'],
     ['#48684f', 'Pine forest'], ['#e2ae6e', 'Dunes'],
-    ['#edefe2', 'Snowfields'], ['#ef6f53', 'You'],
+    ['#edefe2', 'Snowfields'], ['#9aa59a', 'Unexplored'],
+    ['#ef6f53', 'You'],
   ];
   rows.forEach(([color, label], i) => {
-    const ry = y + 52 + i * 34;
+    const ry = y + 50 + i * 31;
     const ix = lx + 11, iy = ry - 5;
     ctx.strokeStyle = '#8a6238'; ctx.lineWidth = 1.6;
     if (label.startsWith('Tower')) {

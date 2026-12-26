@@ -77,29 +77,31 @@ export function drawQuestCard(ctx, state) {
   const q = state.quest;
   const obj = currentObjective(state);
   const meters = Math.round(dist(state.player.x, state.player.y, obj.x, obj.y) / 5);
-  panel(ctx, 18, 16, 392, 118);
+  // Critique pass: HUD converged — every plaque shrinks ~15% and
+  // hugs its corner so the world, not the chrome, fills the frame.
+  panel(ctx, 14, 12, 354, 100);
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = PALETTE.amber;
-  ctx.font = `bold 25px ${FONT_TITLE}`;
-  ctx.fillText('SALT & PINE', 36, 48);
+  ctx.font = `bold 22px ${FONT_TITLE}`;
+  ctx.fillText('SALT & PINE', 30, 42);
   ctx.fillStyle = PALETTE.muted;
-  ctx.font = `bold 12px ${FONT_BODY}`;
+  ctx.font = `bold 11px ${FONT_BODY}`;
   ctx.textAlign = 'right';
-  ctx.fillText('OPEN-WORLD SURVEY', 392, 47);
+  ctx.fillText('OPEN-WORLD SURVEY', 352, 41);
   ctx.textAlign = 'left';
   ctx.fillStyle = PALETTE.cream;
-  ctx.font = `bold 17px ${FONT_BODY}`;
-  wrapText(ctx, `◆ ${obj.label}`, 36, 78, 356, 21);
+  ctx.font = `bold 16px ${FONT_BODY}`;
+  wrapText(ctx, `◆ ${obj.label}`, 30, 68, 304, 20);
   ctx.fillStyle = PALETTE.amber;
-  ctx.font = `bold 15px ${FONT_BODY}`;
+  ctx.font = `bold 14px ${FONT_BODY}`;
   const towerPips = TOWERS.map((t) => (q.litTowers.has(t.id) ? '●' : '○')).join(' ');
   const lit2 = String(q.litTowers.size).padStart(2, '0');
-  ctx.fillText(`${towerPips}  TOWERS ${lit2}/05   ${meters} m to objective`, 36, 120);
+  ctx.fillText(`${towerPips}  TOWERS ${lit2}/05   ${meters} m to objective`, 30, 98);
 }
 
 export function drawCompass(ctx, state, viewW) {
-  const cx = viewW / 2, w = 340, x = cx - w / 2, y = 16;
-  panel(ctx, x, y, w, 40, 12);
+  const cx = viewW / 2, w = 284, x = cx - w / 2, y = 12;
+  panel(ctx, x, y, w, 36, 12);
   // Compass centres on where the camera looks (screen-up), so turning
   // the view with Z/X or drag swings the compass with it.
   const facingAngle = (state.camera.angle || 0) - Math.PI / 2;
@@ -136,39 +138,39 @@ export function drawCompass(ctx, state, viewW) {
 export function drawStatusBar(ctx, state, viewH) {
   const p = state.player;
   const q = state.quest;
-  panel(ctx, 18, viewH - 96, 340, 78);
+  panel(ctx, 14, viewH - 82, 302, 68);
   ctx.textAlign = 'left';
   ctx.fillStyle = PALETTE.amber;
-  ctx.font = `bold 16px ${FONT_BODY}`;
-  ctx.fillText(MODE_LABELS[p.mode], 36, viewH - 66);
-  ctx.fillStyle = PALETTE.cream;
   ctx.font = `bold 15px ${FONT_BODY}`;
-  ctx.fillText(`◆ crystals ${q.crystals}/${CRYSTAL_TOTAL}    ✦ landmarks ${q.discovered.size}/${LANDMARKS.length}`, 36, viewH - 40);
+  ctx.fillText(MODE_LABELS[p.mode], 30, viewH - 54);
+  ctx.fillStyle = PALETTE.cream;
+  ctx.font = `bold 14px ${FONT_BODY}`;
+  ctx.fillText(`◆ crystals ${q.crystals}/${CRYSTAL_TOTAL}   ✦ landmarks ${q.discovered.size}/${LANDMARKS.length}`, 30, viewH - 30);
   // stamina
   ctx.fillStyle = 'rgba(255,247,230,0.22)';
-  ctx.beginPath(); ctx.roundRect(210, viewH - 80, 128, 13, 6); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(196, viewH - 68, 104, 12, 6); ctx.fill();
   ctx.fillStyle = p.exhausted ? PALETTE.amber : PALETTE.tide;
   ctx.beginPath();
-  ctx.roundRect(210, viewH - 80, Math.max(10, 128 * (p.stamina / staminaCap(state))), 13, 6);
+  ctx.roundRect(196, viewH - 68, Math.max(10, 104 * (p.stamina / staminaCap(state))), 12, 6);
   ctx.fill();
   ctx.fillStyle = PALETTE.muted;
-  ctx.font = `bold 11px ${FONT_BODY}`;
-  ctx.fillText('STAMINA', 210, viewH - 86 + 2);
+  ctx.font = `bold 10px ${FONT_BODY}`;
+  ctx.fillText('STAMINA', 196, viewH - 72);
   if (p.onRoad && p.moving) {
-    ctx.font = `bold 13px ${FONT_BODY}`;
+    ctx.font = `bold 12px ${FONT_BODY}`;
     const label = 'ROAD BONUS — faster travel';
-    panel(ctx, 18, viewH - 132, ctx.measureText(label).width + 32, 28, 9);
+    panel(ctx, 14, viewH - 114, ctx.measureText(label).width + 28, 26, 9);
     ctx.fillStyle = PALETTE.amber;
-    ctx.fillText(label, 34, viewH - 113);
+    ctx.fillText(label, 28, viewH - 96);
   }
 }
 
 export function drawControlsHint(ctx, viewW, viewH) {
-  panel(ctx, viewW - 488, viewH - 62, 470, 44, 12);
+  panel(ctx, viewW - 414, viewH - 52, 400, 38, 12);
   ctx.fillStyle = PALETTE.cream;
-  ctx.font = `bold 14px ${FONT_BODY}`;
+  ctx.font = `bold 13px ${FONT_BODY}`;
   ctx.textAlign = 'center';
-  ctx.fillText('WASD · E interact · Z/X or drag — look · T beam · Q routes · M map', viewW - 253, viewH - 34);
+  ctx.fillText('WASD · E interact · Z/X look · T beam · Q routes · M map', viewW - 214, viewH - 28);
 }
 
 export function drawInteractPrompt(ctx, state, viewW, viewH) {
@@ -224,8 +226,8 @@ export function drawSquallBar(ctx, state, viewW) {
   const cycle = state.time % 95;
   const active = cycle > 77;
   const remain = active ? 95 - cycle : 77 - cycle;
-  const w = 340, x = viewW / 2 - w / 2, y = 64;
-  panel(ctx, x, y, w, 30, 10);
+  const w = 284, x = viewW / 2 - w / 2, y = 54;
+  panel(ctx, x, y, w, 28, 10);
   ctx.fillStyle = 'rgba(255,247,230,0.18)';
   ctx.beginPath(); ctx.roundRect(x + 10, y + 19, w - 20, 6, 3); ctx.fill();
   const frac = active ? remain / 18 : 1 - remain / 77;
@@ -699,7 +701,7 @@ export function drawHud(ctx, state, viewW, viewH) {
   drawCompass(ctx, state, viewW);
   drawSquallBar(ctx, state, viewW);
   drawRegionToast(ctx, state, viewW);
-  drawMinimap(ctx, state, viewW - 286, 16, 268, 176);
+  drawMinimap(ctx, state, viewW - 244, 12, 230, 151);
   drawStatusBar(ctx, state, viewH);
   drawControlsHint(ctx, viewW, viewH);
   drawBanner(ctx, state, viewW);
