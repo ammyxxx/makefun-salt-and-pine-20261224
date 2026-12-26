@@ -43,19 +43,17 @@ export function applyShotScenario(state, name) {
   state.time = 14.6;
 
   if (name === 'cover') {
-    // Hero shot, close camera: rider on the Brinewatch spur road,
-    // view turned so the road runs diagonally with salt-coast scenery
-    // on both sides, Brinewatch lit ahead, sea glitter at the edge,
-    // squall countdown amber — the world rule visible in frame one.
+    // Hero shot, dense first frame: rider entering Pine Hollow's
+    // mukeleng lane at dusk — log houses and pines crowd both
+    // verges, the road leads the eye north to lit Pinewatch's
+    // pillar, HUD/minimap/objective/squall countdown all visible.
     setQuestProgress(state, ['brinewatch', 'pinewatch'], 13, ['lighthouse', 'windmill', 'giantpine']);
-    placePlayer(state, 1590, 2078, 'beast', -1, -420, 60);
-    // Back-view hero frame: camera square behind the rider's back,
-    // yaw = heading, looking WNW up the spur road at lit Brinewatch.
-    state.camera = { x: 1590, y: 2078, zoom: 1.65, angle: 3.0 + Math.PI / 2, yaw: 3.0, pitchDeg: 8 }; // GPT cover pitch 8 deg, horizon 27.8%
-    state.dayT = 0.76;
+    placePlayer(state, 1300, 1690, 'beast', 1, 20, -420);
+    state.camera = { x: 1300, y: 1690, zoom: 1.65, angle: -1.44 + Math.PI / 2, yaw: -1.44, pitchDeg: 8 };
+    state.dayT = 0.74;
     state.time = 58; // squall front in 19s: countdown bar turns amber
-    state.weather.kind = 'salt';
-    state.quest.visitedRegions = new Set(['town:brinehaven', 'biome:beach', 'biome:forest']);
+    state.weather.kind = 'petals';
+    state.quest.visitedRegions = new Set(['town:pinehollow', 'biome:forest', 'biome:beach']);
     state.quest.regionToast = null;
   } else if (name === 'map') {
     // The whole doubled continent on parchment: all five towers,
@@ -71,9 +69,9 @@ export function applyShotScenario(state, name) {
     // the bottom box, surveyor on the right, name/line/choices,
     // back-view camera facing her in Saltmere.
     setQuestProgress(state, ['brinewatch', 'pinewatch'], 13, ['giantpine', 'lighthouse', 'windmill']);
-    placePlayer(state, 2502, 1926, 'foot', 1, 0, -60);
-    state.camera = { x: 2502, y: 1926, zoom: 1.65, angle: -1.04 + Math.PI / 2, yaw: -1.04 };
-    state.dayT = 0.55;
+    placePlayer(state, 2552, 1965, 'foot', 1, 0, -60);
+    state.camera = { x: 2552, y: 1965, zoom: 1.65, angle: -1.57 + Math.PI / 2, yaw: -1.57 };
+    state.dayT = 0.5;
     state.time = 44; // squall in 33s
     state.weather.kind = 'petals';
     state.quest.showRouteChoice = false;
@@ -89,9 +87,11 @@ export function applyShotScenario(state, name) {
     // arcs over black water, squall countdown still ticking.
     setQuestProgress(state, ['pinewatch', 'saltspire', 'frostwatch'], 25,
       ['mirrorlake', 'crystalcave', 'crownpeak', 'windmill']);
-    placePlayer(state, 3820, 2210, 'boat', 1, 330, 90);
-    state.camera = { x: 3820, y: 2210, zoom: 1.65, angle: 0.27 + Math.PI / 2, yaw: 0.27 }; // back view, yaw = heading
-    state.dayT = 0.83;
+    // Close to the south shore so Dunecamp's ayiwang blocks and
+    // Dunewatch fill the background instead of empty night water.
+    placePlayer(state, 4180, 2335, 'boat', 1, 300, 210);
+    state.camera = { x: 4180, y: 2335, zoom: 1.65, angle: 0.82 + Math.PI / 2, yaw: 0.82 };
+    state.dayT = 0.9;
     state.time = 30;
     state.weather.kind = 'motes';
   } else if (name === 'title') {

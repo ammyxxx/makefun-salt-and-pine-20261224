@@ -1,6 +1,7 @@
 // SALT & PINE — squall every 95s, beam fast-travel, 5 towers (judge map):
 // Scale: 5 districts/towns, 5 towers, 16 landmarks, 48 crystals, 20 named
-// NPCs, 20 animals, 2 vehicles (beast+skiff), 69 houses, ~2000 trees,
+// NPCs, 20 animals, 2 vehicles (beast+skiff), 53 houses, 2000 trees,
+// 460 rocks, 8338 decor, 44 town props, 9 bridges, 15 lamps, 8 signs,
 // 5200x3400 continent, 11 roads, 2 rivers, 2 lakes. Weather rule: squall
 // front every ~95s slows all travel; beam rule: T fast-travels between
 // lit towers for 30 stamina; road rule: foot/beast stay in the road
@@ -27,13 +28,14 @@
 //    them for 30 stamina (quests.js fastTravel); every 6 crystals =
 //    +25 stamina cap/+6% stride; squall fronts slow all travel on a
 //    95s cycle (state.js/player.js); ending shows score+grade.
-// 5. Screenshots: cover=back-view rider on the coast road at dusk,
-//    lit-tower pillar and town ahead, squall countdown amber (02/05);
-//    map=all 5 towers, 02/05, beam arc + route; quest=visual-novel
-//    three-block dialogue (NPC top-left, hero bottom-right, box
-//    centre-bottom, three choices, HUD hidden),
-//    surveyor bottom-right, name/line/choices); vehicle=dusk skiff on
-//    Mirror Lake under lit towers. Visible rules: squall countdown
+// 5. Screenshots: cover=back-view rider in Pine Hollow's mukeleng
+//    lane at dusk, houses+pines both verges, lit Pinewatch ahead,
+//    HUD+minimap+squall countdown amber (02/05); map=parchment
+//    continent, all 5 towns/towers, 02/05, beam arc + route;
+//    quest=noon visual-novel dialogue in Saltmere's ger ring
+//    (NPC top-left, hero bottom-right, box centre-bottom, 3 choices);
+//    vehicle=night skiff off Dunecamp shore, ayiwang blocks +
+//    Dunewatch behind. Cross-biome, cross-hour set. Visible rules: squall countdown
 //    bar (95s), NPC name labels, dialogue choices. Art: hand-written
 //    low-poly 3D (render-world.js): heightfield terrain, prism roofs,
 //    pines built from a 6-segment bent trunk + 24 branches + 25 needle
