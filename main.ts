@@ -28,14 +28,14 @@
 //    them for 30 stamina (quests.js fastTravel); every 6 crystals =
 //    +25 stamina cap/+6% stride; squall fronts slow all travel on a
 //    95s cycle (state.js/player.js); ending shows score+grade.
-// 5. Screenshots: cover=back-view rider in Pine Hollow's mukeleng
-//    lane at dusk, houses+pines both verges, lit Pinewatch ahead,
-//    HUD+minimap+squall countdown amber (02/05); map=parchment
+// 5. Screenshots: cover=bright salt-coast morning, rider foreground,
+//    market stalls + pier, Salt Lighthouse and Brinewatch Tower
+//    centred, teal sea, HUD in corners (01/05); map=parchment
 //    continent fully charted (all five towns/towers/roads/regions
 //    visible, no fog of war), 02/05, beam arc + route;
 //    quest=noon visual-novel dialogue in Saltmere's ger ring
 //    (NPC top-left, hero bottom-right, box centre-bottom, 3 choices);
-//    vehicle=night skiff off Dunecamp shore, ayiwang blocks +
+//    vehicle=dusk skiff off Dunecamp shore, ayiwang blocks +
 //    Dunewatch behind. Cross-biome, cross-hour set. Visible rules: squall countdown
 //    bar (95s), NPC name labels, dialogue choices. Art: hand-written
 //    low-poly 3D (render-world.js): heightfield terrain, prism roofs,

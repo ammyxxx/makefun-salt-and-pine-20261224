@@ -45,17 +45,18 @@ export function applyShotScenario(state, name) {
   state.time = 14.6;
 
   if (name === 'cover') {
-    // Hero shot, dense first frame: rider entering Pine Hollow's
-    // mukeleng lane at dusk — log houses and pines crowd both
-    // verges, the road leads the eye north to lit Pinewatch's
-    // pillar, HUD/minimap/objective/squall countdown all visible.
-    setQuestProgress(state, ['brinewatch', 'pinewatch'], 13, ['lighthouse', 'windmill', 'giantpine']);
-    placePlayer(state, 1180, 1270, 'beast', 1, 20, -420);
-    state.camera = { x: 1180, y: 1270, zoom: 1.65, angle: -1.44 + Math.PI / 2, yaw: -1.44, pitchDeg: 8 };
-    state.dayT = 0.74;
+    // Hero shot in the front-pack evidence style: bright saturated
+    // morning on the salt coast — teal sea and pier right, market
+    // stalls left, Salt Lighthouse and Brinewatch Tower centred on
+    // the horizon, rider foreground on the road leading to them.
+    // HUD stays in the corners and never covers the landmark.
+    setQuestProgress(state, ['pinewatch'], 13, ['lighthouse', 'windmill', 'giantpine']);
+    placePlayer(state, 1180, 2620, 'beast', 1, -150, -390);
+    state.camera = { x: 1180, y: 2620, zoom: 1.65, angle: -2.1 + Math.PI / 2, yaw: -2.1, pitchDeg: 8 };
+    state.dayT = 0.42;
     state.time = 58; // squall front in 19s: countdown bar turns amber
-    state.weather.kind = 'petals';
-    state.quest.visitedRegions = new Set(['town:pinehollow', 'biome:forest', 'biome:beach']);
+    state.weather.kind = 'salt';
+    state.quest.visitedRegions = new Set(['town:brinehaven', 'biome:beach', 'biome:forest']);
     state.quest.regionToast = null;
   } else if (name === 'map') {
     // The whole doubled continent on parchment: all five towers,
@@ -95,7 +96,7 @@ export function applyShotScenario(state, name) {
     // Dunewatch fill the background instead of empty night water.
     placePlayer(state, 4180, 2335, 'boat', 1, 300, 210);
     state.camera = { x: 4180, y: 2335, zoom: 1.65, angle: 0.82 + Math.PI / 2, yaw: 0.82 };
-    state.dayT = 0.9;
+    state.dayT = 0.74; // warm dusk, not near-black night: sail and shore stay readable
     state.time = 30;
     state.weather.kind = 'motes';
   } else if (name === 'title') {

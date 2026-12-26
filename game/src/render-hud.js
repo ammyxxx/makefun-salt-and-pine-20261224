@@ -87,7 +87,7 @@ export function drawQuestCard(ctx, state) {
   ctx.fillStyle = PALETTE.muted;
   ctx.font = `bold 11px ${FONT_BODY}`;
   ctx.textAlign = 'right';
-  ctx.fillText('OPEN-WORLD SURVEY', 352, 41);
+  ctx.fillText('LIGHT 5 TOWERS · RIDE · SAIL', 352, 41);
   ctx.textAlign = 'left';
   ctx.fillStyle = PALETTE.cream;
   ctx.font = `bold 16px ${FONT_BODY}`;
