@@ -8,9 +8,9 @@ is a timing decision. Lit towers join a beam network: press **T** to
 ride the light between them for 30 stamina. Press **Q** to compare
 routes by distance, time, risk and reward before you commit.
 
-**Scale, up front:** 5 districts (towns, each wholly inside its own biome — salt coast, meadow, pine forest, snowfields, dunes) · 5 survey towers standing in their towns on the plaza edge · 16 landmarks ·
+**Scale, up front:** 5 districts (towns, each wholly inside its own biome — salt coast, meadow, pine forest, snowfields, dunes) plus Fairy Isle （仙岛）, an offshore island district sailed to from Brinehaven harbour · 5 survey towers standing in their towns on the plaza edge · 17 landmarks ·
 48 salt crystals · 20 named NPCs · 20 wild animals · 2 vehicles (Bramble
-the land-beast + the Mirror Lake skiff) · 56 houses · ~2000 trees · one
+the land-beast + the Mirror Lake skiff) · 59 houses · ~2000 trees · one
 5200×3400 continent. **World rules:** lit towers join a beam network —
 press **T** at a lit tower to fast-travel the beam for 30 stamina; a
 squall front rolls in every ~95 s and slows every travel mode (skiff
@@ -60,7 +60,7 @@ Bramble the shaggy land-beast, or sailing the skiff from Mirror Lake dock.
 
 One hand-placed continent, 5200 × 3400, with five towns (Brinehaven,
 Saltmere, Pine Hollow, Frostcamp, Dunecamp) pulled far apart with real
-wilderness between them, five survey towers, sixteen landmarks (two
+wilderness between them, five survey towers, seventeen landmarks (two
 lighthouses, windmills, a whalebone arch, crystal caves, Crown Peak…),
 two rivers with plank bridges, Mirror Lake and Reed Pond, and eleven
 lamp-lit roads. It is a true 3D world — hand-written low-poly
@@ -145,7 +145,7 @@ with satchel and scales, star watcher with a telescope.
   choice too. Finishing earns a quantified survey score and grade.
 - Speak with Elder Maren in Saltmere, light Brinewatch, Pinewatch,
   Saltspire, Frostwatch and Dunewatch in any order, then bring the finished
-  map home. Forty-eight roadside salt crystals and sixteen landmarks
+  map home. Forty-eight roadside salt crystals and seventeen landmarks
   reward the long roads.
 - A full day cycle in five lighting sets (dawn, morning, noon, dusk,
   night — sky, fog and ambient interpolated), biome weather (salt spray, forest spores, meadow

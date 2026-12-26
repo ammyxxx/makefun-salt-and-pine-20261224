@@ -9,6 +9,9 @@ export function createVehicles() {
   return {
     beast: { x: STABLE.x, y: STABLE.y, facing: -1, phase: 0, name: 'Bramble' },
     boat: { x: DOCK.x + 55, y: DOCK.y, facing: 1, phase: 0, name: 'the skiff' },
+    // Harbour skiff moored off Brinehaven pier: sails the west sea
+    // to Fairy Isle. Boarding either boat makes it the active one.
+    harbourBoat: { x: 505, y: 2660, facing: -1, phase: 0, name: 'the harbour skiff' },
   };
 }
 
@@ -33,6 +36,12 @@ export function nearBeast(state) {
 export function nearBoat(state) {
   const b = state.vehicles.boat;
   return dist(state.player.x, state.player.y, b.x, b.y) < 125;
+}
+
+export function nearHarbourBoat(state) {
+  const b = state.vehicles.harbourBoat;
+  return b && b !== state.vehicles.boat
+    && dist(state.player.x, state.player.y, b.x, b.y) < 150;
 }
 
 // Find a dry landing spot beside the boat for stepping ashore.
@@ -65,7 +74,8 @@ export function dismountBeast(state) {
   state.events.push('dismount');
 }
 
-export function boardBoat(state) {
+export function boardBoat(state, which) {
+  if (which) state.vehicles.boat = which;
   state.player.mode = 'boat';
   state.player.x = state.vehicles.boat.x;
   state.player.y = state.vehicles.boat.y;

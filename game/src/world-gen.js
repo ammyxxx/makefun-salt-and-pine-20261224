@@ -214,6 +214,7 @@ export const LANDMARKS = [
   { id: 'duneoasis', name: 'Dune Oasis', x: 4720, y: 2060, kind: 'oasis' },
   { id: 'westpeak', name: 'West Peak', x: 1550, y: 420, kind: 'peak' },
   { id: 'crystalhollow', name: 'Crystal Hollow', x: 2650, y: 880, kind: 'cave' },
+  { id: 'gullrock', name: 'Fairy Isle', x: 260, y: 760, kind: 'island' },
 ];
 
 export const RIVER = [
@@ -251,6 +252,29 @@ export const ROADS = [
   // north road: Pine Hollow -> Frostcamp through the wilds
   [[1180, 720], [2050, 500], [3200, 620], [4100, 1100], [4480, 1100], [4480, 720]],
 ];
+
+// Offshore island district (zhi: 增加一个地图板块,海岛):
+// Fairy Isle in the north-west sea plus two satellite islets.
+// Beach rim, grass shoulder, pine core; a timber pier on its east
+// shore and three sea-grass huts. Sailed to from Brinehaven harbour
+// in the harbour skiff; the whole island is walkable ground.
+export const ISLANDS = [
+  { id: 'gullrock', name: 'Fairy Isle', x: 260, y: 1050, rx: 175, ry: 430 },
+  { id: 'gullrock-south', name: 'Little Fairy Isle', x: 215, y: 1760, rx: 105, ry: 165 },
+  { id: 'gullrock-north', name: 'North Skerry', x: 300, y: 430, rx: 120, ry: 150 },
+];
+export const ISLAND = ISLANDS[0];
+export const ISLAND_PIER = { x: 475, y: 1050 }; // east-shore landing
+export function islandFactor(x, y, island = ISLAND) {
+  const dx = (x - island.x) / island.rx, dy = (y - island.y) / island.ry;
+  // Wobbled rim so the shore is a broken ellipse, not a stamp.
+  const wobble = 1 + Math.sin(Math.atan2(dy, dx) * 5 + island.x) * 0.07
+    + Math.sin(Math.atan2(dy, dx) * 9 + island.y) * 0.035;
+  return Math.sqrt(dx * dx + dy * dy) / wobble;
+}
+export function nearestIslandFactor(x, y) {
+  return Math.min(...ISLANDS.map((isle) => islandFactor(x, y, isle)));
+}
 
 export const LAKE = { x: 3920, y: 2080, rx: 610, ry: 390 };
 export const LAKE2 = { x: 1750, y: 2620, rx: 330, ry: 200 };
@@ -331,6 +355,8 @@ export function townDomainAt(x, y) {
 }
 
 export function biomeAt(x, y) {
+  const isle = nearestIslandFactor(x, y);
+  if (isle < 1) return isle > 0.80 ? 'beach' : 'grass';
   if (x < coastX(y)) return 'ocean';
   if (nearestLakeFactor(x, y) < 1) return 'lake';
   if (riverDistance(x, y) < 36) return 'river';
@@ -369,6 +395,7 @@ export function isWalkable(x, y) {
   if (x < 24 || y < 24 || x > WORLD.w - 24 || y > WORLD.h - 24) return false;
   if (dist(x, y, DOCK.x, DOCK.y) < 95) return true; // the dock pier
   if (x > 545 && x < 945 && Math.abs(y - 2660) < 27) return true; // Brinehaven harbour pier
+  if (x > 430 && x < 560 && Math.abs(y - ISLAND_PIER.y) < 27) return true; // Fairy Isle pier
   const t = terrainAt(x, y);
   return !t.water || t.onBridge;
 }
@@ -392,6 +419,8 @@ export function isOnRoute(x, y) {
     } else if (dist(x, y, town.x, town.y) < CORRIDOR.town) return true;
   }
   if (x > 545 && x < 945 && Math.abs(y - 2660) < 34) return true; // harbour pier
+  if (nearestIslandFactor(x, y) < 1.02) return true; // island ground is open
+  if (x > 420 && x < 570 && Math.abs(y - ISLAND_PIER.y) < 34) return true; // Fairy Isle pier
   for (const tower of TOWERS) if (dist(x, y, tower.x, tower.y) < CORRIDOR.tower) return true;
   if (dist(x, y, DOCK.x, DOCK.y) < CORRIDOR.dock) return true;
   if (dist(x, y, STABLE.x, STABLE.y) < CORRIDOR.stable) return true;
@@ -518,6 +547,35 @@ export function buildWorld(seed = 20261224) {
     }
     world.lamps.push({ x: town.x - 52, y: town.y - 30 }, { x: town.x + 52, y: town.y + 34 });
   }
+
+  // Fairy Isle settlement: three sea-grass huts round a drying
+  // rack, palms on the beach rim, pines in the core. Hand-placed
+  // so the island reads as a lived-in outpost, not empty scenery.
+  for (const [hx, hy, yaw] of [[230, 920, 0.3], [305, 1080, -1.2], [220, 1210, 0.15]]) {
+    const house = {
+      x: hx, y: hy, w: 92, h: 60, yaw,
+      roof: '#6B6B3F', wall: '#9A8F7D', style: 'fairyisle',
+      chimney: true, seed: rng(),
+    };
+    world.houses.push(house);
+    world.blockers.push({ x: hx, y: hy + 6, r: 31 });
+  }
+  world.townProps.push(
+    { kind: 'rack', x: 375, y: 980, yaw: 0.4, town: 'gullrock', seed: rng() },
+    { kind: 'crates', x: 395, y: 1110, yaw: -0.3, town: 'gullrock', seed: rng() },
+    { kind: 'well', x: 355, y: 1160, yaw: 0, town: 'gullrock', seed: rng() },
+  );
+  world.blockers.push({ x: 355, y: 1160, r: 22 });
+  world.blockers.push({ x: 260, y: 760, r: 52 }); // pagoda base
+  for (const [tx, ty, kind] of [
+    [140, 820, 'palm'], [390, 900, 'palm'], [130, 1240, 'palm'], [375, 1260, 'palm'],
+    [210, 700, 'palm'], [330, 1420, 'palm'], [260, 980, 'darkpine'], [190, 1100, 'darkpine'],
+    [335, 1180, 'darkpine'], [215, 1760, 'palm'], [300, 430, 'darkpine'],
+  ]) {
+    world.trees.push({ x: tx, y: ty, kind, s: 0.85 + rng() * 0.3, seed: rng(), snow: false });
+    world.blockers.push({ x: tx, y: ty + 4, r: 11 });
+  }
+  world.lamps.push({ x: 435, y: 1015 }, { x: 435, y: 1085 });
 
   // Road lamps every ~650px along every road: the corridor reads as a
   // lit route through look-only scenery, day and night.
@@ -670,6 +728,7 @@ export function buildWorld(seed = 20261224) {
     { x: 2050, y: 2935, text: 'South road: Reed Pond west, Dunecamp east. Lamps mark the way.' },
     { x: 4420, y: 1760, text: 'East road: Dune Oasis south, Frostcamp north.' },
     { x: 2200, y: 700, text: 'North road: Pine Hollow west, Frostcamp east. Saltspire stands in Saltmere.' },
+    { x: 405, y: 1010, text: 'Fairy Isle (仙岛). Harbour skiff sails from Brinehaven pier.' },
   ];
 
   // Keep the stable, dock and start clear of scenery blockers so

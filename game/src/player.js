@@ -4,7 +4,7 @@
 import { TOWERS, terrainAt } from './world-gen.js';
 import { TUNING } from './config.js';
 import { clamp, dist } from './random.js';
-import { vehicleSpeed, canEnter, nearBeast, nearBoat, mountBeast, dismountBeast, boardBoat, leaveBoat, syncVehicleToPlayer } from './vehicle.js';
+import { vehicleSpeed, canEnter, nearBeast, nearBoat, nearHarbourBoat, mountBeast, dismountBeast, boardBoat, leaveBoat, syncVehicleToPlayer } from './vehicle.js';
 import { talkToElder, lightTower, showBanner, staminaCap, strideBonus, chooseDialogue } from './quests.js';
 
 export function createPlayer(x, y) {
@@ -133,7 +133,10 @@ export function findInteraction(state) {
     options.push({ kind: 'mount', d: dist(p.x, p.y, state.vehicles.beast.x, state.vehicles.beast.y), label: 'Ride Bramble the land-beast' });
   }
   if (nearBoat(state)) {
-    options.push({ kind: 'board', d: dist(p.x, p.y, state.vehicles.boat.x, state.vehicles.boat.y), label: 'Sail the skiff' });
+    options.push({ kind: 'board', boat: state.vehicles.boat, d: dist(p.x, p.y, state.vehicles.boat.x, state.vehicles.boat.y), label: 'Sail the skiff' });
+  }
+  if (nearHarbourBoat(state)) {
+    options.push({ kind: 'board', boat: state.vehicles.harbourBoat, d: dist(p.x, p.y, state.vehicles.harbourBoat.x, state.vehicles.harbourBoat.y), label: 'Sail to Fairy Isle' });
   }
   for (const sign of state.world.signs) {
     const d = dist(p.x, p.y, sign.x, sign.y);
@@ -154,7 +157,7 @@ export function performInteraction(state) {
   if (!action) return false;
   if (action.kind === 'mount') mountBeast(state);
   else if (action.kind === 'dismount') dismountBeast(state);
-  else if (action.kind === 'board') boardBoat(state);
+  else if (action.kind === 'board') boardBoat(state, action.boat);
   else if (action.kind === 'ashore') {
     if (!leaveBoat(state)) showBanner(state, 'NO SHORE NEAR', 'Sail closer to land to step ashore.', 2.2);
   } else if (action.kind === 'tower') {

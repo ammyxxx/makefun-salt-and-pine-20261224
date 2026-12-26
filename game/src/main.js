@@ -2,8 +2,8 @@
 // 20 NPC dialogues, Q route choice, T beam fast-travel 30 stamina,
 // crystal upgrade every 6), travel modes in player.js/vehicle.js
 // (foot/Bramble/skiff, squall slows all every 95s), continent data in
-// world-gen.js (5 Chinese-vernacular towns, 5 towers, 16 landmarks,
-// 48 crystals, 56 houses, 2000 trees, 5200x3400, 11 roads, road-
+// world-gen.js (5 Chinese-vernacular towns, 5 towers, 17 landmarks,
+// 48 crystals, 59 houses, 2000 trees, 5200x3400, 11 roads, road-
 // corridor movement, back-view camera), 3D renderer render-world.js,
 // HUD/map in render-hud.js/minimap.js. No save, no network, static.
 // Browser boot: canvas sizing, the game loop, event sounds, and the

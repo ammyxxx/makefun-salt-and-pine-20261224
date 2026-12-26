@@ -7,8 +7,8 @@
 // gameplay (road corridor, collision, quests) is untouched.
 import { VIEW_W, VIEW_H, lightingAt, fogProfileAt } from './config.js';
 import {
-  TOWNS, TOWERS, LANDMARKS, ROADS, RIVERS, DOCK, TOWN_LANES, LAKES,
-  biomeAt, roadDistance, coastX, lakeFactor, riverDistance,
+  TOWNS, TOWERS, LANDMARKS, ROADS, RIVERS, DOCK, TOWN_LANES, LAKES, ISLANDS,
+  biomeAt, roadDistance, coastX, lakeFactor, riverDistance, nearestIslandFactor,
 } from './world-gen.js';
 import { paintBiomeAt, biomeColor } from './terrain.js';
 import { drawLabel } from './entities.js';
@@ -429,6 +429,8 @@ function heightAt(x, y) {
   }
   if (biome === 'forest') h += 10;
   if (biome === 'beach' || biome === 'shore') h = Math.min(h, 4);
+  const isle = nearestIslandFactor(x, y);
+  if (isle < 1) h = 3 + Math.pow(1 - isle, 1.35) * 52 + (valueNoise(x / 180, y / 180, 29) - 0.5) * 7;
   const rd = roadDistance(x, y);
   let flat = clamp((rd - 30) / 130, 0, 1);
   for (const t of TOWNS) {
@@ -1322,6 +1324,19 @@ function buildShoreFoam(scene, state) {
         { flatZ: -5.3 + prog * 0.35, alpha: alpha * 0.75, bias: 520 });
     }
   }
+  for (const isle of ISLANDS) {
+    if (dist(p.x, p.y, isle.x, isle.y) > 2400) continue;
+    const pts = [];
+    for (let i = 0; i <= 52; i++) {
+      const a = (i / 52) * Math.PI * 2;
+      const k = 1.015 + Math.sin(t * 1.3 + a * 5 + isle.x) * 0.012;
+      pts.push([isle.x + Math.cos(a) * isle.rx * k, isle.y + Math.sin(a) * isle.ry * k]);
+    }
+    for (let i = 0; i < pts.length - 1; i++) {
+      ribbon(scene, [pts[i], pts[i + 1]], 26, '#FFFFFF', 0, state, 2400, 'foam',
+        { flatZ: -5.5, alpha: 0.5, bias: 522 });
+    }
+  }
   for (const lake of LAKES) {
     if (dist(p.x, p.y, lake.x, lake.y) > 2400) continue;
     const pts = [];
@@ -1483,6 +1498,7 @@ const HOUSE_STYLE = {
   pinehollow: { roofM: 5.0, wallFrac: 0.46 },
   frostcamp:  { roofM: 4.6, wallFrac: 0.62 },
   dunecamp:   { roofM: 4.1, wallFrac: 0.78 },
+  fairyisle:  { roofM: 4.9, wallFrac: 0.48 },
 };
 function buildHouse(scene, house) {
   if (dist(scene.proj.pose.cx, scene.proj.pose.cy, house.x, house.y) < 52) return;
@@ -1552,6 +1568,84 @@ function buildHouse(scene, house) {
         5 + rise * 0.17, '#E8EEF2', alpha * 0.34 * (1 - rise / 70), 5 + rise * 0.13, 6);
     }
   };
+
+  if (house.style === 'fairyisle') {
+    // Fairy Isle （仙岛） ancient xianxia architecture (zhi: 古建筑
+    // 修仙风,飞檐楼阁塔): white walls, vermilion pillars, dark
+    // teal tile roofs with upturned flying eaves, gold ridge
+    // ornaments and red lanterns. The middle house is a two-storey
+    // pavilion （楼阁） with double eaves and a balcony rail.
+    const tile = '#234E52', tileHi = '#2E666B', pillar = '#B23A2E';
+    const flyRoof = (ww, dd, wallTop, ridge) => {
+      const hw = ww / 2 + 14, hd = dd / 2 + 13, seg = 6;
+      for (let i = 0; i < seg; i++) {
+        const x0 = -hw + (i / seg) * hw * 2, x1 = -hw + ((i + 1) / seg) * hw * 2;
+        const lift = (x) => Math.pow(Math.abs(x) / hw, 3) * 17; // eaves sweep up at corners
+        scene.quad(P(x0, hd, wallTop + lift(x0)), P(x1, hd, wallTop + lift(x1)),
+          P(x1 * 0.92, 0, ridge), P(x0 * 0.92, 0, ridge), i % 2 ? tile : tileHi, alpha, { tex: 'roof' });
+        scene.quad(P(x1, -hd, wallTop + lift(x1)), P(x0, -hd, wallTop + lift(x0)),
+          P(x0 * 0.92, 0, ridge), P(x1 * 0.92, 0, ridge), i % 2 ? tileHi : tile, alpha, { tex: 'roof' });
+      }
+      for (const sx of [-1, 1]) {
+        scene.tri(P(sx * ww / 2, -dd / 2, wallTop), P(sx * ww / 2, dd / 2, wallTop),
+          P(sx * ww / 2 * 0.92, 0, ridge - 3), '#F2EAD8', alpha, { tex: 'plaster' });
+        for (const sy of [-1, 1]) { // flying corner tips + gold finials
+          scene.beam(P(sx * hw, sy * hd, wallTop + 16), P(sx * (hw + 9), sy * (hd + 7), wallTop + 30), 2.2, tile, alpha);
+          const q = P(sx * (hw + 9), sy * (hd + 7), 0);
+          scene.sphere(q[0], q[1], z + wallTop + 32, 3, '#D8A94E', alpha);
+        }
+        const q = P(sx * hw * 0.92, 0, 0); // ridge-end ornaments （鸱吻）
+        scene.cone(q[0], q[1], z + ridge, 6, 17, '#D8A94E', 6, sx, alpha, 'roof');
+      }
+      scene.beam(P(-hw * 0.92, 0, ridge + 2), P(hw * 0.92, 0, ridge + 2), 3.4, '#1B3A3E', alpha);
+    };
+    const pillars = (ww, dd, base, top) => {
+      for (const px of [-ww / 2, -ww / 6, ww / 6, ww / 2]) for (const py of [dd / 2 + 3, -dd / 2 - 3]) {
+        const q = P(px, py, 0);
+        scene.cylinder(q[0], q[1], z + base, 3.4, 3.4, top - base, pillar, 8, true, alpha, 'wood');
+      }
+      boxAt(0, dd / 2 + 3, top - 7, ww + 10, 5, 7, pillar, 'wood'); // architrave
+      boxAt(0, -dd / 2 - 3, top - 7, ww + 10, 5, 7, pillar, 'wood');
+    };
+    const lanterns = (ww, dd, top) => {
+      for (const px of [-ww / 2, ww / 2]) {
+        const q = P(px, dd / 2 + 9, 0);
+        scene.beam(P(px, dd / 2 + 9, top), P(px, dd / 2 + 9, top - 13), 0.8, '#3E2C1C', alpha);
+        scene.sphere(q[0], q[1], z + top - 20, 6.5, '#D94F3D', alpha, 7.5, 8);
+        scene.sphere(q[0], q[1], z + top - 20, 3, '#FFD98A', alpha * 0.9);
+      }
+    };
+    boxAt(0, 0, 0, w + 22, d + 22, 8, '#8A7A66', 'stone'); // stone terrace
+    const pavilion = house.y > 1000 && house.y < 1150;
+    if (pavilion) {
+      scene.box(house.x, house.y, z + 8, w, d, 52, '#F2EAD8', yaw, null, alpha, { tex: 'plaster' });
+      pillars(w, d, 8, 60);
+      door(0, 18, 40, '#7A2E22'); win(-w * 0.32, 30, 13, 20); win(w * 0.32, 30, 13, 20);
+      flyRoof(w + 8, d + 8, 60, 92);
+      lanterns(w, d, 60);
+      // Upper storey set back on the lower roof, balcony rail round it.
+      const uw = w * 0.62, ud = d * 0.66;
+      const uq = P(0, 0, 0);
+      scene.box(uq[0], uq[1], z + 84, uw, ud, 42, '#F7F1E2', yaw, null, alpha, { tex: 'plaster' });
+      pillars(uw, ud, 84, 126);
+      flyRoof(uw + 6, ud + 6, 126, 162);
+      lanterns(uw, ud, 126);
+      for (let i = 0; i <= 8; i++) {
+        const px = -uw / 2 - 8 + i * (uw + 16) / 8;
+        const q = P(px, ud / 2 + 10, 0);
+        scene.cylinder(q[0], q[1], z + 84, 1.3, 1.3, 17, pillar, 6, true, alpha);
+      }
+      boxAt(0, ud / 2 + 10, 99, uw + 18, 3.5, 3.5, pillar, 'wood');
+    } else {
+      scene.box(house.x, house.y, z + 8, w, d, h, '#F2EAD8', yaw, null, alpha, { tex: 'plaster' });
+      pillars(w, d, 8, 8 + h);
+      door(0, 18, 40, '#7A2E22'); win(-w * 0.32, h * 0.52, 13, 20); win(w * 0.32, h * 0.52, 13, 20);
+      flyRoof(w, d, 8 + h, rh + 22);
+      lanterns(w, d, 8 + h);
+      boxAt(0, d / 2 + 14, 0, 30, 12, 5, '#8A7A66', 'stone'); // steps
+    }
+    return;
+  }
 
   if (house.style === 'saltmere') {
     // Mongolian ger: round felt wall (hana), orange uni roof poles
@@ -1733,7 +1827,7 @@ function buildHouse(scene, house) {
   pitched(0, 0, w, d, h, rh, house.roof,
     house.style === 'pinehollow' ? 'wood' : 'needle', house.wall);
 
-  if (house.style === 'brinehaven') {
+  if (house.style === 'brinehaven' || house.style === 'fairyisle') {
     // Jiaodong sea-grass house: thick stone walls, small windows,
     // steep layered seagrass thatch with a fat eave and mud ridge.
     for (const t of [0.28, 0.52, 0.76]) { // thatch layer bands
@@ -2158,6 +2252,39 @@ function buildLandmark(scene, lm, time) {
     for (let i = 0; i < 5; i++) {
       const a = (i / 5) * Math.PI * 2;
       buildTree(scene, { x: lm.x + Math.cos(a) * 90, y: lm.y + Math.sin(a) * 70, kind: 'palm', s: 1.15, seed: i * 0.37 }, time);
+    }
+  } else if (lm.kind === 'island') {
+    // Fairy Isle five-tier pagoda （宝塔） on the island crown:
+    // octagonal white tiers, vermilion rails, dark teal flying-eave
+    // roofs shrinking skyward, gold spire — plus east timber pier.
+    scene.shadow(lm.x, lm.y, z, 52, 0.18);
+    scene.cylinder(lm.x, lm.y, z, 46, 50, 12, '#8A7A66', 8, true, 1, 'stone');
+    let tz = z + 12, tr = 34;
+    for (let tier = 0; tier < 5; tier++) {
+      scene.cylinder(lm.x, lm.y, tz, tr, tr * 0.94, 34, tier % 2 ? '#F7F1E2' : '#F2EAD8', 8, true, 1, 'plaster');
+      scene.cylinder(lm.x, lm.y, tz + 30, tr + 5, tr + 5, 5, '#B23A2E', 8, false, 1, 'wood');
+      // flying eave roof: wide flat cone with upturned corner tips
+      scene.cone(lm.x, lm.y, tz + 35, tr + 17, 19, '#234E52', 8, Math.PI / 8, 1, 'roof');
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+        const ex = lm.x + Math.cos(a) * (tr + 17), ey = lm.y + Math.sin(a) * (tr + 17);
+        scene.beam([ex, ey, tz + 37], [ex + Math.cos(a) * 8, ey + Math.sin(a) * 8, tz + 48], 1.9, '#234E52', 1);
+        scene.sphere(ex + Math.cos(a) * 8, ey + Math.sin(a) * 8, tz + 49, 2.4, '#D8A94E');
+        // wind bells under the eaves
+        scene.sphere(lm.x + Math.cos(a) * (tr + 12), lm.y + Math.sin(a) * (tr + 12), tz + 31, 2.6, '#D8A94E');
+      }
+      // lit window on the south face of each tier
+      scene.box(lm.x, lm.y + tr * 0.94, tz + 10, 11, 3, 16, '#FFC978', 0);
+      tz += 47; tr *= 0.84;
+    }
+    scene.beam([lm.x, lm.y, tz], [lm.x, lm.y, tz + 42], 2.6, '#8A6D2E', 1);
+    scene.sphere(lm.x, lm.y, tz + 22, 6, '#D8A94E');
+    scene.sphere(lm.x, lm.y, tz + 36, 4.2, '#FFD98A');
+    scene.cone(lm.x, lm.y, tz + 40, 5, 18, '#D8A94E', 6, 0, 1, 'roof');
+    scene.glowDisc(lm.x, lm.y, z, 76, '#FFC978', 0.12);
+    scene.box(465, 1050, 4, 150, 42, 9, '#8A6238', 0, '#A87C4A', 1, { bias: -60, tex: 'wood' });
+    for (let x = 410; x <= 525; x += 38) for (const sy of [-17, 17]) {
+      scene.cylinder(x, 1050 + sy, -8, 3, 3, 24, '#5A3E22', 6, true, 1, 'wood');
     }
   } else if (lm.kind === 'whalebone') {
     for (let i = 0; i < 7; i++) {
@@ -3274,6 +3401,10 @@ export function renderScene(ctx, state) {
   }
   if (state.screen !== 'title' && p.mode !== 'boat' && near(state.vehicles.boat.x, state.vehicles.boat.y, 1600)) {
     buildBoat(scene, state.vehicles.boat, false, state);
+  }
+  const hb = state.vehicles.harbourBoat;
+  if (state.screen !== 'title' && hb && hb !== state.vehicles.boat && near(hb.x, hb.y, 1600)) {
+    buildBoat(scene, hb, false, state);
   }
   if (state.screen === 'title') {
     // Opening cinematic: no surveyor in frame, just the isle.

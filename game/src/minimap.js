@@ -442,7 +442,8 @@ export function drawBigMap(ctx, state, viewW, viewH) {
   ctx.textAlign = 'center';
   ctx.font = `italic bold 19px ${FONT_TITLE}`;
   const regions = [
-    ['THE SALT COAST', 330, 1500, -Math.PI / 2, 'rgba(240,250,252,0.55)'],
+    ['THE SALT COAST', 170, 2350, -Math.PI / 2, 'rgba(240,250,252,0.55)'],
+    ['Fairy Isle 仙岛', 260, 1050, -Math.PI / 2, 'rgba(23,50,59,0.55)'],
     ['PINE FOREST', 1520, 430, 0, 'rgba(240,250,240,0.5)'],
     ['SNOWFIELDS', 3920, 430, 0, 'rgba(23,50,59,0.42)'],
     ['THE DUNES', 4080, 3220, 0, 'rgba(90,50,16,0.45)'],
