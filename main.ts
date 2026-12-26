@@ -5,7 +5,8 @@
 // 460 rocks, 8338 decor, 44 town props, 9 bridges, 15 lamps, 8 signs,
 // 6400x3400 continent, 11 roads, 2 rivers, 2 lakes. Weather rule: squall
 // front every ~95s slows all travel; beam rule: T fast-travels between
-// lit towers for 30 stamina; road rule: foot/beast stay in the road
+// lit towers for 30 stamina; sea rule: Gerstner wave field +
+// four-point boat buoyancy (heave/pitch/roll, waves.js); road rule: foot/beast stay in the road
 // corridor + town plazas + tower grounds, scenery is look-only;
 // camera rule: back-view camera square behind the surveyor (pitch
 // 10deg, cover 8deg, horizon 27.8%, pulled back, side-offset

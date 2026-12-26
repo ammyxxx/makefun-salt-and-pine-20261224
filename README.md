@@ -15,7 +15,11 @@ the land-beast + the Mirror Lake skiff) · 62 houses · ~2000 trees · one
 press **T** at a lit tower to fast-travel the beam for 30 stamina; a
 storm front rolls in every ~95 s — land rainstorm ashore slows boots
 and beast, ocean storm at sea slows the skiff most and drifts it off
-line; the west sea crossing to Fairy Isle follows one prescribed
+line; the sea itself is a Gerstner wave field (four directional
+components, deep-water dispersion) and the skiff floats on it —
+buoyancy sampled at bow/stern/port/starboard gives real heave,
+pitch and roll, growing 2.3× in an ocean storm; the west sea
+crossing to Fairy Isle follows one prescribed
 buoyed lane (dashed on the chart) and off-lane ocean cannot be entered; you travel the roads — town plazas and tower grounds are open,
 the scenery on both sides is for looking at; every 6 crystals
 permanently upgrade stamina + stride. Event banners state the rule

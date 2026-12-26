@@ -17,6 +17,7 @@ import { currentObjective } from './quests.js';
 import { daylight } from './state.js';
 import { clamp, dist, hash2, valueNoise } from './random.js';
 import { selectedCharacter } from './title.js';
+import { waveDisplacement, waveHeightAt, waveScale, sampleBuoyancy } from './waves.js';
 
 // World scale (Gemini-agreed, zhi: proportion still too big):
 // 24 units = 1 m, entities scaled 0.70 overall — person 1.26 m,
@@ -922,12 +923,19 @@ function buildTerrain(scene, state) {
       const y = j * step + (hash2(j, i, 97) - 0.5) * step * 0.56;
       const biome = paintBiomeAt(x, y);
       const water = biome === 'ocean' || biome === 'lake' || biome === 'river';
-      const z = water
-        ? -7 + Math.sin(state.time * 1.9 + x * 0.02 + y * 0.012) * 0.55
-          + Math.sin(state.time * 1.1 - x * 0.009 + y * 0.023) * 0.34
-          + Math.sin(state.time * 2.7 + (x + y) * 0.031) * 0.16
-        : heightAt(x, y);
-      return [x, y, z];
+      if (water) {
+        // Gerstner surface (waves.js): ocean rides the full field,
+        // damped in the shallows so crests do not climb the beach;
+        // lake and river only stir at a quarter strength.
+        const shore = biome === 'ocean'
+          ? Math.max(0.18, Math.min(1, (coastX(y) - x) / 320)) : 0.25;
+        const scale = waveScale(state.weather.storm) * shore;
+        const [dx, dy, h] = waveDisplacement(x, y, state.time, scale);
+        // Mesh is coarser than the field: show ~60% of it so facets
+        // read as swell, not ice plates (boat/buoys ride full height).
+        return [x + dx * 0.45, y + dy * 0.45, -7 + h * 0.5];
+      }
+      return [x, y, heightAt(x, y)];
     };
     for (let i = i0; i < i1; i++) {
       for (let j = j0; j < j1; j++) {
@@ -1470,7 +1478,7 @@ function buildSeaRouteBuoys(scene, state) {
       for (const side of [-72, 72]) { // paired channel marks: sail between them
         const x = cx0 + px * side, y = cy0 + py * side;
         if (dist(scene.proj.pose.cx, scene.proj.pose.cy, x, y) > 2400) continue;
-        const bob = Math.sin(state.time * 1.7 + x * 0.01 + y * 0.013) * 2.6;
+        const bob = waveHeightAt(x, y, state.time, waveScale(state.weather.storm)) * 0.9;
         scene.cone(x, y, -8 + bob, 20, 44, side < 0 ? '#C9452C' : '#1F7A8C', 8, x * 0.01, 1, 'wood', 60);
         scene.cylinder(x, y, 24 + bob, 2.6, 2.6, 34, '#3A3428', 5, true, 1);
         scene.sphere(x, y, 64 + bob, 7, scene.day < 0.6 ? '#FFD98A' : '#FFF3D6', 1);
@@ -1499,19 +1507,20 @@ function buildSeaWaves(scene, state) {
     if (dist(p.x, p.y, x, y) > 1950) continue;
     if (biomeAt(x, y) !== 'ocean') continue;
     if (nearestIslandFactor(x, y) < 1.12) continue; // shore lace owns the rim
-    const phase = 0.5 + 0.5 * Math.sin(t * (storm ? 2.6 : 1.7) + x * 0.008 + y * 0.011 + h1 * 6.28);
+    const surfH = waveHeightAt(x, y, t, waveScale(state.weather.storm));
+    const phase = Math.max(0, Math.min(1, 0.5 + surfH / (storm ? 22 : 11)));
     const len = (storm ? 74 : 58) + h2 * 46;
     const rise = (storm ? 13 : 8) * phase;
     const alpha = (storm ? 0.5 : 0.34) + phase * (storm ? 0.42 : 0.3);
     // Two-segment crest arc, bowed toward the wind, foam texture.
     const mx = x + len / 2, my = y - 13 - rise * 0.5;
     ribbon(scene, [[x, y], [mx, my]], 9 + phase * 7, '#FFFFFF', 0, state, 2100, 'foam',
-      { flatZ: -5.2 + rise * 0.16, alpha, bias: 526 });
+      { flatZ: -6.4 + surfH + rise * 0.16, alpha, bias: 526 });
     ribbon(scene, [[mx, my], [x + len, y + 4]], 9 + phase * 7, '#FFFFFF', 0, state, 2100, 'foam',
-      { flatZ: -5.2 + rise * 0.16, alpha: alpha * 0.85, bias: 526 });
+      { flatZ: -6.4 + surfH + rise * 0.16, alpha: alpha * 0.85, bias: 526 });
     if (phase > 0.72) { // whitecap lip at the crest peak
       ribbon(scene, [[x + len * 0.3, y - 8], [x + len * 0.72, y - 10]], 5.5, '#FFFFFF', 0, state, 2100, null,
-        { flatZ: -4.6 + rise * 0.2, alpha: alpha * 0.9, bias: 524 });
+        { flatZ: -5.8 + surfH + rise * 0.2, alpha: alpha * 0.9, bias: 524 });
     }
   }
 }
@@ -2882,13 +2891,16 @@ function buildBoat(scene, boat, rider, state) {
   const p = state.player;
   const x = rider ? p.x : boat.x, y = rider ? p.y : boat.y;
   const yaw = rider && p.moving ? Math.atan2(p.vy, p.vx) : (boat.facing > 0 ? 0 : Math.PI);
-  const bob = Math.sin(state.time * 1.7) * 2.2;
-  const z = -6 + bob;
   const c = Math.cos(yaw), s = Math.sin(yaw);
   const B = 0.72;
-  // Gentle heel + pitch so she sits in the water, not on it.
-  const heel = Math.sin(state.time * 1.3) * 0.035 + (rider && p.moving ? 0.045 : 0);
-  const pitch = Math.sin(state.time * 1.7 + 0.8) * 0.02;
+  // Buoyancy on the Gerstner field (waves.js): heave, pitch and
+  // roll sampled at bow/stern/port/starboard, so she climbs swells
+  // bow-first and rolls across beam seas; ocean storm grows the
+  // field 2.3x and the motion follows. A touch of sail heel on top.
+  const buoy = sampleBuoyancy(x, y, yaw, state.time, waveScale(state.weather.storm));
+  const z = -6 + buoy.heave;
+  const heel = -buoy.roll + (rider && p.moving ? 0.045 : 0);
+  const pitch = buoy.pitchSlope;
   const P = (lx, ly, lz) => {
     const ry = ly * Math.cos(heel) - (lz - 16) * Math.sin(heel);
     const rz = 16 + ly * Math.sin(heel) + (lz - 16) * Math.cos(heel) + lx * pitch;
