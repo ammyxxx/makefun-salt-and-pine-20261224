@@ -126,9 +126,8 @@ with satchel and scales, star watcher with a telescope.
   to choose, **E** or click to confirm; asking about the road opens
   the route panel, or open the map straight from the conversation.
 - **M** opens the ancient parchment map — curled corners, pooled
-  shadow, foxed edges — under fog of war: only ground you have
-  walked is charted, and lighting a tower reveals its whole region
-  (Brinewatch opens the Salt Coast); the rest stays blank parchment.
+  shadow, foxed edges — the whole continent charted from the start:
+  all five towns, towers, roads and region names on one sheet.
   Muted pigment-on-paper biome chart
   with fibre speckle, surf-edged coastlines, cased roads with dashed
   centrelines, region lettering, house/tower/landmark glyphs, a pulsing

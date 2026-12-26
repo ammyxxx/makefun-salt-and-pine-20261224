@@ -15,7 +15,6 @@ export function createQuestState() {
     banner: null,                 // { title, sub, until }
     dialogue: null,               // { speaker, lines, index }
     visitedRegions: new Set(),    // region ids, +25 survey points each
-    exploredTrail: [],            // walked points; map fog lifts around them
     regionToast: null,            // { name, until } fading region name
     showRouteChoice: false,       // route decision panel (Q / signposts)
     startedAt: 0,
@@ -205,7 +204,7 @@ export function lightTower(state, tower) {
   } else {
     const region = TOWER_REGIONS.find((r) => r.tower === tower.id);
     showBanner(state, `${tower.short.toUpperCase()} LIT ${String(q.litTowers.size).padStart(2, '0')}/05`,
-      `${region ? region.name : tower.short} chart revealed — press M. ${BANNER_LINES.towerLit}`,
+      `${region ? region.name : tower.short} surveyed — press M for the chart. ${BANNER_LINES.towerLit}`,
       3.4, q.litTowers.size >= 2 ? 'BEAM NETWORK OPEN' : 'SURVEY PROGRESS');
   }
   return true;
@@ -263,19 +262,9 @@ export function routeOptions(state) {
   ];
 }
 
-// Fog of war (zhi): the chart only shows ground the surveyor has
-// walked (a disc around every trail point) plus any region whose
-// tower is lit. Record a point every ~150 units of travel.
-export function recordExplored(state) {
-  const trail = state.quest.exploredTrail || (state.quest.exploredTrail = []);
-  const last = trail[trail.length - 1];
-  const p = state.player;
-  if (!last || dist(p.x, p.y, last[0], last[1]) >= 150) trail.push([p.x, p.y]);
-}
 
 export function checkDiscoveries(state) {
   const q = state.quest;
-  recordExplored(state);
   checkRegions(state);
   for (const lm of LANDMARKS) {
     if (q.discovered.has(lm.id)) continue;
@@ -320,7 +309,6 @@ export function fastTravel(state) {
   p.stamina -= 30;
   state.bursts.push({ x: p.x, y: p.y - 60, t: 0, color: here.banner });
   p.x = next.x + 70; p.y = next.y + 46; p.vx = 0; p.vy = 0; p.moveTarget = null;
-  recordExplored(state);
   if (p.mode === 'beast') { state.vehicles.beast.x = p.x; state.vehicles.beast.y = p.y; }
   state.camera.x = p.x; state.camera.y = p.y;
   state.bursts.push({ x: next.x, y: next.y - 120, t: 0, color: next.banner });

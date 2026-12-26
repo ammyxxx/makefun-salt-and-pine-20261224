@@ -8,7 +8,6 @@ import { updateTitle } from './title.js';
 import { startOpeningDialogue } from './quests.js';
 
 function setQuestProgress(state, litIds, crystals, landmarkIds) {
-  state.quest.exploredTrail = [];
   state.quest.stage = 'light-towers';
   state.quest.litTowers = new Set(litIds);
   state.quest.crystals = crystals;
@@ -21,19 +20,6 @@ function setQuestProgress(state, litIds, crystals, landmarkIds) {
 }
 
 
-// Fog-of-war trail: interpolate walked roads into explored points,
-// exactly as recordExplored would have banked them in real play.
-function seedTrail(state, polylines) {
-  const trail = state.quest.exploredTrail;
-  for (const line of polylines) {
-    for (let i = 0; i < line.length - 1; i++) {
-      const [ax, ay] = line[i], [bx, by] = line[i + 1];
-      const steps = Math.max(1, Math.round(Math.hypot(bx - ax, by - ay) / 150));
-      for (let k = 0; k < steps; k++) trail.push([ax + (bx - ax) * k / steps, ay + (by - ay) * k / steps]);
-    }
-    trail.push(line[line.length - 1]);
-  }
-}
 
 function placePlayer(state, x, y, mode, facing, vx, vy) {
   const p = state.player;
@@ -70,7 +56,6 @@ export function applyShotScenario(state, name) {
     state.time = 58; // squall front in 19s: countdown bar turns amber
     state.weather.kind = 'petals';
     state.quest.visitedRegions = new Set(['town:pinehollow', 'biome:forest', 'biome:beach']);
-    seedTrail(state, [[[960, 2360], [1040, 1880], [1180, 980], [1180, 1270]]]);
     state.quest.regionToast = null;
   } else if (name === 'map') {
     // The whole doubled continent on parchment: all five towers,
@@ -81,13 +66,8 @@ export function applyShotScenario(state, name) {
     state.camera = { x: 2560, y: 1840, zoom: 1.65, angle: 0 };
     state.dayT = 0.42;
     state.mapOpen = true;
-    // Walked: Brinehaven -> Saltmere coast road, Pine Hollow ->
-    // Saltmere forest road. Lit Brinewatch/Pinewatch reveal the
-    // Salt Coast + Pine Forest regions whole; the east is fog.
-    seedTrail(state, [
-      [[960, 2360], [1440, 2170], [1980, 1970], [2560, 1840]],
-      [[1180, 980], [1750, 1150], [2180, 1530], [2560, 1840]],
-    ]);
+    // No fog of war: the whole continent chart shows at 02/05 —
+    // all five towns, towers, roads and region names visible.
   } else if (name === 'quest') {
     // Visual-novel dialogue shot: Elder Maren portrait top-left of
     // the bottom box, surveyor on the right, name/line/choices,
@@ -99,7 +79,6 @@ export function applyShotScenario(state, name) {
     state.time = 44; // squall in 33s
     state.weather.kind = 'petals';
     state.quest.showRouteChoice = false;
-    seedTrail(state, [[[1980, 1970], [2560, 1840], [2552, 1965]]]);
     state.quest.dialogue = {
       speaker: 'Elder Maren',
       lines: ['Two beacons burn, surveyor. The road north is long, and the squall keeps its own counsel.'],
@@ -117,10 +96,6 @@ export function applyShotScenario(state, name) {
     placePlayer(state, 4180, 2335, 'boat', 1, 300, 210);
     state.camera = { x: 4180, y: 2335, zoom: 1.65, angle: 0.82 + Math.PI / 2, yaw: 0.82 };
     state.dayT = 0.9;
-    seedTrail(state, [
-      [[2560, 1840], [3040, 2090], [3620, 2380], [3580, 2150]],
-      [[3580, 2150], [3900, 2250], [4180, 2335]],
-    ]);
     state.time = 30;
     state.weather.kind = 'motes';
   } else if (name === 'title') {

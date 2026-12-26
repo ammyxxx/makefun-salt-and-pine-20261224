@@ -1,6 +1,6 @@
 // The surveyor's chart: a corner minimap that always matches the world
 // (same biome function, same roads) and the full parchment map on M.
-import { WORLD, TOWNS, TOWN_PLANS, TOWN_DOMAINS, TOWERS, TOWER_REGIONS, LANDMARKS, ROADS, RIVERS, CRYSTAL_TOTAL, biomeAt } from './world-gen.js';
+import { WORLD, TOWNS, TOWN_PLANS, TOWN_DOMAINS, TOWERS, LANDMARKS, ROADS, RIVERS, CRYSTAL_TOTAL, biomeAt } from './world-gen.js';
 import { currentObjective, surveyPercent } from './quests.js';
 import { FONT_TITLE, FONT_BODY, PALETTE } from './config.js';
 import { hash2 } from './random.js';
@@ -212,56 +212,13 @@ function paintContinent(ctx, x, y, w, h, step) {
   return paintContinentRaw(ctx, x, y, w, h, step);
 }
 
-// Fog of war (zhi): the chart is blank parchment until surveyed.
-// Ground the surveyor has walked shows in a disc around every
-// explored-trail point (plus a wider disc at the current spot);
-// lighting a tower reveals its whole region at once — Brinewatch
-// opens the Salt Coast, Pinewatch the Pine Forest, and so on.
-// Everywhere else the fog is near-opaque: no terrain, no roads,
-// no town names leak through. The route line and the objective
-// beacon are painted over it, so the goal still reads.
-const TRAIL_R = 370, HERE_R = 470;
-function revealAmount(state, wx, wy) {
-  // 1 = fully charted, 0 = deep fog, soft edge between.
-  let clear = 0;
-  for (const r of TOWER_REGIONS) {
-    if (!state.quest.litTowers.has(r.tower)) continue;
-    const d = Math.hypot((wx - r.cx) / r.rx, (wy - r.cy) / r.ry);
-    clear = Math.max(clear, 1.06 - d);
-    if (clear >= 1) return 1;
-  }
-  const dx0 = wx - state.player.x, dy0 = wy - state.player.y;
-  clear = Math.max(clear, 1 - Math.hypot(dx0, dy0) / HERE_R);
-  if (clear >= 1) return 1;
-  for (const [tx, ty] of state.quest.exploredTrail || []) {
-    const dx = wx - tx, dy = wy - ty;
-    if (dx > TRAIL_R || dx < -TRAIL_R || dy > TRAIL_R || dy < -TRAIL_R) continue;
-    clear = Math.max(clear, 1 - Math.hypot(dx, dy) / TRAIL_R);
-    if (clear >= 1) return 1;
-  }
-  return clear;
-}
-export function isCharted(state, wx, wy) { return revealAmount(state, wx, wy) > 0.25; }
-
-function paintFog(ctx, state, x, y, w, h, strength = 1) {
-  const sx = w / WORLD.w, sy = h / WORLD.h;
-  const cell = Math.max(5, w / 130);
-  for (let py = y; py < y + h; py += cell) {
-    for (let px = x; px < x + w; px += cell) {
-      const wx = (px + cell / 2 - x) / sx, wy = (py + cell / 2 - y) / sy;
-      const clear = revealAmount(state, wx, wy);
-      const t = Math.min(1, Math.max(0, 0.16 - clear) / 0.16);
-      const fog = t * t * (3 - 2 * t); // smoothstep edge
-      if (fog <= 0.01) continue;
-      // Blank-chart parchment, a touch darker than the paper sheet
-      // with hash speckle so it reads as un-surveyed paper, and
-      // near-opaque so un-walked terrain truly does not show.
-      const sp = hash2(Math.round(px), Math.round(py), 613) * 0.05;
-      ctx.fillStyle = `rgba(166,156,130,${Math.min(0.97, (0.94 * fog + sp * fog) * strength).toFixed(3)})`;
-      ctx.fillRect(px, py, cell + 0.6, cell + 0.6);
-    }
-  }
-}
+// No fog of war (zhi, 2026-12-26): the parchment chart is fully
+// revealed from the start — every biome, road, town, tower and
+// region name shows, so the map screenshot reads as a complete
+// continent instead of blank paper. Lighting towers still drives
+// the beam network and survey percent; it just no longer gates
+// what the chart shows.
+export function isCharted() { return true; }
 
 function towerMarker(ctx, cx, cy, lit, r) {
   if (lit) {
@@ -291,7 +248,6 @@ function towerMarker(ctx, cx, cy, lit, r) {
 // visibly sits among its town's houses.
 function townFootprint(ctx, state, x, y, sx, sy, big) {
   for (const town of TOWNS) {
-    if (!isCharted(state, town.x, town.y)) continue;
     const cx = x + town.x * sx, cy = y + town.y * sy;
     const [rx, ry] = TOWN_DOMAINS[town.id];
     ctx.fillStyle = 'rgba(248,240,220,0.20)';
@@ -361,9 +317,8 @@ export function drawMinimap(ctx, state, x, y, w, h) {
   ctx.beginPath(); ctx.roundRect(x - 2.5, y - 2.5, w + 5, h + 5, 11); ctx.stroke();
   ctx.beginPath(); ctx.roundRect(x, y, w, h, 9); ctx.clip();
   const { sx, sy } = paintContinent(ctx, x, y, w, h, 30);
-  paintFog(ctx, state, x, y, w, h, 0.8);
   // route to the current objective: pale casing under the gold
-  // dashes so it reads over fog and every biome
+  // dashes so it reads over every biome
   const obj = currentObjective(state);
   ctx.strokeStyle = 'rgba(255,247,230,0.9)'; ctx.lineWidth = 5.5; ctx.setLineDash([7, 6]);
   ctx.beginPath();
@@ -377,14 +332,12 @@ export function drawMinimap(ctx, state, x, y, w, h) {
   ctx.stroke(); ctx.setLineDash([]);
   townFootprint(ctx, state, x, y, sx, sy, false);
   for (const town of TOWNS) {
-    if (!isCharted(state, town.x, town.y)) continue; // fog hides un-found towns
     ctx.fillStyle = '#fff7e6';
     ctx.strokeStyle = '#17323b'; ctx.lineWidth = 1.4;
     ctx.beginPath(); ctx.arc(x + town.x * sx, y + town.y * sy, 4.4, 0, 6.29); ctx.fill(); ctx.stroke();
   }
   for (const tower of TOWERS) {
     const lit = state.quest.litTowers.has(tower.id);
-    if (!lit && obj.tower?.id !== tower.id && !isCharted(state, tower.x, tower.y)) continue;
     towerMarker(ctx, x + tower.x * sx, y + tower.y * sy, lit, 6.5);
   }
   playerArrow(ctx, x + state.player.x * sx, y + state.player.y * sy, state.player.facing, 9, state);
@@ -454,9 +407,8 @@ export function drawBigMap(ctx, state, viewW, viewH) {
 
   ctx.beginPath(); ctx.roundRect(x, y, mw, mh, 10); ctx.clip();
   const { sx, sy } = paintContinent(ctx, x, y, mw, mh, 16);
-  paintFog(ctx, state, x, y, mw, mh, 1);
   const obj = currentObjective(state);
-  // Route over the fog: cream casing, then bold vermilion dashes
+  // Route: cream casing, then bold vermilion dashes
   // marching toward the objective — the one line that must read.
   ctx.strokeStyle = 'rgba(255,247,230,0.95)'; ctx.lineWidth = 9; ctx.setLineDash([13, 10]);
   ctx.lineDashOffset = -state.time * 30;
@@ -492,13 +444,12 @@ export function drawBigMap(ctx, state, viewW, viewH) {
   const regions = [
     ['THE SALT COAST', 330, 1500, -Math.PI / 2, 'rgba(240,250,252,0.55)'],
     ['PINE FOREST', 1520, 430, 0, 'rgba(240,250,240,0.5)'],
-    ['SNOWFIELDS', 4200, 430, 0, 'rgba(23,50,59,0.42)'],
-    ['THE DUNES', 4520, 3220, 0, 'rgba(90,50,16,0.45)'],
+    ['SNOWFIELDS', 3920, 430, 0, 'rgba(23,50,59,0.42)'],
+    ['THE DUNES', 4080, 3220, 0, 'rgba(90,50,16,0.45)'],
     ['Mirror Lake', 3920, 2080, 0, 'rgba(240,250,252,0.6)'],
     ['Reed Pond', 1750, 2620, 0, 'rgba(240,250,252,0.6)'],
   ];
   for (const [label, wx, wy, rot, color] of regions) {
-    if (!isCharted(state, wx, wy)) continue; // no name on un-surveyed ground
     ctx.save();
     ctx.translate(x + wx * sx, y + wy * sy); ctx.rotate(rot);
     ctx.fillStyle = 'rgba(30,44,40,0.28)';
@@ -520,7 +471,6 @@ export function drawBigMap(ctx, state, viewW, viewH) {
   ctx.font = `bold 16px ${FONT_BODY}`;
   ctx.textAlign = 'center';
   for (const town of TOWNS) {
-    if (!isCharted(state, town.x, town.y)) continue; // fog hides un-found towns
     const cx = x + town.x * sx, cy = y + town.y * sy; // exact town centre; tower stands inside the footprint ring
     ctx.fillStyle = '#fff7e6'; ctx.strokeStyle = '#17323b'; ctx.lineWidth = 1.8;
     ctx.beginPath();
@@ -542,7 +492,6 @@ export function drawBigMap(ctx, state, viewW, viewH) {
   for (const tower of TOWERS) {
     const lit = state.quest.litTowers.has(tower.id);
     const isObj = obj.tower?.id === tower.id;
-    if (!lit && !isObj && !isCharted(state, tower.x, tower.y)) continue;
     const cx = x + tower.x * sx, cy = y + tower.y * sy; // exact in-town tower position, no marker nudge
     towerMarker(ctx, cx, cy, lit, 10);
     ctx.fillStyle = lit ? 'rgba(250,236,200,0.96)' : 'rgba(240,238,228,0.94)';
@@ -555,7 +504,7 @@ export function drawBigMap(ctx, state, viewW, viewH) {
     ctx.fillText(tower.short, lx2, cy - 22);
   }
   for (const lm of LANDMARKS) {
-    if (!state.quest.discovered.has(lm.id) || !isCharted(state, lm.x, lm.y)) continue;
+    if (!state.quest.discovered.has(lm.id)) continue;
     const cx = x + lm.x * sx, cy = y + lm.y * sy;
     ctx.fillStyle = '#1f7a72';
     ctx.save(); ctx.translate(cx, cy); ctx.rotate(Math.PI / 4);
@@ -581,7 +530,7 @@ export function drawBigMap(ctx, state, viewW, viewH) {
     ['#fff7e6', 'Town'], ['#1f7a72', 'Landmark found'],
     ['#dec084', 'Road (fast)'], ['#8fb5af', 'River / lake'],
     ['#48684f', 'Pine forest'], ['#e2ae6e', 'Dunes'],
-    ['#edefe2', 'Snowfields'], ['#a69c82', 'Fog — walk / light towers'],
+    ['#edefe2', 'Snowfields'],
     ['#ef6f53', 'You'],
   ];
   rows.forEach(([color, label], i) => {
