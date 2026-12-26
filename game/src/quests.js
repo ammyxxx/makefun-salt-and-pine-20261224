@@ -5,6 +5,7 @@ import { TOWERS, TOWER_REGIONS, LANDMARKS, ELDER, WORLD, TOWNS, CRYSTAL_TOTAL, b
 import { TUNING } from './config.js';
 import { dist } from './random.js';
 import { BANNER_LINES, STORY_EN } from './story.js';
+import { dialogueForNpc } from './npc-dialogue.js';
 
 export function createQuestState() {
   return {
@@ -193,13 +194,18 @@ export function talkToElder(state) {
       index: 0,
     };
   } else if (q.stage === 'light-towers') {
-    q.dialogue = {
-      speaker: 'Elder Maren',
-      lines: [`${q.litTowers.size} of five beacons burn. The map is remembering itself.`],
-      index: 0,
-    };
+    // Progress first, then her five-line story dialogue.
+    const elder = state.world.npcs.find((n) => n.elder);
+    const dlg = dialogueForNpc(elder);
+    dlg.lines = [`${q.litTowers.size} of five beacons burn. The map is remembering itself.`, ...dlg.lines];
+    dlg.speakers = ['Elder Maren', ...dlg.speakers];
+    q.dialogue = dlg;
   } else {
-    q.dialogue = { speaker: 'Elder Maren', lines: ['The continent knows its own name again. Thank you.'], index: 0 };
+    const elder = state.world.npcs.find((n) => n.elder);
+    const dlg = dialogueForNpc(elder);
+    dlg.lines = ['The continent knows its own name again. Thank you.', ...dlg.lines];
+    dlg.speakers = ['Elder Maren', ...dlg.speakers];
+    q.dialogue = dlg;
   }
 }
 

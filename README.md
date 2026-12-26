@@ -9,7 +9,7 @@ ride the light between them for 30 stamina. Press **Q** to compare
 routes by distance, time, risk and reward before you commit.
 
 **Scale, up front:** 5 districts (towns, each wholly inside its own biome — salt coast, meadow, pine forest, snowfields, dunes) plus Fairy Isle （仙岛）, an offshore island district sailed to from Brinehaven harbour · 5 survey towers standing in their towns on the plaza edge · 17 landmarks ·
-48 salt crystals · 20 named NPCs · 20 wild animals · 2 vehicles (Bramble
+48 salt crystals · 20 named NPCs (each with a five-line story dialogue) · 20 wild animals · 2 vehicles (Bramble
 the land-beast + the Mirror Lake skiff) · 62 houses · ~2000 trees · one
 6400×3400 continent. **World rules:** lit towers join a beam network —
 press **T** at a lit tower to fast-travel the beam for 30 stamina; a
@@ -127,6 +127,8 @@ with satchel and scales, star watcher with a telescope.
   every other HUD element hidden while you talk. **↑/↓** or **1/2/3**
   to choose, **E** or click to confirm; asking about the road opens
   the route panel, or open the map straight from the conversation.
+  Every one of the 20 townsfolk has a five-line story dialogue —
+  they deflect your questions, then let one secret slip.
 - **M** opens the ancient parchment map — curled corners, pooled
   shadow, foxed edges — the whole continent charted from the start:
   all five towns, towers, roads and region names on one sheet.

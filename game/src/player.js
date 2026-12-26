@@ -6,6 +6,7 @@ import { TUNING } from './config.js';
 import { clamp, dist } from './random.js';
 import { vehicleSpeed, canEnter, nearBeast, nearBoat, nearHarbourBoat, mountBeast, dismountBeast, boardBoat, leaveBoat, syncVehicleToPlayer } from './vehicle.js';
 import { talkToElder, lightTower, showBanner, staminaCap, strideBonus, chooseDialogue } from './quests.js';
+import { dialogueForNpc } from './npc-dialogue.js';
 
 export function createPlayer(x, y) {
   return {
@@ -241,7 +242,7 @@ export function performInteraction(state) {
     if (lightTower(state, action.tower)) state.events.push('tower');
   } else if (action.kind === 'talk') {
     if (action.npc.elder) talkToElder(state);
-    else q.dialogue = { speaker: action.npc.name, npc: action.npc, lines: [action.npc.line], index: 0 };
+    else q.dialogue = dialogueForNpc(action.npc);
   } else if (action.kind === 'sign') {
     q.dialogue = { speaker: 'Road sign', kind: 'sign', lines: [action.sign.text], index: 0 };
   }

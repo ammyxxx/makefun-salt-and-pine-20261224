@@ -6,6 +6,7 @@
 import { TOWERS } from './world-gen.js';
 import { updateTitle } from './title.js';
 import { startOpeningDialogue } from './quests.js';
+import { dialogueForNpc } from './npc-dialogue.js';
 
 function setQuestProgress(state, litIds, crystals, landmarkIds) {
   state.quest.stage = 'light-towers';
@@ -80,12 +81,10 @@ export function applyShotScenario(state, name) {
     state.time = 44; // squall in 33s
     state.weather.kind = 'petals';
     state.quest.showRouteChoice = false;
-    state.quest.dialogue = {
-      speaker: 'Elder Maren',
-      lines: ['Two beacons burn, surveyor. The road north is long, and the squall keeps its own counsel.'],
-      index: 0,
-      choiceIndex: 0,
-    };
+    // Her five-line story dialogue, on the closing secret (5/5).
+    state.quest.dialogue = dialogueForNpc(state.world.npcs.find((n) => n.elder));
+    state.quest.dialogue.index = 4;
+    state.quest.dialogue.choiceIndex = 0;
   } else if (name === 'vehicle') {
     // Night-contrast shot: skiff on Mirror Lake after dark at close
     // zoom, view turned along the water, lit-tower pillars and beam
