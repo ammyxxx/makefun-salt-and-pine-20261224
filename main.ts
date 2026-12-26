@@ -31,7 +31,8 @@
 // 5. Screenshots: cover=back-view rider in Pine Hollow's mukeleng
 //    lane at dusk, houses+pines both verges, lit Pinewatch ahead,
 //    HUD+minimap+squall countdown amber (02/05); map=parchment
-//    continent, all 5 towns/towers, 02/05, beam arc + route;
+//    continent under fog of war (walked roads + lit-tower regions
+//    charted, east still blank parchment), 02/05, beam arc + route;
 //    quest=noon visual-novel dialogue in Saltmere's ger ring
 //    (NPC top-left, hero bottom-right, box centre-bottom, 3 choices);
 //    vehicle=night skiff off Dunecamp shore, ayiwang blocks +
@@ -42,7 +43,9 @@
 //    pads (no cones), cylinder towers,
 //    per-face sun lighting, five lighting sets (dawn/morning/noon/dusk/
 //    night); deep-teal HUD plaques with double gold edge, rice-paper
-//    chart (muted pigment shades + fibre speckle), adaptive fog tiers
+//    chart (muted pigment shades + fibre speckle, fog of war:
+//    walked ground + lit-tower regions reveal, curled parchment
+//    corners), adaptive fog tiers
 //    (clear/golden/night/squall), Salt Isle title screen. Same renderer in browser + shots.
 // 6. Honest limits: no save file, no network, no build step; static game/.
 // Salt & Pine hand-in program.

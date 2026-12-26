@@ -158,6 +158,19 @@ export const TOWN_PROPS = {
   ],
 };
 
+// Fog-of-war regions (zhi): each tower owns one chart region.
+// Lighting Brinewatch reveals the whole Salt Coast on the map,
+// Pinewatch the Pine Forest, and so on — an ellipse per region,
+// unioned where they overlap. Until then only ground the surveyor
+// has actually walked shows through the fog (quests.exploredTrail).
+export const TOWER_REGIONS = [
+  { tower: 'brinewatch', name: 'THE SALT COAST', cx: 880, cy: 2250, rx: 980, ry: 1500 },
+  { tower: 'pinewatch', name: 'PINE FOREST', cx: 1420, cy: 1080, rx: 1180, ry: 1180 },
+  { tower: 'saltspire', name: 'SALTMEADOW', cx: 2560, cy: 1650, rx: 1080, ry: 1080 },
+  { tower: 'frostwatch', name: 'SNOWFIELDS', cx: 4320, cy: 920, rx: 1280, ry: 1080 },
+  { tower: 'dunewatch', name: 'THE DUNES', cx: 4350, cy: 2720, rx: 1280, ry: 1080 },
+];
+
 export const TOWERS = [
   { id: 'brinewatch', name: 'Brinewatch Tower', short: 'Brinewatch', x: 760, y: 1980, banner: '#ef6f53' },
   { id: 'pinewatch', name: 'Pinewatch Tower', short: 'Pinewatch', x: 1600, y: 740, banner: '#2e8b6e' },

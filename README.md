@@ -125,7 +125,11 @@ with satchel and scales, star watcher with a telescope.
   every other HUD element hidden while you talk. **↑/↓** or **1/2/3**
   to choose, **E** or click to confirm; asking about the road opens
   the route panel, or open the map straight from the conversation.
-- **M** opens the rice-paper map — muted pigment-on-paper biome chart
+- **M** opens the ancient parchment map — curled corners, pooled
+  shadow, foxed edges — under fog of war: only ground you have
+  walked is charted, and lighting a tower reveals its whole region
+  (Brinewatch opens the Salt Coast); the rest stays blank parchment.
+  Muted pigment-on-paper biome chart
   with fibre speckle, surf-edged coastlines, cased roads with dashed
   centrelines, region lettering, house/tower/landmark glyphs, a pulsing
   objective beacon, compass rose and scale bar, mounted deep-teal with

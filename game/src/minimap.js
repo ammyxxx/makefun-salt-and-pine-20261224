@@ -1,6 +1,6 @@
 // The surveyor's chart: a corner minimap that always matches the world
 // (same biome function, same roads) and the full parchment map on M.
-import { WORLD, TOWNS, TOWERS, LANDMARKS, ROADS, RIVERS, CRYSTAL_TOTAL, biomeAt } from './world-gen.js';
+import { WORLD, TOWNS, TOWERS, TOWER_REGIONS, LANDMARKS, ROADS, RIVERS, CRYSTAL_TOTAL, biomeAt } from './world-gen.js';
 import { currentObjective, surveyPercent } from './quests.js';
 import { FONT_TITLE, FONT_BODY, PALETTE } from './config.js';
 import { hash2 } from './random.js';
@@ -212,33 +212,52 @@ function paintContinent(ctx, x, y, w, h, step) {
   return paintContinentRaw(ctx, x, y, w, h, step);
 }
 
-// Unexplored fog (critique pass): the chart used to show the whole
-// continent in full colour, so nothing read as discovery. Land far
-// from the surveyor, lit towers, found landmarks and visited towns
-// now sits under a grey-parchment fog; markers and the route are
-// painted over it, so the goal still pops through the unknown.
+// Fog of war (zhi): the chart is blank parchment until surveyed.
+// Ground the surveyor has walked shows in a disc around every
+// explored-trail point (plus a wider disc at the current spot);
+// lighting a tower reveals its whole region at once — Brinewatch
+// opens the Salt Coast, Pinewatch the Pine Forest, and so on.
+// Everywhere else the fog is near-opaque: no terrain, no roads,
+// no town names leak through. The route line and the objective
+// beacon are painted over it, so the goal still reads.
+const TRAIL_R = 370, HERE_R = 470;
+function revealAmount(state, wx, wy) {
+  // 1 = fully charted, 0 = deep fog, soft edge between.
+  let clear = 0;
+  for (const r of TOWER_REGIONS) {
+    if (!state.quest.litTowers.has(r.tower)) continue;
+    const d = Math.hypot((wx - r.cx) / r.rx, (wy - r.cy) / r.ry);
+    clear = Math.max(clear, 1.06 - d);
+    if (clear >= 1) return 1;
+  }
+  const dx0 = wx - state.player.x, dy0 = wy - state.player.y;
+  clear = Math.max(clear, 1 - Math.hypot(dx0, dy0) / HERE_R);
+  if (clear >= 1) return 1;
+  for (const [tx, ty] of state.quest.exploredTrail || []) {
+    const dx = wx - tx, dy = wy - ty;
+    if (dx > TRAIL_R || dx < -TRAIL_R || dy > TRAIL_R || dy < -TRAIL_R) continue;
+    clear = Math.max(clear, 1 - Math.hypot(dx, dy) / TRAIL_R);
+    if (clear >= 1) return 1;
+  }
+  return clear;
+}
+export function isCharted(state, wx, wy) { return revealAmount(state, wx, wy) > 0.25; }
+
 function paintFog(ctx, state, x, y, w, h, strength = 1) {
   const sx = w / WORLD.w, sy = h / WORLD.h;
-  const anchors = [[state.player.x, state.player.y, 520]];
-  for (const t of TOWERS) if (state.quest.litTowers.has(t.id)) anchors.push([t.x, t.y, 660]);
-  for (const lm of LANDMARKS) if (state.quest.discovered.has(lm.id)) anchors.push([lm.x, lm.y, 430]);
-  for (const town of TOWNS) {
-    if (state.quest.visitedRegions?.has(`town:${town.id}`)) anchors.push([town.x, town.y, 550]);
-  }
-  // Smooth parchment mist: fine cells, alpha only — the old
-  // wobbling ellipses read as polka dots over the whole chart.
-  const cell = Math.max(6, w / 110);
+  const cell = Math.max(5, w / 130);
   for (let py = y; py < y + h; py += cell) {
     for (let px = x; px < x + w; px += cell) {
       const wx = (px + cell / 2 - x) / sx, wy = (py + cell / 2 - y) / sy;
-      let clear = 0;
-      for (const [ax, ay, r] of anchors) {
-        clear = Math.max(clear, 1 - Math.hypot(wx - ax, wy - ay) / r);
-      }
-      const t = Math.min(1, Math.max(0, 0.42 - clear) / 0.55);
+      const clear = revealAmount(state, wx, wy);
+      const t = Math.min(1, Math.max(0, 0.16 - clear) / 0.16);
       const fog = t * t * (3 - 2 * t); // smoothstep edge
       if (fog <= 0.01) continue;
-      ctx.fillStyle = `rgba(172,164,142,${(0.62 * fog * strength).toFixed(3)})`;
+      // Blank-chart parchment, a touch darker than the paper sheet
+      // with hash speckle so it reads as un-surveyed paper, and
+      // near-opaque so un-walked terrain truly does not show.
+      const sp = hash2(Math.round(px), Math.round(py), 613) * 0.05;
+      ctx.fillStyle = `rgba(166,156,130,${Math.min(0.97, (0.94 * fog + sp * fog) * strength).toFixed(3)})`;
       ctx.fillRect(px, py, cell + 0.6, cell + 0.6);
     }
   }
@@ -319,12 +338,15 @@ export function drawMinimap(ctx, state, x, y, w, h) {
   ctx.lineTo(x + obj.x * sx, y + obj.y * sy);
   ctx.stroke(); ctx.setLineDash([]);
   for (const town of TOWNS) {
+    if (!isCharted(state, town.x, town.y)) continue; // fog hides un-found towns
     ctx.fillStyle = '#fff7e6';
     ctx.strokeStyle = '#17323b'; ctx.lineWidth = 1.4;
     ctx.beginPath(); ctx.arc(x + town.x * sx, y + town.y * sy, 4.4, 0, 6.29); ctx.fill(); ctx.stroke();
   }
   for (const tower of TOWERS) {
-    towerMarker(ctx, x + tower.x * sx, y + tower.y * sy, state.quest.litTowers.has(tower.id), 6.5);
+    const lit = state.quest.litTowers.has(tower.id);
+    if (!lit && obj.tower?.id !== tower.id && !isCharted(state, tower.x, tower.y)) continue;
+    towerMarker(ctx, x + tower.x * sx, y + tower.y * sy, lit, 6.5);
   }
   playerArrow(ctx, x + state.player.x * sx, y + state.player.y * sy, state.player.facing, 9, state);
   ctx.restore();
@@ -349,6 +371,14 @@ export function drawBigMap(ctx, state, viewW, viewH) {
   // outer rule and inner hairline, fibre speckle on the margins.
   ctx.fillStyle = PALETTE.ink;
   ctx.beginPath(); ctx.roundRect(x - 30, y - 74, mw + 316, mh + 120, 20); ctx.fill();
+  // Ancient scroll sheet: soft shadow pooled under the parchment,
+  // deepest at the curled corners (drawn last, over the margins).
+  for (let i = 5; i >= 1; i--) {
+    ctx.fillStyle = `rgba(4,14,16,${0.055 * i})`;
+    ctx.beginPath();
+    ctx.roundRect(x - 22 + i * 2.2, y - 66 + i * 3.2, mw + 300, mh + 104, 18);
+    ctx.fill();
+  }
   const paper = ctx.createLinearGradient(x, y - 66, x, y + mh + 38);
   paper.addColorStop(0, '#F8F1DC');
   paper.addColorStop(0.55, PALETTE.parchment);
@@ -361,7 +391,7 @@ export function drawBigMap(ctx, state, viewW, viewH) {
   ctx.fillStyle = PALETTE.ink;
   ctx.font = `bold 34px ${FONT_TITLE}`;
   ctx.textAlign = 'left';
-  ctx.fillText('THE CONTINENT OF SALT & PINE', x - 2, y - 28);
+  ctx.fillText('THE CONTINENT OF SALT & PINE', x + 12, y - 28);
   // Gold rule under the title, diamond at its centre.
   ctx.strokeStyle = 'rgba(170,128,58,0.75)'; ctx.lineWidth = 1.6;
   ctx.beginPath(); ctx.moveTo(x - 2, y - 16); ctx.lineTo(x + mw + 252, y - 16); ctx.stroke();
@@ -381,7 +411,7 @@ export function drawBigMap(ctx, state, viewW, viewH) {
   ctx.font = `bold 15.5px ${FONT_BODY}`;
   ctx.fillStyle = '#7a5a30';
   const lit2 = String(state.quest.litTowers.size).padStart(2, '0');
-  ctx.fillText(`Surveyed ${surveyPercent(state)}%  ·  Towers lit ${lit2}/05  ·  Landmarks ${state.quest.discovered.size}/${LANDMARKS.length}  ·  Crystals ${state.quest.crystals}/${CRYSTAL_TOTAL}  ·  T — beam between lit towers`, x, y + mh + 26);
+  ctx.fillText(`Surveyed ${surveyPercent(state)}%  ·  Towers lit ${lit2}/05  ·  Landmarks ${state.quest.discovered.size}/${LANDMARKS.length}  ·  Crystals ${state.quest.crystals}/${CRYSTAL_TOTAL}  ·  T — beam between lit towers`, x + 16, y + mh + 26);
 
   ctx.beginPath(); ctx.roundRect(x, y, mw, mh, 10); ctx.clip();
   const { sx, sy } = paintContinent(ctx, x, y, mw, mh, 16);
@@ -429,6 +459,7 @@ export function drawBigMap(ctx, state, viewW, viewH) {
     ['Reed Pond', 1750, 2620, 0, 'rgba(240,250,252,0.6)'],
   ];
   for (const [label, wx, wy, rot, color] of regions) {
+    if (!isCharted(state, wx, wy)) continue; // no name on un-surveyed ground
     ctx.save();
     ctx.translate(x + wx * sx, y + wy * sy); ctx.rotate(rot);
     ctx.fillStyle = 'rgba(30,44,40,0.28)';
@@ -449,6 +480,7 @@ export function drawBigMap(ctx, state, viewW, viewH) {
   ctx.font = `bold 16px ${FONT_BODY}`;
   ctx.textAlign = 'center';
   for (const town of TOWNS) {
+    if (!isCharted(state, town.x, town.y)) continue; // fog hides un-found towns
     const cx = x + town.x * sx + (town.id === 'dunecamp' ? -34 : 0), cy = y + town.y * sy;
     ctx.fillStyle = '#fff7e6'; ctx.strokeStyle = '#17323b'; ctx.lineWidth = 1.8;
     ctx.beginPath();
@@ -468,9 +500,11 @@ export function drawBigMap(ctx, state, viewW, viewH) {
     ctx.fillText(town.name, cx, cy + 25);
   }
   for (const tower of TOWERS) {
-    const cx = x + tower.x * sx + (tower.id === 'dunewatch' ? 22 : 0), cy = y + tower.y * sy;
-    towerMarker(ctx, cx, cy, state.quest.litTowers.has(tower.id), 10);
     const lit = state.quest.litTowers.has(tower.id);
+    const isObj = obj.tower?.id === tower.id;
+    if (!lit && !isObj && !isCharted(state, tower.x, tower.y)) continue;
+    const cx = x + tower.x * sx + (tower.id === 'dunewatch' ? 22 : 0), cy = y + tower.y * sy;
+    towerMarker(ctx, cx, cy, lit, 10);
     ctx.fillStyle = lit ? 'rgba(250,236,200,0.96)' : 'rgba(240,238,228,0.94)';
     ctx.strokeStyle = lit ? 'rgba(190,138,44,0.9)' : 'rgba(96,110,116,0.8)';
     ctx.lineWidth = 1.3;
@@ -480,7 +514,7 @@ export function drawBigMap(ctx, state, viewW, viewH) {
     ctx.fillText(tower.short, cx, cy - 22);
   }
   for (const lm of LANDMARKS) {
-    if (!state.quest.discovered.has(lm.id)) continue;
+    if (!state.quest.discovered.has(lm.id) || !isCharted(state, lm.x, lm.y)) continue;
     const cx = x + lm.x * sx, cy = y + lm.y * sy;
     ctx.fillStyle = '#1f7a72';
     ctx.save(); ctx.translate(cx, cy); ctx.rotate(Math.PI / 4);
@@ -506,7 +540,7 @@ export function drawBigMap(ctx, state, viewW, viewH) {
     ['#fff7e6', 'Town'], ['#1f7a72', 'Landmark found'],
     ['#dec084', 'Road (fast)'], ['#8fb5af', 'River / lake'],
     ['#48684f', 'Pine forest'], ['#e2ae6e', 'Dunes'],
-    ['#edefe2', 'Snowfields'], ['#9aa59a', 'Unexplored'],
+    ['#edefe2', 'Snowfields'], ['#a69c82', 'Fog — walk / light towers'],
     ['#ef6f53', 'You'],
   ];
   rows.forEach(([color, label], i) => {
@@ -573,4 +607,67 @@ export function drawBigMap(ctx, state, viewW, viewH) {
   ctx.fillStyle = '#7a5a30';
   ctx.fillText('M / Esc — close map', lx, y + mh - 8);
   ctx.restore();
+
+  // Parchment ageing + curled corners (zhi: 古羊皮卷,四角微微
+  // 卷曲阴影): edge gradients darken the sheet rim like handled
+  // old skin; each corner lifts into a small curl — underside in
+  // shadow, top face catching light, cast shadow on the sheet.
+  ctx.save();
+  const px0 = x - 22, py0 = y - 66, pw = mw + 300, ph = mh + 104;
+  ctx.beginPath(); ctx.roundRect(px0, py0, pw, ph, 18); ctx.clip();
+  const edge = (gx0, gy0, gx1, gy1) => {
+    const g = ctx.createLinearGradient(gx0, gy0, gx1, gy1);
+    g.addColorStop(0, 'rgba(110,78,34,0.34)');
+    g.addColorStop(1, 'rgba(110,78,34,0)');
+    ctx.fillStyle = g; ctx.fillRect(px0, py0, pw, ph);
+  };
+  edge(px0, py0, px0 + 46, py0); edge(px0 + pw, py0, px0 + pw - 46, py0);
+  edge(px0, py0, px0, py0 + 40); edge(px0, py0 + ph, px0, py0 + ph - 44);
+  // Age spots: faint foxing blotches, hash-placed on the margins.
+  for (let i = 0; i < 26; i++) {
+    const fx = px0 + hash2(i, 41, 701) * pw, fy = py0 + hash2(i, 43, 709) * ph;
+    if (fx > x - 6 && fx < x + mw + 6 && fy > y - 6 && fy < y + mh + 6) continue;
+    ctx.fillStyle = `rgba(140,102,52,${0.05 + hash2(i, 47, 719) * 0.07})`;
+    ctx.beginPath(); ctx.arc(fx, fy, 3 + hash2(i, 53, 727) * 9, 0, 6.29); ctx.fill();
+  }
+  ctx.restore();
+  // Four curls, each a lifted corner flap with its own shadow.
+  const curl = (cx, cy, dx, dy, size) => {
+    ctx.save();
+    ctx.translate(cx, cy); ctx.scale(dx, dy);
+    // cast shadow of the lifted flap on the sheet below
+    ctx.fillStyle = 'rgba(60,40,14,0.35)';
+    ctx.beginPath();
+    ctx.moveTo(2, size * 0.92);
+    ctx.quadraticCurveTo(size * 0.55, size * 0.62, size * 0.98, 4);
+    ctx.quadraticCurveTo(size * 0.6, size * 0.34, size * 0.3, size * 0.78);
+    ctx.quadraticCurveTo(size * 0.14, size * 0.95, 2, size * 0.92);
+    ctx.fill();
+    // flap underside (darker, in shade)
+    const under = ctx.createLinearGradient(0, 0, size, size);
+    under.addColorStop(0, '#D9C69A'); under.addColorStop(1, '#B49B6B');
+    ctx.fillStyle = under;
+    ctx.beginPath();
+    ctx.moveTo(0, size);
+    ctx.quadraticCurveTo(size * 0.42, size * 0.5, size, 0);
+    ctx.quadraticCurveTo(size * 0.52, size * 0.18, size * 0.2, size * 0.62);
+    ctx.quadraticCurveTo(size * 0.06, size * 0.86, 0, size);
+    ctx.fill();
+    // lit rim where the curl catches the light
+    ctx.strokeStyle = 'rgba(255,248,224,0.85)'; ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(0, size);
+    ctx.quadraticCurveTo(size * 0.42, size * 0.5, size, 0);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(120,90,44,0.55)'; ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(size * 0.2, size * 0.62);
+    ctx.quadraticCurveTo(size * 0.52, size * 0.18, size, 0);
+    ctx.stroke();
+    ctx.restore();
+  };
+  curl(px0 + 3, py0 + 3, 1, 1, 31);
+  curl(px0 + pw - 3, py0 + 3, -1, 1, 36);
+  curl(px0 + 3, py0 + ph - 3, 1, -1, 35);
+  curl(px0 + pw - 3, py0 + ph - 3, -1, -1, 48);
 }
