@@ -1,6 +1,6 @@
 // The surveyor's chart: a corner minimap that always matches the world
 // (same biome function, same roads) and the full parchment map on M.
-import { WORLD, TOWNS, TOWERS, TOWER_REGIONS, LANDMARKS, ROADS, RIVERS, CRYSTAL_TOTAL, biomeAt } from './world-gen.js';
+import { WORLD, TOWNS, TOWN_PLANS, TOWN_DOMAINS, TOWERS, TOWER_REGIONS, LANDMARKS, ROADS, RIVERS, CRYSTAL_TOTAL, biomeAt } from './world-gen.js';
 import { currentObjective, surveyPercent } from './quests.js';
 import { FONT_TITLE, FONT_BODY, PALETTE } from './config.js';
 import { hash2 } from './random.js';
@@ -284,6 +284,44 @@ function towerMarker(ctx, cx, cy, lit, r) {
   }
 }
 
+// Town footprint on the chart (zhi: 灯塔在小镇内了地图上怎么没变):
+// the towers stand on their town plaza edges, but a lone centre dot
+// made them read as outside the town. Draw the real town domain
+// ellipse and every house from TOWN_PLANS, so each tower triangle
+// visibly sits among its town's houses.
+function townFootprint(ctx, state, x, y, sx, sy, big) {
+  for (const town of TOWNS) {
+    if (!isCharted(state, town.x, town.y)) continue;
+    const cx = x + town.x * sx, cy = y + town.y * sy;
+    const [rx, ry] = TOWN_DOMAINS[town.id];
+    ctx.fillStyle = 'rgba(248,240,220,0.20)';
+    ctx.strokeStyle = town.plazaRing;
+    ctx.globalAlpha = big ? 0.55 : 0.45;
+    ctx.lineWidth = big ? 1.6 : 1.1;
+    ctx.setLineDash(big ? [6, 5] : [3.5, 3]);
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx * sx, ry * sy, 0, 0, 6.29);
+    ctx.fill(); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+    // Houses at their true plan offsets, roof-coloured.
+    const hs = big ? 5.2 : 2.6;
+    for (const [dx, dy] of TOWN_PLANS[town.id]) {
+      const hx = x + (town.x + dx) * sx, hy = y + (town.y + dy) * sy;
+      ctx.fillStyle = town.roof;
+      ctx.strokeStyle = 'rgba(23,50,59,0.75)';
+      ctx.lineWidth = big ? 1 : 0.7;
+      ctx.beginPath();
+      ctx.moveTo(hx - hs, hy + hs * 0.7);
+      ctx.lineTo(hx - hs, hy - hs * 0.15);
+      ctx.lineTo(hx, hy - hs);
+      ctx.lineTo(hx + hs, hy - hs * 0.15);
+      ctx.lineTo(hx + hs, hy + hs * 0.7);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+  }
+}
+
 function playerArrow(ctx, cx, cy, facing, r, state) {
   // Arrow + view wedge rotate with the camera: the minimap always
   // shows which way the surveyor is looking (screen-up direction).
@@ -337,6 +375,7 @@ export function drawMinimap(ctx, state, x, y, w, h) {
   ctx.moveTo(x + state.player.x * sx, y + state.player.y * sy);
   ctx.lineTo(x + obj.x * sx, y + obj.y * sy);
   ctx.stroke(); ctx.setLineDash([]);
+  townFootprint(ctx, state, x, y, sx, sy, false);
   for (const town of TOWNS) {
     if (!isCharted(state, town.x, town.y)) continue; // fog hides un-found towns
     ctx.fillStyle = '#fff7e6';
@@ -468,6 +507,7 @@ export function drawBigMap(ctx, state, viewW, viewH) {
     ctx.fillText(label, 0, 0);
     ctx.restore();
   }
+  townFootprint(ctx, state, x, y, sx, sy, true);
   // Objective beacon: pulsing ring so the goal is unmissable.
   const pulse = 13 + Math.sin(state.time * 4) * 3.5;
   ctx.strokeStyle = 'rgba(200,69,44,0.9)'; ctx.lineWidth = 3;
@@ -481,7 +521,7 @@ export function drawBigMap(ctx, state, viewW, viewH) {
   ctx.textAlign = 'center';
   for (const town of TOWNS) {
     if (!isCharted(state, town.x, town.y)) continue; // fog hides un-found towns
-    const cx = x + town.x * sx + (town.id === 'dunecamp' ? -34 : 0), cy = y + town.y * sy;
+    const cx = x + town.x * sx, cy = y + town.y * sy; // exact town centre; tower stands inside the footprint ring
     ctx.fillStyle = '#fff7e6'; ctx.strokeStyle = '#17323b'; ctx.lineWidth = 1.8;
     ctx.beginPath();
     ctx.moveTo(cx - 7, cy + 6); ctx.lineTo(cx - 7, cy - 1); ctx.lineTo(cx, cy - 8);
@@ -503,15 +543,16 @@ export function drawBigMap(ctx, state, viewW, viewH) {
     const lit = state.quest.litTowers.has(tower.id);
     const isObj = obj.tower?.id === tower.id;
     if (!lit && !isObj && !isCharted(state, tower.x, tower.y)) continue;
-    const cx = x + tower.x * sx + (tower.id === 'dunewatch' ? 22 : tower.id === 'saltspire' ? 36 : 0), cy = y + tower.y * sy; // towers in towns: nudge labels clear of town name / YOU
+    const cx = x + tower.x * sx, cy = y + tower.y * sy; // exact in-town tower position, no marker nudge
     towerMarker(ctx, cx, cy, lit, 10);
     ctx.fillStyle = lit ? 'rgba(250,236,200,0.96)' : 'rgba(240,238,228,0.94)';
     ctx.strokeStyle = lit ? 'rgba(190,138,44,0.9)' : 'rgba(96,110,116,0.8)';
     ctx.lineWidth = 1.3;
     const labelW = ctx.measureText(tower.short).width + 14;
-    ctx.beginPath(); ctx.roundRect(cx - labelW / 2, cy - 38, labelW, 22, 7); ctx.fill(); ctx.stroke();
+    const lx2 = cx + (tower.id === 'saltspire' ? 30 : 0); // label only; marker stays at true position
+    ctx.beginPath(); ctx.roundRect(lx2 - labelW / 2, cy - 38, labelW, 22, 7); ctx.fill(); ctx.stroke();
     ctx.fillStyle = PALETTE.ink;
-    ctx.fillText(tower.short, cx, cy - 22);
+    ctx.fillText(tower.short, lx2, cy - 22);
   }
   for (const lm of LANDMARKS) {
     if (!state.quest.discovered.has(lm.id) || !isCharted(state, lm.x, lm.y)) continue;
