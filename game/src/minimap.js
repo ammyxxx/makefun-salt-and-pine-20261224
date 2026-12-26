@@ -10,11 +10,11 @@ import { hash2 } from './random.js';
 // muted teal water, washed greens, ochre dunes — three
 // deterministic shades per biome for hillshade-like texture.
 const MAP_SHADES = {
-  ocean: ['#5E8B8A', '#6C9A97', '#7DA9A4'], lake: ['#7FA8A4', '#8FB5AF', '#A3C2BA'],
-  river: ['#7FA8A4', '#8FB5AF', '#A3C2BA'], beach: ['#EFE3C2', '#F4EAD0', '#F8F1DC'],
-  shore: ['#E3D2A4', '#EAD9B2', '#F0E2C0'], grass: ['#8AA468', '#97B075', '#A6BC86'],
-  meadow: ['#D3BE72', '#DEC98A', '#E8D69E'], forest: ['#3E5C46', '#48684F', '#54755A'],
-  desert: ['#D9A05E', '#E2AE6E', '#EBBC82'], snow: ['#E4E7DA', '#EDEFE2', '#F5F6EC'],
+  ocean: ['#4A7D80', '#558A8A', '#639695'], lake: ['#6E9E9C', '#7FADA6', '#94BBB0'],
+  river: ['#6E9E9C', '#7FADA6', '#94BBB0'], beach: ['#EDDFB8', '#F3E7C6', '#F8EFD4'],
+  shore: ['#DFC997', '#E7D5A6', '#EFDFB6'], grass: ['#7E9C5E', '#8CA96C', '#9AB67C'],
+  meadow: ['#CDB468', '#DCC27E', '#E7D193'], forest: ['#33523E', '#3C5E47', '#476B50'],
+  desert: ['#D2954F', '#DCA45F', '#E7B473'], snow: ['#DFE4D2', '#E9ECDC', '#F3F4E8'],
 };
 const WATER = new Set(['ocean', 'lake', 'river']);
 
@@ -52,21 +52,86 @@ function paintContinentRaw(ctx, x, y, w, h, step) {
       ctx.fillRect(x + i * step * sx, y + j * step * sy, cw, ch);
     }
   }
-  // Coastline: pale surf edge wherever land meets water.
-  ctx.strokeStyle = 'rgba(255,250,232,0.85)';
-  ctx.lineWidth = Math.max(1.2, w * 0.0022);
-  ctx.beginPath();
+  // Shallow-water halo: water cells touching land get a pale
+  // turquoise wash, so the coast shelves instead of cutting off.
+  ctx.fillStyle = 'rgba(190,222,205,0.5)';
   for (let j = 0; j < rows; j++) {
     for (let i = 0; i < cols; i++) {
-      if (WATER.has(cells[j * cols + i])) continue;
-      const px = x + i * step * sx, py = y + j * step * sy;
-      if (i > 0 && WATER.has(cells[j * cols + i - 1])) { ctx.moveTo(px, py); ctx.lineTo(px, py + ch); }
-      if (j > 0 && WATER.has(cells[(j - 1) * cols + i])) { ctx.moveTo(px, py); ctx.lineTo(px + cw, py); }
-      if (i < cols - 1 && WATER.has(cells[j * cols + i + 1])) { ctx.moveTo(px + cw, py); ctx.lineTo(px + cw, py + ch); }
-      if (j < rows - 1 && WATER.has(cells[(j + 1) * cols + i])) { ctx.moveTo(px, py + ch); ctx.lineTo(px + cw, py + ch); }
+      if (!WATER.has(cells[j * cols + i])) continue;
+      const nearLand = (i > 0 && !WATER.has(cells[j * cols + i - 1]))
+        || (i < cols - 1 && !WATER.has(cells[j * cols + i + 1]))
+        || (j > 0 && !WATER.has(cells[(j - 1) * cols + i]))
+        || (j < rows - 1 && !WATER.has(cells[(j + 1) * cols + i]));
+      if (nearLand) ctx.fillRect(x + i * step * sx, y + j * step * sy, cw, ch);
     }
   }
-  ctx.stroke();
+  // Chart iconography (big map only): engraved mini-pines on the
+  // forest, dune crescents, snow ticks, meadow flecks and wave
+  // marks on open water — the classic survey-chart vocabulary.
+  if (w > 420) {
+    const gs = 120;
+    for (let gy = gs / 2; gy < WORLD.h; gy += gs) {
+      for (let gx = gs / 2; gx < WORLD.w; gx += gs) {
+        const jx = gx + (hash2(gx, gy, 501) - 0.5) * 70;
+        const jy = gy + (hash2(gx, gy, 503) - 0.5) * 70;
+        const biome = biomeAt(jx, jy);
+        const px = x + jx * sx, py = y + jy * sy;
+        if (biome === 'forest') {
+          ctx.fillStyle = 'rgba(24,48,34,0.55)';
+          for (const [ox, oy, s] of [[-5, 3, 0.8], [4, 4, 0.65], [0, -3, 1]]) {
+            ctx.beginPath();
+            ctx.moveTo(px + ox, py + oy - 7 * s);
+            ctx.lineTo(px + ox + 4.4 * s, py + oy + 3.4 * s);
+            ctx.lineTo(px + ox - 4.4 * s, py + oy + 3.4 * s);
+            ctx.closePath(); ctx.fill();
+          }
+        } else if (biome === 'desert') {
+          ctx.strokeStyle = 'rgba(146,92,36,0.5)'; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.arc(px, py + 3, 7, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke();
+          ctx.beginPath(); ctx.arc(px + 3, py + 7, 5, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke();
+        } else if (biome === 'snow') {
+          ctx.strokeStyle = 'rgba(120,140,150,0.45)'; ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(px - 5, py + 2); ctx.lineTo(px, py - 3); ctx.lineTo(px + 5, py + 2);
+          ctx.stroke();
+        } else if (biome === 'meadow' || biome === 'grass') {
+          ctx.fillStyle = biome === 'meadow' ? 'rgba(160,116,40,0.4)' : 'rgba(70,104,52,0.4)';
+          for (let d = 0; d < 3; d++) {
+            ctx.beginPath();
+            ctx.arc(px + (hash2(gx, gy + d, 507) - 0.5) * 14,
+              py + (hash2(gx + d, gy, 509) - 0.5) * 10, 1.4, 0, 6.29);
+            ctx.fill();
+          }
+        } else if (biome === 'ocean' && hash2(gx, gy, 511) > 0.45) {
+          ctx.strokeStyle = 'rgba(240,250,248,0.4)'; ctx.lineWidth = 1.3;
+          ctx.beginPath(); ctx.arc(px - 4, py, 4, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
+          ctx.beginPath(); ctx.arc(px + 4, py, 4, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
+        }
+      }
+    }
+  }
+  // Coastline: inked edge under a pale surf line, engraved-chart
+  // style, wherever land meets water.
+  const coastPath = () => {
+    ctx.beginPath();
+    for (let j = 0; j < rows; j++) {
+      for (let i = 0; i < cols; i++) {
+        if (WATER.has(cells[j * cols + i])) continue;
+        const px = x + i * step * sx, py = y + j * step * sy;
+        if (i > 0 && WATER.has(cells[j * cols + i - 1])) { ctx.moveTo(px, py); ctx.lineTo(px, py + ch); }
+        if (j > 0 && WATER.has(cells[(j - 1) * cols + i])) { ctx.moveTo(px, py); ctx.lineTo(px + cw, py); }
+        if (i < cols - 1 && WATER.has(cells[j * cols + i + 1])) { ctx.moveTo(px + cw, py); ctx.lineTo(px + cw, py + ch); }
+        if (j < rows - 1 && WATER.has(cells[(j + 1) * cols + i])) { ctx.moveTo(px, py + ch); ctx.lineTo(px + cw, py + ch); }
+      }
+    }
+    ctx.stroke();
+  };
+  ctx.strokeStyle = 'rgba(38,66,66,0.55)';
+  ctx.lineWidth = Math.max(2.2, w * 0.004);
+  coastPath();
+  ctx.strokeStyle = 'rgba(255,250,232,0.9)';
+  ctx.lineWidth = Math.max(1.1, w * 0.002);
+  coastPath();
   // Faint graticule every 650 world units, like a survey chart.
   ctx.strokeStyle = 'rgba(255,252,240,0.16)';
   ctx.lineWidth = 1;
@@ -160,7 +225,9 @@ function paintFog(ctx, state, x, y, w, h, strength = 1) {
   for (const town of TOWNS) {
     if (state.quest.visitedRegions?.has(`town:${town.id}`)) anchors.push([town.x, town.y, 550]);
   }
-  const cell = Math.max(14, w / 34);
+  // Smooth parchment mist: fine cells, alpha only — the old
+  // wobbling ellipses read as polka dots over the whole chart.
+  const cell = Math.max(6, w / 110);
   for (let py = y; py < y + h; py += cell) {
     for (let px = x; px < x + w; px += cell) {
       const wx = (px + cell / 2 - x) / sx, wy = (py + cell / 2 - y) / sy;
@@ -168,13 +235,11 @@ function paintFog(ctx, state, x, y, w, h, strength = 1) {
       for (const [ax, ay, r] of anchors) {
         clear = Math.max(clear, 1 - Math.hypot(wx - ax, wy - ay) / r);
       }
-      const fog = Math.min(1, Math.max(0, 0.38 - clear) / 0.5);
-      if (fog <= 0.02) continue;
-      const wobble = 0.88 + hash2(Math.round(px / cell), Math.round(py / cell), 401) * 0.24;
-      ctx.fillStyle = `rgba(140,152,146,${(0.8 * fog * strength * wobble).toFixed(3)})`;
-      ctx.beginPath();
-      ctx.ellipse(px + cell / 2, py + cell / 2, cell * 0.78, cell * 0.62, 0, 0, 6.29);
-      ctx.fill();
+      const t = Math.min(1, Math.max(0, 0.42 - clear) / 0.55);
+      const fog = t * t * (3 - 2 * t); // smoothstep edge
+      if (fog <= 0.01) continue;
+      ctx.fillStyle = `rgba(172,164,142,${(0.62 * fog * strength).toFixed(3)})`;
+      ctx.fillRect(px, py, cell + 0.6, cell + 0.6);
     }
   }
 }
@@ -238,7 +303,7 @@ export function drawMinimap(ctx, state, x, y, w, h) {
   ctx.lineWidth = 1;
   ctx.beginPath(); ctx.roundRect(x - 2.5, y - 2.5, w + 5, h + 5, 11); ctx.stroke();
   ctx.beginPath(); ctx.roundRect(x, y, w, h, 9); ctx.clip();
-  const { sx, sy } = paintContinent(ctx, x, y, w, h, 52);
+  const { sx, sy } = paintContinent(ctx, x, y, w, h, 30);
   paintFog(ctx, state, x, y, w, h, 0.8);
   // route to the current objective: pale casing under the gold
   // dashes so it reads over fog and every biome
@@ -296,14 +361,30 @@ export function drawBigMap(ctx, state, viewW, viewH) {
   ctx.fillStyle = PALETTE.ink;
   ctx.font = `bold 34px ${FONT_TITLE}`;
   ctx.textAlign = 'left';
-  ctx.fillText('THE CONTINENT OF SALT & PINE', x - 2, y - 26);
-  ctx.font = `bold 17px ${FONT_BODY}`;
+  ctx.fillText('THE CONTINENT OF SALT & PINE', x - 2, y - 28);
+  // Gold rule under the title, diamond at its centre.
+  ctx.strokeStyle = 'rgba(170,128,58,0.75)'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(x - 2, y - 16); ctx.lineTo(x + mw + 252, y - 16); ctx.stroke();
+  ctx.fillStyle = '#aa803a';
+  ctx.save(); ctx.translate(x + mw / 2 + 60, y - 16); ctx.rotate(Math.PI / 4);
+  ctx.fillRect(-4.5, -4.5, 9, 9); ctx.restore();
+  // Corner ornaments on the paper sheet.
+  ctx.strokeStyle = 'rgba(170,128,58,0.85)'; ctx.lineWidth = 2;
+  for (const [cx, cy, dx, dy] of [
+    [x - 15, y - 59, 1, 1], [x + mw + 271, y - 59, -1, 1],
+    [x - 15, y + mh + 31, 1, -1], [x + mw + 271, y + mh + 31, -1, -1],
+  ]) {
+    ctx.beginPath();
+    ctx.moveTo(cx + dx * 26, cy); ctx.lineTo(cx, cy); ctx.lineTo(cx, cy + dy * 26);
+    ctx.stroke();
+  }
+  ctx.font = `bold 15.5px ${FONT_BODY}`;
   ctx.fillStyle = '#7a5a30';
   const lit2 = String(state.quest.litTowers.size).padStart(2, '0');
-  ctx.fillText(`Surveyed ${surveyPercent(state)}%  ·  Towers lit ${lit2}/05  ·  Landmarks ${state.quest.discovered.size}/${LANDMARKS.length}  ·  Crystals ${state.quest.crystals}/${CRYSTAL_TOTAL}  ·  Beam network (T) joins lit towers`, x, y + mh + 32);
+  ctx.fillText(`Surveyed ${surveyPercent(state)}%  ·  Towers lit ${lit2}/05  ·  Landmarks ${state.quest.discovered.size}/${LANDMARKS.length}  ·  Crystals ${state.quest.crystals}/${CRYSTAL_TOTAL}  ·  T — beam between lit towers`, x, y + mh + 26);
 
   ctx.beginPath(); ctx.roundRect(x, y, mw, mh, 10); ctx.clip();
-  const { sx, sy } = paintContinent(ctx, x, y, mw, mh, 30);
+  const { sx, sy } = paintContinent(ctx, x, y, mw, mh, 16);
   paintFog(ctx, state, x, y, mw, mh, 1);
   const obj = currentObjective(state);
   // Route over the fog: cream casing, then bold vermilion dashes
@@ -349,8 +430,10 @@ export function drawBigMap(ctx, state, viewW, viewH) {
   ];
   for (const [label, wx, wy, rot, color] of regions) {
     ctx.save();
-    ctx.fillStyle = color;
     ctx.translate(x + wx * sx, y + wy * sy); ctx.rotate(rot);
+    ctx.fillStyle = 'rgba(30,44,40,0.28)';
+    ctx.fillText(label, 1.2, 1.2);
+    ctx.fillStyle = color;
     ctx.fillText(label, 0, 0);
     ctx.restore();
   }
@@ -377,19 +460,23 @@ export function drawBigMap(ctx, state, viewW, viewH) {
     ctx.moveTo(cx - 8, cy - 1); ctx.lineTo(cx, cy - 9); ctx.lineTo(cx + 8, cy - 1);
     ctx.lineTo(cx + 5.5, cy - 1); ctx.lineTo(cx, cy - 6.4); ctx.lineTo(cx - 5.5, cy - 1);
     ctx.closePath(); ctx.fill();
-    ctx.fillStyle = 'rgba(246,234,210,0.92)';
-    const labelW = ctx.measureText(town.name).width + 12;
-    ctx.beginPath(); ctx.roundRect(cx - labelW / 2, cy + 9, labelW, 22, 6); ctx.fill();
+    ctx.fillStyle = 'rgba(248,240,220,0.94)';
+    ctx.strokeStyle = 'rgba(138,98,56,0.65)'; ctx.lineWidth = 1.2;
+    const labelW = ctx.measureText(town.name).width + 14;
+    ctx.beginPath(); ctx.roundRect(cx - labelW / 2, cy + 9, labelW, 22, 7); ctx.fill(); ctx.stroke();
     ctx.fillStyle = PALETTE.ink;
     ctx.fillText(town.name, cx, cy + 25);
   }
   for (const tower of TOWERS) {
     const cx = x + tower.x * sx + (tower.id === 'dunewatch' ? 22 : 0), cy = y + tower.y * sy;
     towerMarker(ctx, cx, cy, state.quest.litTowers.has(tower.id), 10);
-    ctx.fillStyle = 'rgba(23,50,59,0.88)';
-    const labelW = ctx.measureText(tower.short).width + 12;
-    ctx.beginPath(); ctx.roundRect(cx - labelW / 2, cy - 38, labelW, 22, 6); ctx.fill();
-    ctx.fillStyle = '#fff7e6';
+    const lit = state.quest.litTowers.has(tower.id);
+    ctx.fillStyle = lit ? 'rgba(250,236,200,0.96)' : 'rgba(240,238,228,0.94)';
+    ctx.strokeStyle = lit ? 'rgba(190,138,44,0.9)' : 'rgba(96,110,116,0.8)';
+    ctx.lineWidth = 1.3;
+    const labelW = ctx.measureText(tower.short).width + 14;
+    ctx.beginPath(); ctx.roundRect(cx - labelW / 2, cy - 38, labelW, 22, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = PALETTE.ink;
     ctx.fillText(tower.short, cx, cy - 22);
   }
   for (const lm of LANDMARKS) {
@@ -410,6 +497,8 @@ export function drawBigMap(ctx, state, viewW, viewH) {
   ctx.fillStyle = PALETTE.ink;
   ctx.font = `bold 21px ${FONT_TITLE}`;
   ctx.fillText('LEGEND', lx, y + 24);
+  ctx.strokeStyle = 'rgba(170,128,58,0.7)'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(lx, y + 34); ctx.lineTo(lx + 208, y + 34); ctx.stroke();
   ctx.font = `15px ${FONT_BODY}`;
   const rows = [
     ['#f2b33d', 'Tower lit'], ['#5d6b72', 'Tower dark'],
