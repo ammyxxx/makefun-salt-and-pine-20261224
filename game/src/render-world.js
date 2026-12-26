@@ -1832,7 +1832,21 @@ function buildTownProps(scene, state) {
       scene.box(q[0], q[1], z + lz, bw, bd, bh, col, prop.yaw, topCol || null, alpha, tex ? { tex } : undefined);
     };
     if (alpha > 0.5) scene.shadow(prop.x, prop.y, z, 26, 0.15);
-    if (prop.kind === 'well') {
+    if (prop.kind === 'oboo') {
+      // Oboo cairn: stone cone, centre pole, prayer-flag strings.
+      scene.cone(prop.x, prop.y, z, 30, 42, '#8A7E6B', 9, prop.seed, alpha, 'stone');
+      scene.cylinder(prop.x, prop.y, z + 30, 2.2, 1.6, 62, '#6D4A2A', 6, true, alpha);
+      const cols = ['#2E6FB7', '#F2EAD8', '#C9452C', '#2E8B6E', '#F2B33D'];
+      for (let i = 0; i < 5; i++) {
+        const a = i / 5 * 6.283 + 0.4;
+        const ex = prop.x + Math.cos(a) * 52, ey = prop.y + Math.sin(a) * 52;
+        scene.beam([prop.x, prop.y, z + 88], [ex, ey, z + 6], 0.9, '#E8DCC0', alpha);
+        for (let k = 1; k <= 3; k++) {
+          const fx = prop.x + (ex - prop.x) * k / 4, fy = prop.y + (ey - prop.y) * k / 4;
+          scene.box(fx, fy, z + 88 - 82 * k / 4 - 7, 9, 2, 12, cols[(i + k) % 5], a, null, alpha);
+        }
+      }
+    } else if (prop.kind === 'well') {
       scene.cylinder(prop.x, prop.y, z, 17, 15, 18, '#9A8F7D', 10, false, alpha, 'stone');
       scene.cylinder(prop.x, prop.y, z + 15, 13, 13, 3, '#1E3A44', 10, true, alpha);
       for (const px of [-16, 16]) {

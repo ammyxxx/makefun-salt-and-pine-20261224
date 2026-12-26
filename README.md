@@ -10,7 +10,7 @@ routes by distance, time, risk and reward before you commit.
 
 **Scale, up front:** 5 districts (towns, each wholly inside its own biome — salt coast, meadow, pine forest, snowfields, dunes) · 5 survey towers standing in their towns on the plaza edge · 16 landmarks ·
 48 salt crystals · 20 named NPCs · 20 wild animals · 2 vehicles (Bramble
-the land-beast + the Mirror Lake skiff) · 53 houses · ~2000 trees · one
+the land-beast + the Mirror Lake skiff) · 56 houses · ~2000 trees · one
 5200×3400 continent. **World rules:** lit towers join a beam network —
 press **T** at a lit tower to fast-travel the beam for 30 stamina; a
 squall front rolls in every ~95 s and slows every travel mode (skiff

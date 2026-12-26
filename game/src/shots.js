@@ -64,13 +64,13 @@ export function applyShotScenario(state, name) {
     // verges, the road leads the eye north to lit Pinewatch's
     // pillar, HUD/minimap/objective/squall countdown all visible.
     setQuestProgress(state, ['brinewatch', 'pinewatch'], 13, ['lighthouse', 'windmill', 'giantpine']);
-    placePlayer(state, 1300, 1690, 'beast', 1, 20, -420);
-    state.camera = { x: 1300, y: 1690, zoom: 1.65, angle: -1.44 + Math.PI / 2, yaw: -1.44, pitchDeg: 8 };
+    placePlayer(state, 1180, 1270, 'beast', 1, 20, -420);
+    state.camera = { x: 1180, y: 1270, zoom: 1.65, angle: -1.44 + Math.PI / 2, yaw: -1.44, pitchDeg: 8 };
     state.dayT = 0.74;
     state.time = 58; // squall front in 19s: countdown bar turns amber
     state.weather.kind = 'petals';
     state.quest.visitedRegions = new Set(['town:pinehollow', 'biome:forest', 'biome:beach']);
-    seedTrail(state, [[[960, 2360], [1060, 1880], [1300, 1400], [1300, 1690]]]);
+    seedTrail(state, [[[960, 2360], [1040, 1880], [1180, 980], [1180, 1270]]]);
     state.quest.regionToast = null;
   } else if (name === 'map') {
     // The whole doubled continent on parchment: all five towers,
@@ -86,7 +86,7 @@ export function applyShotScenario(state, name) {
     // Salt Coast + Pine Forest regions whole; the east is fog.
     seedTrail(state, [
       [[960, 2360], [1440, 2170], [1980, 1970], [2560, 1840]],
-      [[1300, 1400], [1840, 1130], [2180, 1530], [2560, 1840]],
+      [[1180, 980], [1750, 1150], [2180, 1530], [2560, 1840]],
     ]);
   } else if (name === 'quest') {
     // Visual-novel dialogue shot: Elder Maren portrait top-left of

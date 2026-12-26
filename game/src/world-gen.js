@@ -23,13 +23,13 @@ export const TOWNS = [
   { id: 'saltmere', name: 'Saltmere', x: 2560, y: 1840, houses: 14, biome: 'meadow',
     roof: '#F2EAD8', roofs: ['#F2EAD8', '#EDE0C8', '#F7F1E2'],
     walls: ['#F5EFE0', '#EFE4CC', '#FAF5E8'], plaza: ['#EAD9AC', '#DCC28E'], plazaRing: '#C9452C' },
-  { id: 'pinehollow', name: 'Pine Hollow', x: 1300, y: 1400, houses: 12, biome: 'forest',
+  { id: 'pinehollow', name: 'Pine Hollow', x: 1180, y: 980, houses: 12, biome: 'forest',
     roof: '#6B4E2E', roofs: ['#6B4E2E', '#5D6338', '#7A5A36'],
     walls: ['#8A6238', '#7A5230', '#96754E'], plaza: ['#8A7350', '#6D5A3A'], plazaRing: '#18352F' },
-  { id: 'frostcamp', name: 'Frostcamp', x: 3980, y: 1120, houses: 9, biome: 'snow',
+  { id: 'frostcamp', name: 'Frostcamp', x: 4420, y: 720, houses: 12, biome: 'snow',
     roof: '#5A6B7A', roofs: ['#5A6B7A', '#4E5E6E', '#687888'],
     walls: ['#C8B49A', '#BBA888', '#D4C2A6'], plaza: ['#EEF6FA', '#CFE4F0'], plazaRing: '#5AA7D6' },
-  { id: 'dunecamp', name: 'Dunecamp', x: 4140, y: 2820, houses: 12, biome: 'desert', // south of Mirror Lake: north row on land, not in the water
+  { id: 'dunecamp', name: 'Dunecamp', x: 4480, y: 2920, houses: 12, biome: 'desert', // south of Mirror Lake: north row on land, not in the water
     roof: '#D9B98A', roofs: ['#D9B98A', '#CEAA76', '#E4C69A'],
     walls: ['#E0BE92', '#D4AE7E', '#EAC9A0'], plaza: ['#F0D49A', '#E0B978'], plazaRing: '#1F9E8C' },
 ];
@@ -50,49 +50,64 @@ export const TOWN_PLANS = {
   // well with the pier south-west and salt pans far south. No
   // house, yard or roof edge touches the water.
   brinehaven: [
-    [40, -520, S + 0.08, 96, 62], [-40, -300, E - 0.06, 92, 60],
-    [-70, -40, E + 0.08, 96, 62], [300, 60, W - 0.08, 94, 60],
-    [-20, 300, E + 0.10, 92, 60], [340, 430, W + 0.06, 96, 62],
+    // north fishing cluster by the harbour road, south salt cluster
+    // east of the pans (Gemini layout: north harbour, south salt)
+    [20, -500, S + 0.08, 96, 62], [-50, -340, E - 0.06, 92, 60],
+    [190, -230, W - 0.08, 94, 60], [320, 260, W + 0.06, 96, 62],
+    [300, 410, W - 0.06, 94, 60], [280, 480, W + 0.08, 96, 62],
   ],
   // Mongolian ger camp: two rings round the central well and market,
   // every door due south whatever side of the ring the ger stands on.
   // Ring spread x1.28 with 70-wide gers (audit: 80-wide gers on an
   // 82 chord overlapped roofs and pen fences into each other).
   saltmere: [
-    [140, 200, S, 70, 70], [42, 239, S, 70, 70], [-63, 236, S, 70, 70],
-    [-156, 187, S, 70, 70], [-215, 114, S, 70, 70], [140, -200, S, 70, 70],
-    [200, -140, S, 70, 70], [-114, -215, S, 70, 70], [236, 261, S, 70, 70],
-    [109, 335, S, 70, 70], [-37, 349, S, 70, 70], [-175, 305, S, 70, 70],
-    [-284, 207, S, 70, 70], [248, -248, S, 70, 70],
+    // three ger clusters (west / NE / south, NW road gap kept clear) round the central oboo,
+    // every door facing south-east (yaw -PI/4)
+    [-340, -20, -0.785, 70, 70], [-275, -95, -0.785, 70, 70],
+    [-345, 95, -0.785, 70, 70], [-265, 55, -0.785, 70, 70],
+    [-185, -35, -0.785, 70, 70],
+    [300, -215, -0.785, 70, 70], [205, -240, -0.785, 70, 70],
+    [295, -120, -0.785, 70, 70], [210, -125, -0.785, 70, 70],
+    [-190, 190, -0.785, 70, 70], [-95, 255, -0.785, 70, 70],
+    [10, 215, -0.785, 70, 70], [115, 260, -0.785, 70, 70],
+    [205, 195, -0.785, 70, 70],
   ],
   // Mukeleng log houses: staggered rows either side of the forest
   // main street, fronts to the lane, one storehouse at the north end.
   pinehollow: [
-    [-175, -240, E, 94, 64], [-180, -145, E, 98, 66], [-175, -50, E, 94, 64],
-    [-180, 55, E, 98, 66], [-175, 150, E, 94, 64], [-195, 235, E, 98, 66],
-    [175, -195, W, 94, 64], [180, -100, W, 98, 66], [175, 0, W, 94, 64],
-    [180, 100, W, 98, 66], [175, 200, W, 94, 64], [250, -265, W, 100, 66],
+    // street rows in two forest clusters split by a firebreak gap
+    // (no houses dy -30..70, cross lane runs through it)
+    [-175, -290, E, 94, 64], [-180, -200, E, 98, 66], [-175, -110, E, 94, 64],
+    [-180, 110, E, 98, 66], [-175, 200, E, 94, 64], [-195, 285, E, 98, 66],
+    [175, -245, W, 94, 64], [180, -155, W, 98, 66], [175, -65, W, 94, 64],
+    [180, 135, W, 98, 66], [175, 225, W, 94, 64], [190, 305, W, 98, 66],
   ],
   // North-east courtyard compounds: main house on the north side,
   // wings east and west, gate in the south wall — every compound
   // sits north and faces south, in two clusters clear of the road.
   frostcamp: [
-    [-250, -215, S, 122, 96], [-90, -255, S, 126, 98], [75, -290, S, 122, 96],
-    [-300, 65, S, 122, 96], [-125, 200, S, 126, 98], [25, 225, S, 122, 96],
-    [225, 75, S, 126, 98], [355, 0, S, 118, 94], [-75, 295, S, 122, 96],
+    // six south-facing rows of courtyard compounds, two per row,
+    // plaza and tower kept clear on the east side
+    [-270, -300, S, 122, 96], [-70, -300, S, 122, 96],
+    [-270, -180, S, 126, 98], [-70, -180, S, 122, 96],
+    [-270, -60, S, 122, 96], [-70, -60, S, 126, 98],
+    [-270, 60, S, 126, 98], [-70, 60, S, 122, 96],
+    [-270, 180, S, 122, 96], [-70, 180, S, 126, 98],
+    [-270, 300, S, 122, 96], [-70, 300, S, 122, 96],
   ],
-  // Ayiwang blocks: dense earthen compounds on a narrow-alley grid
-  // round the bazaar ground, gates opening onto the alleys.
   dunecamp: [
-    [-225, -225, S, 94, 82], [-125, -225, S, 96, 84], [125, -225, S, 96, 84],
-    [250, -75, W, 94, 82], [-300, -50, E, 92, 82], [315, 35, W, 92, 82],
-    [-225, 175, N, 94, 82], [-125, 175, N, 96, 84], [125, 200, N, 96, 84],
-    [225, 225, N, 94, 82], [-50, 275, N, 96, 84], [55, 295, N, 96, 84],
+    // compact ayiwang blocks: tight inner-court compounds on
+    // narrow alleys round the bazaar, gates onto the alleys
+    [-190, -205, S, 94, 82], [-95, -205, S, 96, 84], [95, -205, S, 96, 84],
+    [190, -205, S, 94, 82], [-215, -70, E, 92, 82], [215, -70, W, 92, 82],
+    [-215, 55, E, 92, 82], [215, 55, W, 92, 82],
+    [-190, 180, N, 94, 82], [-95, 180, N, 96, 84],
+    [95, 180, N, 96, 84], [190, 180, N, 94, 82],
   ],
 };
 
-// Town lanes (visual street pattern inside the walkable plaza disc):
-// shore lane, ger ring, forest side lanes, compound rows, alley grid.
+// Town lanes: shore lane, ger spokes to the oboo, forest street
+// with firebreak cross lane, compound rows, narrow alley grid.
 export const TOWN_LANES = {
   brinehaven: [
     [[-190, -560], [-180, -300], [-165, -40], [-150, 300], [-135, 560]],
@@ -103,24 +118,20 @@ export const TOWN_LANES = {
     [[-135, 560], [0, 570], [140, 560], [260, 520]],
   ],
   saltmere: [
-    Array.from({ length: 17 }, (_, i) => {
-      const a = (i / 16) * Math.PI * 2;
-      return [Math.cos(a) * 218, Math.sin(a) * 205];
-    }),
-    [[0, 205], [5, 320]], [[-218, 0], [-330, 15]], [[218, 0], [330, -10]],
+    [[-240, -140], [0, -10]], [[250, -160], [0, -10]],
+    [[0, 230], [0, -10]], [[-330, 15], [330, -10]],
   ],
   pinehollow: [
-    [[-105, -320], [-108, 320]], [[105, -320], [108, 320]],
-    [[-180, -95], [180, -95]], [[-180, 105], [180, 105]],
+    [[-105, -340], [-108, 340]], [[105, -340], [108, 340]],
+    [[-260, 20], [260, 20]], [[-180, -200], [180, -200]], [[-180, 200], [180, 200]],
   ],
   frostcamp: [
-    [[-330, -150], [150, -215]], [[-340, 25], [330, 155]],
-    [[-170, -300], [-185, 300]], [[115, -330], [130, 290]],
+    [[-340, -240], [160, -240]], [[-340, 0], [160, 0]], [[-340, 240], [160, 240]],
+    [[-170, -340], [-170, 340]], [[30, -340], [30, 340]],
   ],
   dunecamp: [
-    [[-192, -290], [-192, 290]], [[-64, -290], [-64, 290]],
-    [[64, -290], [64, 290]], [[192, -290], [192, 290]],
-    [[-320, -152], [320, -152]], [[-320, 8], [320, 8]], [[-320, 158], [320, 158]],
+    [[-145, -260], [-145, 240]], [[0, -260], [0, 240]], [[145, -260], [145, 240]],
+    [[-260, -140], [260, -140]], [[-260, -8], [260, -8]], [[-260, 118], [260, 118]],
   ],
 };
 
@@ -137,7 +148,7 @@ export const TOWN_PROPS = {
     ['rack', 210, -180, 0.3], ['crates', 260, 180, -0.4],
   ],
   saltmere: [
-    ['well', -15, 70, 0], ['stall', 65, 85, -0.5], ['stall', -80, 95, 0.4],
+    ['oboo', 0, -10, 0], ['well', -55, 75, 0], ['stall', 65, 85, -0.5], ['stall', -80, 95, 0.4],
     ['hitch', -40, 105, 0], ['hitch', 50, 110, 0.2], ['cart', -110, -35, 1.1],
     ['pen', 135, 105, 0.3], ['crates', 95, -60, 0.6],
   ],
@@ -147,14 +158,14 @@ export const TOWN_PROPS = {
     ['cart', 0, 185, 0.1], ['crates', -60, -150, 0.5],
   ],
   frostcamp: [
-    ['well', -95, 115, 0], ['stall', -175, 80, 0.5], ['stall', -25, 160, -0.3],
-    ['sled', 95, 60, 0.8], ['woodpile', -215, -120, 0.2],
-    ['ice', 160, -60, 0.4], ['cart', -205, 255, 1.2],
+    ['well', 95, 115, 0], ['stall', 175, 80, 0.5], ['stall', 65, 170, -0.3],
+    ['sled', 150, -60, 0.8], ['woodpile', -170, -120, 0.2],
+    ['ice', 220, -140, 0.4], ['cart', 120, 255, 1.2],
   ],
   dunecamp: [
-    ['well', -55, 85, 0], ['stall', -105, 35, 0.2], ['stall', -35, 125, 0],
-    ['stall', 45, 95, -0.2], ['cart', -150, -120, 0.9],
-    ['jars', 155, -125, 0.3], ['crates', -65, -130, 0.7],
+    ['well', -45, 85, 0], ['stall', -100, 30, 0.2], ['stall', -30, 120, 0],
+    ['stall', 45, 90, -0.2], ['cart', -145, -125, 0.9],
+    ['jars', 150, -125, 0.3], ['crates', -60, -130, 0.7],
   ],
 };
 
@@ -165,10 +176,10 @@ export const TOWN_PROPS = {
 // has actually walked shows through the fog (quests.exploredTrail).
 export const TOWER_REGIONS = [
   { tower: 'brinewatch', name: 'THE SALT COAST', cx: 880, cy: 2250, rx: 980, ry: 1500 },
-  { tower: 'pinewatch', name: 'PINE FOREST', cx: 1420, cy: 1080, rx: 1180, ry: 1180 },
+  { tower: 'pinewatch', name: 'PINE FOREST', cx: 1300, cy: 850, rx: 1180, ry: 1050 },
   { tower: 'saltspire', name: 'SALTMEADOW', cx: 2560, cy: 1650, rx: 1080, ry: 1080 },
-  { tower: 'frostwatch', name: 'SNOWFIELDS', cx: 4320, cy: 920, rx: 1280, ry: 1080 },
-  { tower: 'dunewatch', name: 'THE DUNES', cx: 4350, cy: 2720, rx: 1280, ry: 1080 },
+  { tower: 'frostwatch', name: 'SNOWFIELDS', cx: 4500, cy: 650, rx: 1200, ry: 950 },
+  { tower: 'dunewatch', name: 'THE DUNES', cx: 4500, cy: 2850, rx: 1200, ry: 950 },
 ];
 
 // The five towers stand IN their towns now (zhi: 灯塔放在小镇里),
@@ -180,17 +191,17 @@ export const TOWER_REGIONS = [
 // reveals its whole chart region (TOWER_REGIONS above).
 export const TOWERS = [
   { id: 'brinewatch', name: 'Brinewatch Tower', short: 'Brinewatch', x: 800, y: 2240, banner: '#ef6f53' },
-  { id: 'pinewatch', name: 'Pinewatch Tower', short: 'Pinewatch', x: 1300, y: 1140, banner: '#2e8b6e' },
+  { id: 'pinewatch', name: 'Pinewatch Tower', short: 'Pinewatch', x: 1180, y: 720, banner: '#2e8b6e' },
   { id: 'saltspire', name: 'Saltspire Tower', short: 'Saltspire', x: 2710, y: 1840, banner: '#f2b33d' },
-  { id: 'frostwatch', name: 'Frostwatch Tower', short: 'Frostwatch', x: 4160, y: 940, banner: '#5aa7d6' },
-  { id: 'dunewatch', name: 'Dunewatch Tower', short: 'Dunewatch', x: 4140, y: 2740, banner: '#d97b2f' },
+  { id: 'frostwatch', name: 'Frostwatch Tower', short: 'Frostwatch', x: 4600, y: 540, banner: '#5aa7d6' },
+  { id: 'dunewatch', name: 'Dunewatch Tower', short: 'Dunewatch', x: 4480, y: 2840, banner: '#d97b2f' },
 ];
 
 // Sixteen landmarks: the original eight pulled apart, eight more in
 // the new wilderness between the towns so no long road is empty.
 export const LANDMARKS = [
   { id: 'lighthouse', name: 'Salt Lighthouse', x: 660, y: 2220, kind: 'lighthouse' },
-  { id: 'giantpine', name: 'The Giant Pine', x: 1040, y: 880, kind: 'giantpine' },
+  { id: 'giantpine', name: 'The Giant Pine', x: 700, y: 620, kind: 'giantpine' },
   { id: 'windmill', name: 'Old Windmill', x: 2280, y: 1420, kind: 'windmill' },
   { id: 'whalebone', name: 'Whalebone Arch', x: 1160, y: 2900, kind: 'whalebone' },
   { id: 'mirrorlake', name: 'Mirror Lake', x: 3920, y: 2080, kind: 'lake' },
@@ -222,25 +233,25 @@ export const ROADS = [
   // Brinehaven -> Saltmere (the coast road)
   [[960, 2360], [1440, 2170], [1980, 1970], [2560, 1840]],
   // Brinehaven -> Pine Hollow -> Pinewatch
-  [[960, 2360], [1060, 1880], [1300, 1400], [1300, 1140]],
+  [[960, 2360], [1040, 1880], [1120, 1400], [1180, 980], [1180, 720]],
   // Saltmere -> Pinewatch (forest road)
-  [[2560, 1840], [2180, 1530], [1840, 1130], [1300, 1140]],
+  [[2560, 1840], [2180, 1530], [1750, 1150], [1180, 980], [1180, 720]],
   // Saltmere -> Saltspire
   [[2560, 1840], [2710, 1840]],
   // Saltmere -> Frostcamp -> Frostwatch (crosses the river on a bridge)
-  [[2560, 1840], [3020, 1770], [3520, 1400], [3980, 1120], [4160, 940]],
+  [[2560, 1840], [3050, 1650], [3600, 1250], [4100, 1100], [4480, 1100], [4480, 720], [4600, 540]],
   // Saltmere -> Dunecamp -> Dunewatch (bridge, then the lake shore)
-  [[2560, 1840], [3040, 2090], [3620, 2380], [3900, 2720], [4140, 2820], [4140, 2740]],
+  [[2560, 1840], [3040, 2090], [3620, 2380], [4050, 2620], [4480, 2620], [4480, 2920]],
   // spur to the Mirror Lake dock
   [[3620, 2380], [3580, 2150]],
   // spur to Brinewatch
   [[960, 2360], [880, 2300], [800, 2240]],
   // south road: Brinehaven -> Reed Pond shore -> Dunecamp
-  [[960, 2360], [1500, 2940], [2450, 3000], [3350, 2880], [4140, 2820]],
+  [[960, 2360], [1500, 2940], [2450, 3000], [3900, 2950], [4480, 2920]],
   // east road: Frostcamp -> Dune Oasis -> Dunecamp
-  [[3980, 1120], [4380, 1620], [4620, 1980], [4480, 2380], [4520, 2680], [4140, 2820]],
+  [[4480, 720], [4620, 1300], [4620, 1980], [4550, 2500], [4480, 2920]],
   // north road: Pine Hollow -> Frostcamp through the wilds
-  [[1300, 1140], [2050, 640], [3100, 980], [3980, 1120]],
+  [[1180, 720], [2050, 500], [3200, 620], [4100, 1100], [4480, 1100], [4480, 720]],
 ];
 
 export const LAKE = { x: 3920, y: 2080, rx: 610, ry: 390 };
@@ -330,11 +341,11 @@ export function biomeAt(x, y) {
   const n = valueNoise(x / 520, y / 520, 11) - 0.5;
   if (x < coastX(y) + 110) return 'beach';
   if (nearestLakeFactor(x, y) < 1.14 || riverDistance(x, y) < 56) return 'shore';
-  const snowScore = (x - 3440) / 1040 + (1480 - y) / 1040 + n * 0.9;
-  if (snowScore > 0.62) return 'snow';
-  const desertScore = (x - 3240) / 1120 + (y - 2240) / 1040 + n * 0.9;
+  const snowScore = (x - 3600) / 1000 + (1320 - y) / 1000 + n * 0.9;
+  if (snowScore > 0.30) return 'snow';
+  const desertScore = (x - 3400) / 1050 + (y - 2380) / 1000 + n * 0.9;
   if (desertScore > 0.66) return 'desert';
-  const forestScore = (2360 - x) / 1240 + (1720 - y) / 1240 + n * 1.1;
+  const forestScore = (2200 - x) / 1150 + (1560 - y) / 1150 + n * 1.1;
   if (forestScore > 0.72) return 'forest';
   if (valueNoise(x / 680, y / 680, 23) > 0.44) return 'meadow';
   return 'grass';
@@ -472,8 +483,8 @@ export function buildWorld(seed = 20261224) {
 
   // Mountains: a snow range in the north-east, hills elsewhere.
   const peaks = [
-    [4760, 300, 150], [5040, 520, 130], [4480, 360, 115], [4940, 860, 120],
-    [4260, 600, 95], [5120, 1120, 110], [4120, 340, 85], [4660, 1120, 90],
+    [4760, 300, 150], [5040, 520, 130], [4300, 240, 115], [4940, 860, 120],
+    [3950, 420, 95], [5120, 1120, 110], [4120, 340, 85], [4850, 1250, 90],
     [2160, 360, 80], [2840, 480, 75], [1240, 300, 70],
     [3300, 300, 85], [1750, 240, 78], [900, 480, 72], [3700, 420, 88],
     [4900, 1500, 96], [600, 900, 76], [3100, 3200, 82],
